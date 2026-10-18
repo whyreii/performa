@@ -12,6 +12,7 @@ import joblib
 import numpy as np
 
 from ..domain import CRITICAL_GAP_FLOOR
+from .cascade import classify_competency_scores
 from .catalog import COMPETENCIES
 
 MODEL_DIR: Path = Path(__file__).resolve().parent / "models"
@@ -53,7 +54,12 @@ def _validate_scores(scores: dict) -> list[float]:
 
 
 def predict_employee_risk(scores: dict) -> dict:
-    """Predict the competency risk tier for a single employee.
+    """Classify one employee and explain it with the Random Forest surrogate.
+
+    ``predicted_tier`` comes from the **deterministic cascade** (``ml/cascade.py``)
+    — the authoritative Article 296 classifier, per `ARCHITECTURE.md` §4-3. The
+    forest supplies ``probabilities``, ``confidence`` and ``feature_importances``
+    only, so a regularization verdict never hinges on a learned guess.
 
     Args:
         scores: Mapping containing all five competency keys with values in
@@ -73,7 +79,7 @@ def predict_employee_risk(scores: dict) -> dict:
     model = _load_model()
     classes = [str(label) for label in model.classes_]
 
-    predicted_tier = str(model.predict(features)[0])
+    predicted_tier = classify_competency_scores(scores)
     raw_probabilities = model.predict_proba(features)[0]
 
     probabilities = {

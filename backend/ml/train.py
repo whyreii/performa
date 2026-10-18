@@ -31,7 +31,12 @@ from sklearn.metrics import (
 )
 from sklearn.model_selection import train_test_split
 
-from ..domain import CRITICAL_GAP_FLOOR
+from .cascade import (
+    CRITICAL_GAP,
+    MEETS_EXPECTATIONS,
+    NEEDS_IMPROVEMENT,
+    classify_competency_scores,
+)
 from .catalog import COMPETENCIES
 
 N_SAMPLES = 600
@@ -41,10 +46,6 @@ TRAIN_FRAC = 0.70
 VAL_FRAC = 0.15
 TEST_FRAC = 0.15
 
-CRITICAL_GAP = "Critical Gap"
-NEEDS_IMPROVEMENT = "Needs Improvement"
-MEETS_EXPECTATIONS = "Meets Expectations"
-
 MODEL_PATH: Path = Path(__file__).resolve().parent / "models" / "rf_model.joblib"
 METRICS_PATH: Path = Path(__file__).resolve().parent / "models" / "metrics.json"
 
@@ -53,17 +54,14 @@ DATASET_PATH = os.getenv("TRAINING_DATASET")
 
 
 def _label_row(scores: np.ndarray) -> str:
-    """Apply the airtight labelling priority cascade to one score row."""
-    overall_mean = float(np.mean(scores))
-    std_dev = float(np.std(scores))
-    quality_of_work = float(scores[COMPETENCIES.index("quality_of_work")])
-    task_completion = float(scores[COMPETENCIES.index("task_completion")])
+    """Label one score row with the authoritative cascade (``ml/cascade.py``).
 
-    if overall_mean < 2.5 or min(quality_of_work, task_completion) < 2.0:
-        return CRITICAL_GAP
-    if overall_mean < 3.5 or float(np.min(scores)) < CRITICAL_GAP_FLOOR or std_dev > 1.0:
-        return NEEDS_IMPROVEMENT
-    return MEETS_EXPECTATIONS
+    Training rows carry the cascade's verdict, so the forest learns to reproduce
+    the very rule the runtime applies — labels and verdicts cannot drift apart.
+    """
+    return classify_competency_scores(
+        {name: float(scores[index]) for index, name in enumerate(COMPETENCIES)}
+    )
 
 
 def build_dataset(
