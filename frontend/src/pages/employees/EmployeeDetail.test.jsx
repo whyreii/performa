@@ -108,6 +108,21 @@ describe('EmployeeDetail', () => {
     ).toBeInTheDocument();
   });
 
+  it('shows the pending state — never "Day 0 of 180" — before a start date is assigned', async () => {
+    primeHappyPath();
+    employeeApi.getById.mockResolvedValue(employee({ status: 'pending', start_date: null }));
+    renderDetail();
+
+    // No probation clock has started yet, so the record must not assert a running
+    // day count or an "In evaluation" stage — that would claim a milestone
+    // timeline the employee is not on. The employer dashboard shows "Pending
+    // assignment" for the same record; the detail view must agree.
+    expect(await screen.findByText('Pending assignment')).toBeInTheDocument();
+    expect(screen.getAllByText('Not started').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Day 0 of 180')).not.toBeInTheDocument();
+    expect(screen.queryByText('In evaluation')).not.toBeInTheDocument();
+  });
+
   it('shows the final decision, not the AI recommendation, once regularized', async () => {
     primeHappyPath();
     employeeApi.getById.mockResolvedValue(employee({ status: 'regularized' }));

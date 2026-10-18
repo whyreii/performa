@@ -501,10 +501,19 @@ ${competenciesText || '   • No weekly ratings submitted yet.'}
   // A terminal decision (regularized/terminated) supersedes the live milestone
   // clock and the pre-decision AI artifact — both must reflect the decision.
   const isTerminal = employee.status === 'regularized' || employee.status === 'terminated';
+  // A pending record has no probation clock yet: the employer has not set a start
+  // date, so getDaysElapsed() returns 0. Rendering that as "Day 0 of 180" /
+  // "In evaluation" asserts a running clock that does not exist, so the record
+  // shows the pending state instead (matching the employer dashboard's
+  // "Pending assignment").
+  const isPending = employee.status === 'pending';
+  const dayLabel = isPending ? 'Not started' : formatProbationDay(daysElapsed);
 
   // One stage line (item 1.1): past cap shows only the past-cap state; the final
   // window shows days left (days, not hours). The chip is not repeated here.
-  const headerStage = isTerminal
+  const headerStage = isPending
+    ? 'Pending assignment'
+    : isTerminal
     ? 'Final record'
     : stage.key === 'bad'
     ? `${stage.label} · ${daysRemaining} ${daysRemaining === 1 ? 'day' : 'days'} left`
@@ -547,7 +556,7 @@ ${competenciesText || '   • No weekly ratings submitted yet.'}
               <b>Job Title / Department:</b> {employee.job_title} · {employee.department}
             </p>
             <p>
-              <b>Start Date:</b> {formatDate(employee.start_date)} · {formatProbationDay(daysElapsed)}
+              <b>Start Date:</b> {isPending ? 'Not set' : formatDate(employee.start_date)} · {dayLabel}
             </p>
             <p>
               <b>Generated:</b> {formatDate(new Date())} (Asia/Manila Standard Time)
@@ -581,9 +590,9 @@ ${competenciesText || '   • No weekly ratings submitted yet.'}
             </div>
             <div className="text-right shrink-0">
               <div className="text-22 font-semibold font-num text-ink leading-tight">
-                {formatProbationDay(daysElapsed)}
+                {dayLabel}
               </div>
-              <div className={`text-12 font-semibold mt-1 ${isTerminal ? 'text-ink-3' : TONE_TEXT[tone]}`}>
+              <div className={`text-12 font-semibold mt-1 ${isTerminal || isPending ? 'text-ink-3' : TONE_TEXT[tone]}`}>
                 {headerStage}
               </div>
             </div>
@@ -853,7 +862,8 @@ ${competenciesText || '   • No weekly ratings submitted yet.'}
                 <div className="lg:flex lg:flex-1 lg:flex-col lg:justify-between">
                   {MILE_ROWS.map(({ day, label }) => {
                     const done = daysElapsed >= day;
-                    const isNext = !done && day === nextMilestone(daysElapsed) && !isTerminal;
+                    const isNext =
+                      !isPending && !done && day === nextMilestone(daysElapsed) && !isTerminal;
                     // Item 1.3: passed = neutral mark, the current window = tone,
                     // upcoming = hollow. Green elsewhere means "on track", so a
                     // passed milestone must not read green.
