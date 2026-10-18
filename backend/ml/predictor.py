@@ -11,6 +11,7 @@ from pathlib import Path
 import joblib
 import numpy as np
 
+from ..domain import CRITICAL_GAP_FLOOR
 from .catalog import COMPETENCIES
 
 MODEL_DIR: Path = Path(__file__).resolve().parent / "models"
@@ -87,7 +88,7 @@ def predict_employee_risk(scores: dict) -> dict:
     }
 
     flagged_competencies = [
-        name for name in COMPETENCIES if float(scores[name]) < 3.0
+        name for name in COMPETENCIES if float(scores[name]) < CRITICAL_GAP_FLOOR
     ]
 
     return {

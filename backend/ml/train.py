@@ -31,6 +31,7 @@ from sklearn.metrics import (
 )
 from sklearn.model_selection import train_test_split
 
+from ..domain import CRITICAL_GAP_FLOOR
 from .catalog import COMPETENCIES
 
 N_SAMPLES = 600
@@ -60,7 +61,7 @@ def _label_row(scores: np.ndarray) -> str:
 
     if overall_mean < 2.5 or min(quality_of_work, task_completion) < 2.0:
         return CRITICAL_GAP
-    if overall_mean < 3.5 or float(np.min(scores)) < 3.0 or std_dev > 1.0:
+    if overall_mean < 3.5 or float(np.min(scores)) < CRITICAL_GAP_FLOOR or std_dev > 1.0:
         return NEEDS_IMPROVEMENT
     return MEETS_EXPECTATIONS
 

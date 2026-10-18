@@ -20,6 +20,7 @@ import time
 from typing import Any, Optional
 
 from .config import get_settings
+from .domain import CRITICAL_GAP_FLOOR
 
 try:  # The SDK is optional at import time so the API can still boot without it.
     from google import genai
@@ -79,7 +80,7 @@ def _course_title(course: dict[str, Any]) -> str:
 
 def _custom_kpi_band(score: float) -> str:
     value = float(score)
-    if value < 3.0:
+    if value < CRITICAL_GAP_FLOOR:
         return "below 3.0 gap threshold — requires the mapped training intervention"
     if value < 4.0:
         return "3.0–3.99 developing"

@@ -26,7 +26,7 @@ from sqlalchemy.orm import selectinload
 from ..auth import get_current_user, require_role
 from ..audit import record_activity
 from ..database import get_db
-from ..domain import month_window
+from ..domain import month_window, CRITICAL_GAP_FLOOR
 from ..notifications import create_notification
 from ..gemini import generate_performance_rationales
 from ..ml.catalog import COMPETENCIES, get_catalog, recommend_courses
@@ -252,8 +252,8 @@ async def monthly_rollup(
             average = round(fmean(scores), 2)
             custom_kpi_scores[kpi.name] = average
             # Same flag rule as the ML predictor's per-competency check
-            # (``ml/predictor.py``): below 3.0 is a gap.
-            if average < 3.0 and kpi.mapped_catalog_id:
+            # (``ml/predictor.py``): below the gap floor is a gap.
+            if average < CRITICAL_GAP_FLOOR and kpi.mapped_catalog_id:
                 course = _course_by_catalog_id(kpi.mapped_catalog_id)
                 if course is not None:
                     course_id = _course_id(course)

@@ -22,6 +22,12 @@ MILESTONE_DAYS: tuple[int, int, int] = (
 REGULARIZATION_HORIZON_DAYS = MILESTONE_REVIEW_DAY
 PROBATION_MONTH_DAYS = 30
 TARGET_SCORE = 4.0
+# Article 296 rubric floor: a competency — or a mapped custom KPI — scoring below
+# this is a performance gap. ARCHITECTURE.md §4-5 fixes the same boundary for the
+# gap flag, the custom-KPI catalog mapping, and the training cascade, so it is
+# declared here once. The frontend mirrors it as
+# ``config/domain.CRITICAL_GAP_FLOOR``.
+CRITICAL_GAP_FLOOR = 3.0
 # Ceiling on the employer-defined KPIs assigned to one probationary employee.
 # The custom layer must stay visibly subordinate to the five statutory
 # competencies, so its cap is below the statutory count.
@@ -68,6 +74,7 @@ __all__ = [
     "REGULARIZATION_HORIZON_DAYS",
     "PROBATION_MONTH_DAYS",
     "TARGET_SCORE",
+    "CRITICAL_GAP_FLOOR",
     "CUSTOM_KPIS_PER_EMPLOYEE",
     "days_elapsed",
     "day_180_date",
