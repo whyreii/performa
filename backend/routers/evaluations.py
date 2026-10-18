@@ -671,7 +671,21 @@ async def _render_report_html(
     Contains the manuscript's report set: latest competency scores, complete
     monthly rollups, AI training recommendations, and the regularization
     decision record, plus recent behavioral remarks.
+
+    Raises:
+        HTTPException: 400 when the employee has no probation start date. An
+            unassigned record has no day count, so the header below cannot be
+            rendered (``start_date`` and ``day_180_date`` are both ``None``).
     """
+    if employee.start_date is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=(
+                "This employee has no probation start date yet. Assign one before "
+                "generating a report."
+            ),
+        )
+
     latest = await _latest_evaluation(db, employee.id, organization_id)
     name = html.escape(employee.user.full_name if employee.user else "Employee")
 

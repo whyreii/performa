@@ -47,6 +47,47 @@ describe('Reports', () => {
     await waitFor(() => expect(reportApi.downloadPdf).toHaveBeenCalledWith('r-2'));
   });
 
+  it('offers only employees whose probation clock has started', async () => {
+    reportApi.list.mockResolvedValue([{ ...RECORDED, employee_name: 'Recorded Person' }]);
+    employeeApi.list.mockResolvedValue([
+      employee(),
+      // Unassigned: no start date, so the API refuses to generate a report.
+      employee({
+        id: 'e-2',
+        status: 'pending',
+        start_date: null,
+        day_180_date: null,
+        user: { id: 'u-2', full_name: 'Pending Person', email: 'pending@acme.com' },
+      }),
+    ]);
+
+    renderWithProviders(<Reports />, { route: '/reports', user: testUser('employer') });
+
+    // Let the queries settle before opening the modal: the picker defaults to the
+    // first employee at open time.
+    expect(await screen.findByText('Recorded Person')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Generate report/i }));
+
+    // The assigned employee is offered; the unassigned one is not.
+    expect(await screen.findByText('Maria Midterm (Operations)')).toBeInTheDocument();
+    expect(screen.queryByText(/Pending Person/)).not.toBeInTheDocument();
+  });
+
+  it('explains when no employee can produce a report yet', async () => {
+    reportApi.list.mockResolvedValue([{ ...RECORDED, employee_name: 'Recorded Person' }]);
+    employeeApi.list.mockResolvedValue([
+      employee({ status: 'pending', start_date: null, day_180_date: null }),
+    ]);
+
+    renderWithProviders(<Reports />, { route: '/reports', user: testUser('employer') });
+    expect(await screen.findByText('Recorded Person')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Generate report/i }));
+
+    expect(
+      await screen.findByText(/No employee has a probation start date yet/)
+    ).toBeInTheDocument();
+  });
+
   it('removes a recorded report only after confirmation', async () => {
     reportApi.list.mockResolvedValue([RECORDED]);
     employeeApi.list.mockResolvedValue([employee()]);

@@ -39,6 +39,10 @@ export default function Reports() {
     queryFn: () => employeeApi.list(),
   });
 
+  // Only an employee whose probation clock has started can produce a report: an
+  // unassigned record has no start date, so the API rejects it with 400.
+  const reportable = employees.filter((emp) => emp.status !== 'pending');
+
   const downloadPdf = async (reportId) => {
     try {
       setDownloadingId(reportId);
@@ -70,7 +74,7 @@ export default function Reports() {
   });
 
   const openGenerate = () => {
-    setEmployeeId(employees[0]?.id || '');
+    setEmployeeId(reportable[0]?.id || '');
     setIsModalOpen(true);
   };
 
@@ -197,20 +201,26 @@ export default function Reports() {
           {REPORT_TYPES[0].label} · recorded to the report library and downloaded as PDF.
         </p>
 
-        <div className="mt-4">
-          <Label htmlFor="r_emp">Probationary employee</Label>
-          <GlideSelect
-            id="r_emp"
-            className="glide-select--field"
-            ariaLabel="Probationary employee"
-            value={employeeId}
-            onChange={(value) => setEmployeeId(value)}
-            options={employees.map((emp) => ({
-              value: emp.id,
-              label: `${emp.user?.full_name} (${emp.department})`,
-            }))}
-          />
-        </div>
+        {reportable.length === 0 ? (
+          <p className="mt-4 text-14 text-ink-3">
+            No employee has a probation start date yet. Assign one before generating a report.
+          </p>
+        ) : (
+          <div className="mt-4">
+            <Label htmlFor="r_emp">Probationary employee</Label>
+            <GlideSelect
+              id="r_emp"
+              className="glide-select--field"
+              ariaLabel="Probationary employee"
+              value={employeeId}
+              onChange={(value) => setEmployeeId(value)}
+              options={reportable.map((emp) => ({
+                value: emp.id,
+                label: `${emp.user?.full_name} (${emp.department})`,
+              }))}
+            />
+          </div>
+        )}
 
         <div className="flex justify-end gap-3 pt-4 mt-4 border-t border-line">
           <Button type="button" variant="ghost" onClick={() => setIsModalOpen(false)}>

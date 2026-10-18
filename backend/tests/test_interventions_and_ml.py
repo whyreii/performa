@@ -1,9 +1,14 @@
 """Intervention plans, monthly rollups, Random Forest ML, and notifications tests."""
 from __future__ import annotations
 
-import pytest
+import uuid
 
+import pytest
+from sqlalchemy import select
+
+from backend.database import async_session_maker
 from backend.ml.catalog import COMPETENCIES
+from backend.models import ProbationaryEmployee, ProbationStatus
 from backend.tests.helpers import (
     EMP1_EMAIL,
     EMPLOYER_EMAIL,
@@ -358,6 +363,45 @@ async def test_reports_library_generate_list_and_delete(client):
 
     missing = await client.delete(f"/api/reports/{report_id}", headers=employer)
     assert missing.status_code == 404, missing.text
+
+
+@pytest.mark.asyncio
+async def test_report_generation_refuses_an_unassigned_employee(client):
+    """An employee with no start date has no day count, so a report is refused.
+
+    The renderer called ``start_date.isoformat()`` on ``None``, which raised
+    AttributeError -> an unhandled 500. The browser could not even read that 500
+    (Starlette's error middleware sits outside CORS, so the response carried no
+    Access-Control-Allow-Origin), and the UI showed a bare "Network Error".
+    """
+    employer = await login_user(client, EMPLOYER_EMAIL)
+    carlos_id = await find_employee_id(client, employer, "Carlos Early")
+
+    # Simulate a record whose probation clock has not started.
+    async with async_session_maker() as session:
+        employee = (
+            await session.execute(
+                select(ProbationaryEmployee).where(
+                    ProbationaryEmployee.id == uuid.UUID(carlos_id)
+                )
+            )
+        ).scalar_one()
+        employee.start_date = None
+        employee.day_180_date = None
+        employee.status = ProbationStatus.PENDING
+        await session.commit()
+
+    created = await client.post(
+        "/api/reports",
+        headers=employer,
+        json={"employee_id": carlos_id, "report_type": "performance"},
+    )
+    assert created.status_code == 400, created.text
+    assert "start date" in created.json()["detail"]
+
+    # The printable routes share the same renderer, so they refuse it too.
+    printable = await client.get(f"/api/evaluations/{carlos_id}/report", headers=employer)
+    assert printable.status_code == 400, printable.text
 
 
 @pytest.mark.asyncio
