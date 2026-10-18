@@ -130,13 +130,23 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONR
         request.url.path,
         exc_info=exc,
     )
+    headers = {"X-Request-ID": str(request_id)}
+    # Starlette's ServerErrorMiddleware sits *outside* CORSMiddleware, so a 500
+    # produced here never passes back through CORS. Without the header the browser
+    # blocks the response and the client can only report a generic network error,
+    # which hides the real failure. Echo the allowed origin so it stays readable.
+    origin = request.headers.get("origin")
+    if origin and origin in CORS_ORIGINS:
+        headers["Access-Control-Allow-Origin"] = origin
+        headers["Access-Control-Allow-Credentials"] = "true"
+        headers["Vary"] = "Origin"
     return JSONResponse(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         content={
             "detail": "An internal server error occurred.",
             "request_id": str(request_id),
         },
-        headers={"X-Request-ID": str(request_id)},
+        headers=headers,
     )
 
 

@@ -15,6 +15,15 @@ describe('getApiErrorMessage', () => {
     expect(getApiErrorMessage({ message: 'boom' }, 'fallback')).toBe('boom');
     expect(getApiErrorMessage(null, 'fallback')).toBe('fallback');
   });
+
+  it('says the server is unreachable on a transport failure', () => {
+    // axios reports a request that never got a response as "Network Error",
+    // which tells the user nothing.
+    const error = { message: 'Network Error', code: 'ERR_NETWORK' };
+    expect(getApiErrorMessage(error, 'Failed to generate the report.')).toBe(
+      "Can't reach the server. Check your connection and try again."
+    );
+  });
 });
 
 describe('apiClient 401 handling', () => {

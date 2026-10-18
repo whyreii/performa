@@ -106,6 +106,12 @@ export function getApiErrorMessage(error, defaultMsg = 'An unexpected error occu
     }
     return JSON.stringify(detail);
   }
+  // axios flags a request that never got a response with code ERR_NETWORK and
+  // the message "Network Error", which tells the user nothing — say something
+  // actionable instead. Other no-response errors keep their own message.
+  if (!error.response && error.code === 'ERR_NETWORK') {
+    return "Can't reach the server. Check your connection and try again.";
+  }
   return error.message || defaultMsg;
 }
 
