@@ -63,3 +63,29 @@ async def test_500_without_an_origin_is_unchanged():
 
     assert response.status_code == 500
     assert "access-control-allow-origin" not in response.headers
+
+
+@pytest.mark.asyncio
+async def test_handled_errors_carry_cors_headers_for_an_allowed_origin(client):
+    """The ordinary error path must stay readable too.
+
+    The 500 handler is covered above; this pins a raised HTTPException end to end
+    so a future middleware reorder cannot silently drop the header.
+    """
+    allowed = CORS_ORIGINS[0]
+    response = await client.get("/api/employees/", headers={"Origin": allowed})
+
+    assert response.status_code == 401, response.text
+    assert response.headers.get("access-control-allow-origin") == allowed
+    assert response.headers.get("access-control-allow-credentials") == "true"
+
+
+@pytest.mark.asyncio
+async def test_handled_errors_do_not_echo_a_foreign_origin(client):
+    """Only configured origins are echoed — an error must not open CORS up."""
+    response = await client.get(
+        "/api/employees/", headers={"Origin": "https://evil.example"}
+    )
+
+    assert response.status_code == 401, response.text
+    assert "access-control-allow-origin" not in response.headers

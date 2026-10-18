@@ -136,8 +136,18 @@ async def _latest_overall_by_employee(
     return {row.employee_id: round(float(row.overall_score), 2) for row in rows}
 
 
-def _milestone_item(employee: ProbationaryEmployee, as_of: date) -> MilestoneEmployee:
-    """Compute an employee's position relative to the statutory milestones."""
+def _milestone_item(employee: ProbationaryEmployee, as_of: date) -> Optional[MilestoneEmployee]:
+    """Compute an employee's position relative to the statutory milestones.
+
+    Returns ``None`` when the probation clock has not started: an unassigned
+    record has ``start_date``/``day_180_date`` of ``None``, so there is no
+    milestone position to report. Guarding here (rather than relying on every
+    caller's query filter) keeps a reused call from raising ``TypeError`` on
+    ``None + timedelta``.
+    """
+    if employee.start_date is None or employee.day_180_date is None:
+        return None
+
     milestones = milestone_dates(employee.start_date)
     elapsed = days_elapsed(employee.start_date, as_of)
     days_remaining = (employee.day_180_date - as_of).days
@@ -486,6 +496,8 @@ async def list_milestones(
 
     for employee in employees:
         item = _milestone_item(employee, as_of)
+        if item is None:
+            continue
         if _is_approaching_or_past(item.day_150_date, as_of):
             day_150.append(item)
         if _is_approaching_or_past(item.day_165_date, as_of):
