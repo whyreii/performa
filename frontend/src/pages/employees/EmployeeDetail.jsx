@@ -413,7 +413,7 @@ Job Title / Department: ${employee.job_title} · ${employee.department}
 Start Date: ${formatDate(employee.start_date)} | Days Elapsed: Day ${elapsed} of ${PROBATION_DAYS}
 Probation status: ${
       statusTone === 'bad'
-        ? `DAY ${MILESTONE_CRITICAL} FINAL MILESTONE (constructive regularization risk)`
+        ? `DAY ${MILESTONE_CRITICAL} FINAL MILESTONE (automatic regularization risk)`
         : statusTone === 'notice'
         ? `DAY ${MILESTONE_NOTICE} MILESTONE REVIEW`
         : statusTone === 'warn'

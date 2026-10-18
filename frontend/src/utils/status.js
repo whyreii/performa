@@ -46,15 +46,22 @@ export const TONE_VARIANT = {
 // Canonical stage labels, grounded in the capstone manuscript: Article 296 sets a
 // six-month (180-day) cap and requires the standards to be communicated on Day 1;
 // the app's own review milestones fall at Day 150 / 165 / 178; past Day 180 the
-// employee is regularized by constructive regularization. These are the ONLY
-// stage strings — never re-word them at a call site.
+// employee is regularized automatically. These are the ONLY stage strings — never
+// re-word them at a call site.
 export const STAGE_LABEL = {
   ok: 'In evaluation',
   warn: `Day ${MILESTONE_REVIEW} · Performance appraisal`,
   notice: `Day ${MILESTONE_NOTICE} · Milestone review`,
   bad: `Day ${MILESTONE_CRITICAL} · Final milestone`,
-  past: `Past Day ${PROBATION_DAYS} · constructive regularization`,
+  past: `Past Day ${PROBATION_DAYS} · automatic regularization`,
 };
+
+// The statutory basis for STAGE_LABEL.past, in the law's own words. Article 296
+// makes regularization automatic — no decision and no imputation, which is why the
+// label says "automatic" and not "constructive". Carried as a chip tooltip so the
+// short label keeps its citation. Defined once here; see ARCHITECTURE.md §2.
+export const AUTO_REGULARIZATION_BASIS =
+  'Article 296 — an employee who is allowed to work after a probationary period is considered a regular employee.';
 
 // Short stage names for dense cells (the roster's Status column). Same source,
 // sentence case; still manuscript-grounded (no "notice window"/"critical action").

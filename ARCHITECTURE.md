@@ -29,7 +29,13 @@ answer `503 "AI risk model is unavailable"`. Guarded by `backend/tests/guardrail
 ## 2. Domain values (Philippine Labor Code Art. 296, per the manuscript)
 
 - **Probation cap**: 180 calendar days from the start date, computed in `Asia/Manila`.
-- **Review milestones**: Day 150 (Performance Appraisal), Day 165 (15-Day Written Notice Buffer), Day 178 (Critical 48h to Auto-Regularization). Each triggers an automated alert.
+- **Automatic regularization**: an employee allowed to work past the 180-day cap is a regular employee by
+  operation of law — Art. 296: *"An employee who is allowed to work after a probationary period shall be
+  considered a regular employee."* No employer decision and no imputation is involved, so the app labels that
+  state **"automatic regularization"** (`utils/status.js` `STAGE_LABEL.past`) and never "constructive".
+  *(Written as "180-day cap" rather than the day-number form, because
+  `test_docs_milestone_days_match_code` allows only the three review milestones in this section.)*
+- **Review milestones**: Day 150 (Performance Appraisal), Day 165 (15-Day Written Notice Buffer), Day 178 (Critical 48h to Automatic Regularization). Each triggers an automated alert.
 - **Regularizing standard**: 4.0 / 5.0 across the 5 core competencies.
 - **Competencies (exactly 5)**:
 

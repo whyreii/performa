@@ -45,7 +45,7 @@ describe('status tones', () => {
     expect(milestoneStage(181, 'active')).toEqual({
       tone: 'bad',
       key: 'past',
-      label: 'Past Day 180 · constructive regularization',
+      label: 'Past Day 180 · automatic regularization',
     });
   });
 

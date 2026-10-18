@@ -1,6 +1,6 @@
 import React from 'react';
 import Badge from './Badge';
-import { milestoneStage, formatProbationDay, TONE_VARIANT } from '../../utils/status';
+import { milestoneStage, formatProbationDay, TONE_VARIANT, AUTO_REGULARIZATION_BASIS } from '../../utils/status';
 
 // The employee's current probation stage as a compact chip. Labels come from the
 // single shared stage source (utils/status.js, manuscript-grounded) — never
@@ -32,7 +32,13 @@ export default function MilestonePill({ daysElapsed = 0, status = 'active', clas
 
   // warn / notice / bad / past — the chip carries the stage; tone = status.
   return (
-    <Badge variant={TONE_VARIANT[stage.tone]} className={className}>
+    <Badge
+      variant={TONE_VARIANT[stage.tone]}
+      className={className}
+      // Article 296's own words for the past-cap state, where the label has to stay
+      // short. A supplement to ARCHITECTURE.md §2, not the primary citation.
+      title={stage.key === 'past' ? AUTO_REGULARIZATION_BASIS : undefined}
+    >
       {stage.label}
     </Badge>
   );

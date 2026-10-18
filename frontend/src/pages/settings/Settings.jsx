@@ -90,7 +90,7 @@ const STATUTORY_ALERTS = [
     title: 'Day 178 · Final milestone',
     badge: 'Final milestone',
     tone: 'bad',
-    body: 'Final alert: under Article 296, an employee who continues to work past Day 180 is regularized (constructive regularization). Record the outcome.',
+    body: 'Final alert: under Article 296, an employee who continues to work past Day 180 is considered a regular employee (automatic regularization). Record the outcome.',
   },
 ];
 

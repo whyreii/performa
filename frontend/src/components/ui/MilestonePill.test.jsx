@@ -13,10 +13,18 @@ describe('MilestonePill', () => {
     expect(text(<MilestonePill status="terminated" />)).toContain('Terminated');
   });
 
-  it('renders constructive regularization past the cap', () => {
+  it('renders automatic regularization past the cap', () => {
     expect(text(<MilestonePill daysElapsed={181} />)).toContain(
-      'Past Day 180 · constructive regularization'
+      'Past Day 180 · automatic regularization'
     );
+  });
+
+  it('cites Article 296 on the past-cap chip', () => {
+    const { container } = render(<MilestonePill daysElapsed={181} />);
+    expect(container.firstChild.getAttribute('title')).toContain('Article 296');
+    // Other stages keep a short label and carry no citation.
+    const { container: mid } = render(<MilestonePill daysElapsed={150} />);
+    expect(mid.firstChild.getAttribute('title')).toBeNull();
   });
 
   it('renders each review milestone stage', () => {

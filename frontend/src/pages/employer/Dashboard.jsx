@@ -27,6 +27,7 @@ import {
   milestoneFor,
   nextMilestone,
   scoreTone,
+  STAGE_LABEL,
   TONE_TEXT,
   TONE_BG,
   TONE_FILL,
@@ -167,7 +168,7 @@ export default function Dashboard() {
     {
       label: 'Past cap',
       value: <CountUp value={stats.pastCap} />,
-      caption: `Past Day ${PROBATION_DAYS} · constructive regularization`,
+      caption: STAGE_LABEL.past,
       // Colour carries status: a zero needs no red — no dot when nothing is past cap.
       tone: stats.pastCap > 0 ? 'bad' : undefined,
     },
