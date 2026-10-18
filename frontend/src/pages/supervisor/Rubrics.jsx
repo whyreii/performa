@@ -418,9 +418,15 @@ export default function Rubrics() {
 
           {suggestion && (
             <p className="text-12 text-ink-3 mb-3">
-              Suggested course:{' '}
-              <span className="text-ink">{suggestion.suggested_title || '—'}</span>
-              {suggestion.suggested_catalog_id ? ` (${suggestion.suggested_catalog_id})` : ''}
+              {suggestion.suggested_catalog_id ? (
+                <>
+                  Suggested course:{' '}
+                  <span className="text-ink">{suggestion.suggested_title || '—'}</span>
+                  {` (${suggestion.suggested_catalog_id})`}
+                </>
+              ) : (
+                'No strong match — choose a course manually.'
+              )}
             </p>
           )}
 

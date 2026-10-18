@@ -17,6 +17,15 @@ COMPETENCIES: tuple[str, ...] = tuple(COMPETENCY_LABELS)
 
 CATALOG_PATH: Path = Path(__file__).resolve().parent / "training_catalog.json"
 
+# Minimum lexical match for a custom-KPI name to raise a course suggestion. The
+# scorer below is dominated by token overlap, and measured scores separate
+# cleanly: unrelated names ("Being goated" 0.009, "CRM Hygiene" 0.014, "Cold
+# Calling" 0.015) stay under 0.02, while a plausible name reaches 0.08 and a
+# strong match ~0.34. A 0.05 floor drops the noise without hiding plausible
+# matches, so the endpoint returns no suggestion rather than the
+# least-dissimilar course.
+MIN_COURSE_MATCH_SCORE = 0.05
+
 
 def get_catalog() -> list[dict[str, Any]]:
     """Load and return every catalog entry, preserving file order.
@@ -71,6 +80,7 @@ def rank_courses_by_text(text: str) -> list[dict[str, Any]]:
 __all__ = [
     "COMPETENCIES",
     "CATALOG_PATH",
+    "MIN_COURSE_MATCH_SCORE",
     "get_catalog",
     "recommend_courses",
     "rank_courses_by_text",

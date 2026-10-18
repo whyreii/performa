@@ -22,7 +22,7 @@ from ..audit import record_activity
 from ..auth import require_role
 from ..database import get_db
 from ..domain import CUSTOM_KPIS_PER_EMPLOYEE
-from ..ml.catalog import get_catalog, rank_courses_by_text
+from ..ml.catalog import MIN_COURSE_MATCH_SCORE, get_catalog, rank_courses_by_text
 from ..models import CustomKpi, EmployeeCustomKpi, ProbationaryEmployee, User, UserRole
 from ..schemas import (
     CustomKpiCourseSuggestion,
@@ -143,8 +143,17 @@ async def suggest_course(
     payload: CustomKpiCreate,
     current_user: User = Depends(require_role(UserRole.EMPLOYER)),
 ) -> CustomKpiCourseSuggestion:
-    """Rank catalog courses by lexical similarity to the KPI name (deterministic)."""
-    ranked = rank_courses_by_text(payload.name)
+    """Rank catalog courses by lexical similarity to the KPI name (deterministic).
+
+    Courses below ``MIN_COURSE_MATCH_SCORE`` are dropped: a name the catalog does
+    not really cover returns no suggestion rather than the least-dissimilar
+    course, and the client offers a manual pick instead.
+    """
+    ranked = [
+        course
+        for course in rank_courses_by_text(payload.name)
+        if float(course.get("_match_score") or 0.0) >= MIN_COURSE_MATCH_SCORE
+    ]
     if not ranked:
         return CustomKpiCourseSuggestion(custom_kpi_name=payload.name)
     best = ranked[0]

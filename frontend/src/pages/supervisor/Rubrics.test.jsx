@@ -103,6 +103,31 @@ describe('Rubrics', () => {
     );
   });
 
+  it('says to pick manually when no course matches the KPI name', async () => {
+    kpiApi.list.mockResolvedValue(RUBRICS);
+    customKpiApi.list.mockResolvedValue([]);
+    // The server drops every course below MIN_COURSE_MATCH_SCORE, so a name the
+    // catalog does not cover comes back as an empty suggestion — the UI must say
+    // so rather than look broken.
+    customKpiApi.suggestCourse.mockResolvedValue({
+      custom_kpi_name: 'Being goated',
+      suggested_catalog_id: null,
+      suggested_title: null,
+      match_score: 0.0,
+      alternatives: [],
+    });
+
+    renderWithProviders(<Rubrics />, { route: '/rubrics', user: testUser('employer') });
+    expect(await screen.findByRole('heading', { name: 'Custom KPIs' })).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('New custom KPI'), {
+      target: { value: 'Being goated' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Suggest course' }));
+
+    expect(await screen.findByText(/No strong match/)).toBeInTheDocument();
+  });
+
   it('shows the rubrics read-only for a supervisor (no configuration controls)', async () => {    kpiApi.list.mockResolvedValue(RUBRICS);
     renderWithProviders(<Rubrics />, { route: '/rubrics', user: testUser('supervisor') });
 

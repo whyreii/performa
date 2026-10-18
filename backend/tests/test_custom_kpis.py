@@ -125,6 +125,27 @@ async def test_suggest_course_returns_a_catalog_course(client):
 
 
 @pytest.mark.asyncio
+async def test_suggest_course_returns_nothing_for_an_unrelated_name(client):
+    """A name the catalog does not cover yields no suggestion at all.
+
+    Below ``MIN_COURSE_MATCH_SCORE`` the endpoint must return nothing rather than
+    the least-dissimilar course — otherwise a nonsense KPI name still gets ten
+    "suggestions" that are pure noise.
+    """
+    employer = await login_user(client, EMPLOYER_EMAIL)
+    resp = await client.post(
+        "/api/custom-kpis/suggest-course",
+        headers=employer,
+        json={"name": "Being goated"},
+    )
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["suggested_catalog_id"] is None
+    assert body["alternatives"] == []
+    assert body["match_score"] == 0.0
+
+
+@pytest.mark.asyncio
 async def test_unknown_catalog_mapping_is_rejected(client):
     employer = await login_user(client, EMPLOYER_EMAIL)
     resp = await client.post(
