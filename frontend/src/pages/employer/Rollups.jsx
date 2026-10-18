@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { interventionApi, employeeApi, getApiErrorMessage } from '../../api';
 import { daysElapsed as getDaysElapsed, monthNumberFor } from '../../utils/datetime';
 import { PROBATION_MONTHS, PROBATION_MONTH_DAYS, COMPETENCIES, TARGET } from '../../config/domain';
+import { formatProbationDay } from '../../utils/status';
 import { Link } from 'react-router-dom';
 import { useToast } from '../../context/ToastContext';
 import { Button, Badge, Skeleton, Modal, EmptyState, Page, Label, GlideSelect, ConfirmDialog, SectionHead, StatBand, Th } from '../../components/ui';
@@ -475,13 +476,14 @@ export default function Rollups() {
           {selectedEmp && (
             <div className="flex items-center justify-between gap-2 text-12 text-ink-3">
               <span>
-                {selectedEmp.user?.full_name} · Day {getDaysElapsed(selectedEmp.start_date)} of 180
+                {selectedEmp.user?.full_name} ·{' '}
+                {formatProbationDay(getDaysElapsed(selectedEmp.start_date))}
               </span>
               <Link
                 to={`/supervisor/rate?employee=${selectedEmp.id}`}
                 className="inline-flex items-center gap-1 text-accent font-semibold hover:underline shrink-0"
               >
-                Rate first
+                Open weekly rating
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             </div>
