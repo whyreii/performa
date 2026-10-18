@@ -1,0 +1,37 @@
+# The image only needs backend/. Keep the build context small — frontend/node_modules
+# is large and irrelevant to the API — and free of local state and secrets.
+
+.git
+.github
+.planning
+docs
+
+frontend
+node_modules
+**/node_modules
+
+.venv
+venv
+env
+__pycache__
+**/__pycache__
+*.py[cod]
+.pytest_cache
+.coverage
+htmlcov
+coverage.xml
+
+# Local databases and logs
+*.db
+*.sqlite
+*.sqlite3
+*.log
+
+# Secrets — never baked into an image
+.env
+.env.*
+
+# Build output: the model is produced by the Dockerfile's training step, so a
+# stale local artifact must never leak into the image.
+*.joblib
+backend/ml/models/metrics.json
