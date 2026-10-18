@@ -16,6 +16,14 @@ What the system is, and the single source of truth for its values (model IDs, co
 | GenAI | Google Gemini API, async, temperature 0.0. Primary `gemini-3.5-flash`, fallback `gemini-3.1-flash-lite`, configured in `backend/gemini.py` |
 | Auth | JWT Bearer tokens, 4 roles: `admin`, `employer`, `supervisor`, `probationary_employee` |
 
+**Backend build.** The trained Random Forest (`backend/ml/models/rf_model.joblib`) is gitignored
+(`.gitignore:10`), so no build starts from a clone that already contains it. Every build must produce it:
+`python -m backend.ml.train` — deterministic, because `RANDOM_STATE` seeds the synthetic dataset, both splits
+and the classifier. Render's Build Command is
+`pip install -r backend/requirements.txt && python -m backend.ml.train`; the container image runs the same step
+(`Dockerfile`). Without it, `risk-explanation`, `monthly-rollup` and the regularization recommendation all
+answer `503 "AI risk model is unavailable"`. Guarded by `backend/tests/guardrails/test_model_artifact.py`.
+
 ---
 
 ## 2. Domain values (Philippine Labor Code Art. 296, per the manuscript)
@@ -35,10 +43,13 @@ What the system is, and the single source of truth for its values (model IDs, co
 
 - **Competency status** (classifier output; the Random Forest is a learned *surrogate* that reproduces and explains it): Meets Expectations, Needs Improvement, Critical Gap.
 - **Custom KPIs (employer-defined, non-statutory)**: an Employer may define named KPIs outside the five
-  (`custom_kpis` table, `backend/routers/custom_kpis.py`). They are rated weekly and never enter the 4.0
-  standard, the Random Forest feature vector, the competency audit chain, or the five-item catalog mapping.
-  When a custom KPI is mapped to a catalog course and its monthly average is below 3.0, that course is
-  raised deterministically for employer approval; Gemini only names it.
+  (`custom_kpis` table, `backend/routers/custom_kpis.py`). A definition is organisation-wide, but a KPI
+  reaches an employee only when the Employer **assigns** it (`employee_custom_kpis` table), capped at
+  `CUSTOM_KPIS_PER_EMPLOYEE` (5) per employee; a weekly rating is rejected for a KPI that is not assigned to
+  that employee. Custom KPIs never enter the 4.0 standard, the Random Forest feature vector, the competency
+  audit chain, or the **statutory five-competency** catalog mapping. Each KPI carries its **own** mapping to a
+  catalog course, chosen when the Employer defines it; when that KPI's monthly average is below 3.0 the mapped
+  course is raised deterministically for employer approval, and Gemini only names it (`§4-8`).
 
 ---
 
