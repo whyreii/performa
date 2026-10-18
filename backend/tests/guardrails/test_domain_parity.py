@@ -12,6 +12,7 @@ import re
 from pathlib import Path
 
 from backend.domain import (
+    CRITICAL_GAP_FLOOR,
     MILESTONE_CRITICAL_DAY,
     MILESTONE_NOTICE_DAY,
     MILESTONE_REVIEW_DAY,
@@ -40,6 +41,7 @@ def test_scalars_match_backend():
     assert _const(text, "PROBATION_DAYS") == PROBATION_TERM_DAYS
     assert _const(text, "PROBATION_MONTH_DAYS") == PROBATION_MONTH_DAYS
     assert _const(text, "TARGET") == TARGET_SCORE
+    assert _const(text, "CRITICAL_GAP_FLOOR") == CRITICAL_GAP_FLOOR
     assert _const(text, "MILESTONE_REVIEW") == MILESTONE_REVIEW_DAY
     assert _const(text, "MILESTONE_NOTICE") == MILESTONE_NOTICE_DAY
     assert _const(text, "MILESTONE_CRITICAL") == MILESTONE_CRITICAL_DAY
