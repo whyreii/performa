@@ -56,12 +56,13 @@ export const STAGE_LABEL = {
   past: `Past Day ${PROBATION_DAYS} · automatic regularization`,
 };
 
-// The statutory basis for STAGE_LABEL.past, in the law's own words. Article 296
-// makes regularization automatic — no decision and no imputation, which is why the
-// label says "automatic" and not "constructive". Carried as a chip tooltip so the
-// short label keeps its citation. Defined once here; see ARCHITECTURE.md §2.
+// The statutory basis for STAGE_LABEL.past, quoted VERBATIM from Article 296 (the
+// statute says "shall be considered", not "is considered"). Article 296 makes
+// regularization automatic — no decision and no imputation, which is why the label
+// says "automatic" and not "constructive". Carried as a chip tooltip so the short
+// label keeps its citation. Defined once here; see ARCHITECTURE.md §2.
 export const AUTO_REGULARIZATION_BASIS =
-  'Article 296 — an employee who is allowed to work after a probationary period is considered a regular employee.';
+  'Article 296 — an employee who is allowed to work after a probationary period shall be considered a regular employee.';
 
 // Short stage names for dense cells (the roster's Status column). Same source,
 // sentence case; still manuscript-grounded (no "notice window"/"critical action").

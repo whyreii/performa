@@ -19,9 +19,13 @@ describe('MilestonePill', () => {
     );
   });
 
-  it('cites Article 296 on the past-cap chip', () => {
+  it('cites Article 296 verbatim on the past-cap chip', () => {
     const { container } = render(<MilestonePill daysElapsed={181} />);
-    expect(container.firstChild.getAttribute('title')).toContain('Article 296');
+    const title = container.firstChild.getAttribute('title');
+    expect(title).toContain('Article 296');
+    // Verbatim: the statute says "shall be considered", so a paraphrase here
+    // would misquote the law the tooltip claims to quote.
+    expect(title).toContain('shall be considered a regular employee');
     // Other stages keep a short label and carry no citation.
     const { container: mid } = render(<MilestonePill daysElapsed={150} />);
     expect(mid.firstChild.getAttribute('title')).toBeNull();
