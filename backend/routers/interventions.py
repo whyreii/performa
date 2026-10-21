@@ -263,7 +263,7 @@ async def monthly_rollup(
                             seen_course_ids.add(course_id)
                             courses.append(course)
 
-    summary_text, rationales = await generate_performance_rationales(
+    summary_text, rationales, summary_source = await generate_performance_rationales(
         employee_name=employee.user.full_name if employee.user else "",
         month_number=month_number,
         status_classification=predicted_tier,
@@ -296,6 +296,7 @@ async def monthly_rollup(
         existing.overall_average = overall_average
         existing.status_classification = _to_rating(predicted_tier)
         existing.performance_summary = summary_text
+        existing.summary_source = summary_source
         for field, value in averages.items():
             setattr(existing, field, value)
         summary = existing
@@ -348,6 +349,7 @@ async def monthly_rollup(
             overall_average=overall_average,
             status_classification=_to_rating(predicted_tier),
             performance_summary=summary_text,
+            summary_source=summary_source,
             **averages,
         )
         db.add(summary)

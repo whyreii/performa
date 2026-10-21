@@ -342,6 +342,9 @@ class MonthlySummary(Base):
         nullable=False,
     )
     performance_summary: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    # Which producer wrote performance_summary: "gemini" or "rule_based". NULL for
+    # rows written before this column existed. ARCHITECTURE.md §4-6.
+    summary_source: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
     dispatched_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True
     )

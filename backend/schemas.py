@@ -579,6 +579,8 @@ class MonthlySummaryBase(BaseModel):
     overall_average: float = Field(..., ge=1.0, le=5.0)
     status_classification: PerformanceRatingEnum
     performance_summary: Optional[str] = None
+    # "gemini" or "rule_based"; None for rows written before the column existed.
+    summary_source: Optional[str] = None
 
 
 class MonthlySummaryCreate(MonthlySummaryBase):

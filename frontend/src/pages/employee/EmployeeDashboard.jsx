@@ -499,10 +499,17 @@ export default function EmployeeDashboard() {
                         <p className="text-14 text-ink mt-1.5 leading-relaxed">{employeeSummaryLine(s)}</p>
                       )}
                       {s.performance_summary && (
-                        <p className="text-14 text-ink-2 mt-1 leading-relaxed">
-                          <span className="text-ink-3">From your employer: </span>
-                          {s.performance_summary}
-                        </p>
+                        <div className="mt-1">
+                          <p className="text-14 text-ink-2 leading-relaxed">
+                            <span className="text-ink-3">From your employer: </span>
+                            {s.performance_summary}
+                          </p>
+                          {s.summary_source === 'rule_based' && (
+                            <p className="text-12 text-ink-3 mt-1">
+                              Generated automatically from your scores — the AI summary was unavailable.
+                            </p>
+                          )}
+                        </div>
                       )}
                     </li>
                   ))}

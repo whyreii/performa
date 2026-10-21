@@ -115,6 +115,7 @@ Unique constraints: (competency, organization_id)
 | overall_average | FLOAT | no | no | no |  |  |
 | performance_summary | TEXT | yes | no | no |  |  |
 | status_classification | VARCHAR(18) | no | no | no |  |  |
+| summary_source | VARCHAR(20) | yes | no | no |  |  |
 
 Unique constraints: (employee_id, month_number)
 

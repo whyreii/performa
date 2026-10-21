@@ -91,6 +91,35 @@ describe('EmployeeDashboard', () => {
     expect(screen.getByText('From your employer:')).toBeInTheDocument();
   });
 
+  it('says when the summary came from the rule-based fallback', async () => {
+    employeeApi.list.mockResolvedValue([myProfile]);
+    evaluationApi.getAuditTrail.mockResolvedValue([]);
+    interventionApi.listMySummaries.mockResolvedValue([
+      summary({ summary_source: 'rule_based' }),
+    ]);
+    interventionApi.listMine.mockResolvedValue([]);
+    renderDashboard();
+
+    expect(await screen.findByText('Consistent performer.')).toBeInTheDocument();
+    // Deterministic text must never be presented as AI output.
+    expect(
+      await screen.findByText(/the AI summary was unavailable/)
+    ).toBeInTheDocument();
+  });
+
+  it('does not label an AI-generated summary as fallback text', async () => {
+    employeeApi.list.mockResolvedValue([myProfile]);
+    evaluationApi.getAuditTrail.mockResolvedValue([]);
+    interventionApi.listMySummaries.mockResolvedValue([
+      summary({ summary_source: 'gemini' }),
+    ]);
+    interventionApi.listMine.mockResolvedValue([]);
+    renderDashboard();
+
+    expect(await screen.findByText('Consistent performer.')).toBeInTheDocument();
+    expect(screen.queryByText(/the AI summary was unavailable/)).not.toBeInTheDocument();
+  });
+
   it('surfaces a retryable error when the profile fetch fails', async () => {
     employeeApi.list.mockRejectedValue(new Error('down'));
     renderDashboard();

@@ -76,7 +76,7 @@ answer `503 "AI risk model is unavailable"`. Guarded by `backend/tests/guardrail
    - a 2-sentence performance summary, and
    - a 1-sentence rationale per catalog intervention.
    Gemini never selects, adds, removes, or reorders interventions.
-6. **Fallback**: if Gemini times out, catalog items are saved with empty rationales. Saving is never blocked by Gemini.
+6. **Fallback**: Gemini is never load-bearing. If it is unavailable — missing key or SDK, a timeout, repeated failures, or a response with no usable summary — the rollup is written with a **deterministic rule-based summary** built from the five competency averages, plus one rule-based rationale per catalog course. Saving is never blocked by Gemini. `monthly_summaries.summary_source` records which producer wrote the text (`gemini` or `rule_based`; `NULL` predates the column) and the UI labels rule-based text as such, so deterministic copy is never presented as AI output.
 7. **Human in the loop**: interventions stay `pending_approval` until an Employer explicitly signs off.
 8. **Custom KPIs**: employer-defined KPIs are averaged monthly alongside the competencies but stay outside the 4.0 standard. When a mapped custom KPI's monthly average is below 3.0, its catalog course joins the deterministic set; Gemini only names it (never selects it). The mapping is chosen and stored when the Employer defines the KPI.
 

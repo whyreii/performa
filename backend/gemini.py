@@ -21,6 +21,7 @@ from typing import Any, Optional
 
 from .config import get_settings
 from .domain import CRITICAL_GAP_FLOOR, TARGET_SCORE
+from .ml.catalog import COMPETENCY_LABELS
 
 try:  # The SDK is optional at import time so the API can still boot without it.
     from google import genai
@@ -255,6 +256,66 @@ def _parse_response(
     return summary, rationales
 
 
+RULE_BASED_SOURCE = "rule_based"
+GEMINI_SOURCE = "gemini"
+
+
+def _competency_label(name: str) -> str:
+    return COMPETENCY_LABELS.get(name, name.replace("_", " "))
+
+
+def build_rule_based_rationales(
+    employee_name: str,
+    month_number: int,
+    competency_scores: dict[str, float],
+    recommended_courses: list[dict[str, Any]],
+    target: float = TARGET_SCORE,
+) -> tuple[str, dict[str, str]]:
+    """A deterministic summary and rationales, built from the scores alone.
+
+    This is the fail-safe for when Gemini is unavailable — a missing key or SDK, a
+    timeout, or repeated model failures. It states the same averages the model
+    would have been given, so a rollup stays useful instead of reading
+    ``"Performance summary unavailable."``.
+
+    It is **not** AI output. The caller records ``RULE_BASED_SOURCE`` alongside it
+    so the UI can say so (ARCHITECTURE.md §4-6).
+    """
+    course_ids = [_course_id(course) for course in recommended_courses]
+    if not competency_scores:
+        return FALLBACK_SUMMARY, {course_id: "" for course_id in course_ids}
+
+    ranked = sorted(competency_scores.items(), key=lambda item: item[1])
+    weakest_name, weakest = ranked[0]
+    overall = sum(competency_scores.values()) / len(competency_scores)
+    comparison = "meeting" if overall >= target else "below"
+    summary = (
+        f"{employee_name} averaged {overall:.2f} across the five competencies in "
+        f"month {month_number}, {comparison} the {target:.1f} standard. "
+        f"The weakest competency was {_competency_label(weakest_name)} at {weakest:.2f}."
+    )
+
+    rationales: dict[str, str] = {}
+    for course in recommended_courses:
+        course_id = _course_id(course)
+        if not course_id:
+            continue
+        competency = str(course.get("competency") or "")
+        title = _course_title(course) or "This course"
+        score = competency_scores.get(competency)
+        if score is None:
+            rationales[course_id] = (
+                f"{title} was raised because a competency was flagged below the "
+                f"{target:.1f} standard this month."
+            )
+        else:
+            rationales[course_id] = (
+                f"{title} targets {_competency_label(competency)}, which averaged "
+                f"{score:.2f} against the {target:.1f} standard."
+            )
+    return summary, rationales
+
+
 async def generate_performance_rationales(
     employee_name: str,
     month_number: int,
@@ -263,7 +324,7 @@ async def generate_performance_rationales(
     recommended_courses: list[dict[str, Any]],
     custom_kpi_scores: Optional[dict[str, float]] = None,
     custom_course_names: Optional[dict[str, str]] = None,
-) -> tuple[str, dict[str, str]]:
+) -> tuple[str, dict[str, str], str]:
     """Generate a monthly summary and one rationale per recommended course.
 
     ``custom_kpi_scores`` (name -> monthly average) and ``custom_course_names``
@@ -272,19 +333,23 @@ async def generate_performance_rationales(
     rationales; they never change which courses are recommended.
 
     Returns:
-        A tuple of the summary text and a mapping of ``catalog_id`` to
-        rationale. On any failure the summary is
-        ``"Performance summary unavailable."`` and every rationale is an empty
-        string, so the caller can still persist catalog interventions.
+        ``(summary, rationales, source)``. ``source`` is ``GEMINI_SOURCE`` when the
+        model answered, and ``RULE_BASED_SOURCE`` when it did not — a missing key or
+        SDK, a timeout, a repeated failure, or a response without a usable summary.
+        The rule-based fallback states the same averages deterministically, so the
+        caller can always persist catalog interventions and the UI can label the
+        text honestly (ARCHITECTURE.md §4-6).
     """
-    fallback: tuple[str, dict[str, str]] = (
-        FALLBACK_SUMMARY,
-        {_course_id(course): "" for course in recommended_courses},
-    )
+
+    def _rule_based() -> tuple[str, dict[str, str], str]:
+        summary, rationales = build_rule_based_rationales(
+            employee_name, month_number, competency_scores, recommended_courses
+        )
+        return summary, rationales, RULE_BASED_SOURCE
 
     client = _get_client()
     if client is None:
-        return fallback
+        return _rule_based()
 
     prompt = _build_prompt(
         employee_name,
@@ -299,14 +364,20 @@ async def generate_performance_rationales(
     try:
         text = await _request_text(client, prompt)
     except Exception:
-        logger.warning("Gemini request failed; using the empty-rationale fallback.", exc_info=True)
-        return fallback
+        logger.warning(
+            "Gemini request failed; using the rule-based fallback.", exc_info=True
+        )
+        return _rule_based()
 
     if not text:
-        logger.warning("Gemini returned an empty response; using fallback.")
-        return fallback
+        logger.warning("Gemini returned an empty response; using the rule-based fallback.")
+        return _rule_based()
 
-    return _parse_response(text, recommended_courses)
+    summary, rationales = _parse_response(text, recommended_courses)
+    if summary == FALLBACK_SUMMARY:
+        # The model answered but carried no usable summary, so state the scores.
+        return _rule_based()
+    return summary, rationales, GEMINI_SOURCE
 
 
 __all__ = [
@@ -317,5 +388,8 @@ __all__ = [
     "PER_ATTEMPT_TIMEOUT_SECONDS",
     "TOTAL_TIMEOUT_SECONDS",
     "FALLBACK_SUMMARY",
+    "GEMINI_SOURCE",
+    "RULE_BASED_SOURCE",
+    "build_rule_based_rationales",
     "generate_performance_rationales",
 ]

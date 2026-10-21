@@ -127,15 +127,73 @@ def test_build_prompt_requests_gender_neutral_language():
 
 
 @pytest.mark.asyncio
-async def test_generate_without_client_returns_empty_rationales(monkeypatch):
+async def test_generate_without_client_falls_back_to_a_rule_based_summary(monkeypatch):
+    """No client (missing key or SDK) still produces a usable, labelled summary."""
     monkeypatch.setattr(gemini, "_get_client", lambda: None)
-    courses = [{"catalog_id": "TC-101"}, {"catalog_id": "TC-102"}]
-    summary, rationales = await gemini.generate_performance_rationales(
+    courses = [{"catalog_id": "TC-101", "competency": "task_completion"}]
+    scores = {
+        "task_completion": 2.5,
+        "quality_of_work": 3.0,
+        "attendance_and_punctuality": 4.2,
+        "communication_and_teamwork": 3.8,
+        "initiative_and_adaptability": 3.6,
+    }
+
+    summary, rationales, source = await gemini.generate_performance_rationales(
         employee_name="Ana",
         month_number=2,
         status_classification="Needs Improvement",
-        competency_scores={"task_completion": 2.5},
+        competency_scores=scores,
         recommended_courses=courses,
     )
-    assert summary == gemini.FALLBACK_SUMMARY
-    assert rationales == {"TC-101": "", "TC-102": ""}
+
+    assert source == gemini.RULE_BASED_SOURCE
+    assert summary != gemini.FALLBACK_SUMMARY
+    assert "Ana" in summary
+    assert "month 2" in summary
+    assert "below the" in summary  # 3.42 average is under the 4.0 standard
+    assert "Task Completion" in summary  # the weakest competency is named
+    assert rationales["TC-101"]
+    assert "Task Completion" in rationales["TC-101"]
+
+
+def test_rule_based_summary_is_deterministic_and_states_the_scores():
+    scores = {
+        "task_completion": 4.5,
+        "quality_of_work": 4.4,
+        "attendance_and_punctuality": 4.6,
+        "communication_and_teamwork": 4.1,
+        "initiative_and_adaptability": 4.3,
+    }
+    courses = [{"catalog_id": "TC-101", "competency": "communication_and_teamwork"}]
+
+    first = gemini.build_rule_based_rationales("Ana", 3, scores, courses)
+    second = gemini.build_rule_based_rationales("Ana", 3, scores, courses)
+
+    assert first == second, "the fallback must be deterministic"
+    summary, rationales = first
+    assert "meeting the" in summary
+    assert "Communication & Teamwork" in summary  # weakest at 4.10
+    assert "4.10" in rationales["TC-101"]
+
+
+@pytest.mark.asyncio
+async def test_a_model_answer_is_labelled_as_gemini(monkeypatch):
+    monkeypatch.setattr(gemini, "_get_client", lambda: object())
+
+    async def fake_request(client, prompt):
+        return '{"summary": "A. B.", "rationales": {"TC-101": "Because."}}'
+
+    monkeypatch.setattr(gemini, "_request_text", fake_request)
+
+    summary, rationales, source = await gemini.generate_performance_rationales(
+        employee_name="Ana",
+        month_number=1,
+        status_classification="Meets Expectations",
+        competency_scores={"task_completion": 4.5},
+        recommended_courses=[{"catalog_id": "TC-101"}],
+    )
+
+    assert source == gemini.GEMINI_SOURCE
+    assert summary == "A. B."
+    assert rationales == {"TC-101": "Because."}

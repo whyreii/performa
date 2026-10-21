@@ -580,7 +580,7 @@ async def create_regularization_recommendation(
         else "Do Not Regularize"
     )
 
-    rationale, _ = await generate_performance_rationales(
+    rationale, _, _ = await generate_performance_rationales(
         employee_name=employee.user.full_name if employee.user else "",
         month_number=5,
         status_classification=tier,

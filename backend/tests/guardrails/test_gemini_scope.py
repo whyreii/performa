@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import pytest
 
-from backend.gemini import FALLBACK_SUMMARY
+from backend.gemini import RULE_BASED_SOURCE  # noqa: F401  (used by the fallback test)
 from backend.ml.catalog import COMPETENCIES, get_catalog, recommend_courses
 from backend.tests.helpers import EMPLOYER_EMAIL, find_employee_id, login_user
 
@@ -24,22 +24,30 @@ async def _rollup(client, employer, emp_id, score):
 
 
 @pytest.mark.asyncio
-async def test_gemini_timeout_saves_catalog_items_with_empty_rationales(client, monkeypatch):
-    import backend.routers.interventions as interventions
+async def test_gemini_unavailable_still_saves_catalog_items(client, monkeypatch):
+    """The AI is never load-bearing (ARCHITECTURE.md §4-6).
 
-    async def fake(*args, **kwargs):
-        return FALLBACK_SUMMARY, {}
+    With no client — as when ``GEMINI_API_KEY`` is unset — the rollup is still
+    created, every catalog item is saved as ``pending_approval``, and the text comes
+    from the deterministic rule-based fallback, labelled as such. Previously this
+    asserted *empty* rationales; the owner replaced that fallback with rule-based
+    text, so the assertion now pins the stronger behaviour end to end.
+    """
+    import backend.gemini as gemini_module
 
-    monkeypatch.setattr(interventions, "generate_performance_rationales", fake)
+    monkeypatch.setattr(gemini_module, "_get_client", lambda: None)
 
     employer = await login_user(client, EMPLOYER_EMAIL)
     emp_id = await find_employee_id(client, employer, "Carlos Early")
     resp = await _rollup(client, employer, emp_id, 2.0)
     assert resp.status_code == 201, resp.text
+    assert resp.json()["summary_source"] == gemini_module.RULE_BASED_SOURCE
 
     plans = (await client.get("/api/interventions/pending", headers=employer)).json()
     assert plans and all(p["status"] == "pending_approval" for p in plans)
-    assert all(not p["rationale"] for p in plans), "fallback rationales must be empty"
+    assert all(p["rationale"] for p in plans), (
+        "the rule-based fallback explains each course instead of leaving it blank"
+    )
 
 
 @pytest.mark.asyncio
@@ -47,7 +55,7 @@ async def test_adversarial_gemini_cannot_change_the_intervention_set(client, mon
     import backend.routers.interventions as interventions
 
     async def fake(*args, **kwargs):
-        return "Injected.", {"BOGUS-ID": "ignore me"}
+        return "Injected.", {"BOGUS-ID": "ignore me"}, "gemini"
 
     monkeypatch.setattr(interventions, "generate_performance_rationales", fake)
 
