@@ -68,6 +68,32 @@ describe('Rollups', () => {
     expect(await screen.findByText(/Avg \d+\.\d{2} ·/)).toHaveTextContent('Avg 4.10');
   });
 
+  it('shows the monthly summary with its provenance', async () => {
+    interventionApi.listPending.mockResolvedValue([]);
+    interventionApi.listSummaries.mockResolvedValue([
+      summary({
+        performance_summary: 'Ana averaged 3.42 this month.',
+        summary_source: 'rule_based',
+      }),
+    ]);
+    renderRollups();
+
+    expect(await screen.findByText('Ana averaged 3.42 this month.')).toBeInTheDocument();
+    // Deterministic text must be labelled, never read as AI output.
+    expect(await screen.findByText(/Summary \(rule-based/)).toBeInTheDocument();
+  });
+
+  it('labels an AI-generated summary as Gemini', async () => {
+    interventionApi.listPending.mockResolvedValue([]);
+    interventionApi.listSummaries.mockResolvedValue([
+      summary({ performance_summary: 'AI prose.', summary_source: 'gemini' }),
+    ]);
+    renderRollups();
+
+    expect(await screen.findByText('AI prose.')).toBeInTheDocument();
+    expect(await screen.findByText('Gemini summary')).toBeInTheDocument();
+  });
+
   it('shows an error with a working Retry', async () => {
     interventionApi.listPending.mockRejectedValue(new Error('down'));
     renderRollups();

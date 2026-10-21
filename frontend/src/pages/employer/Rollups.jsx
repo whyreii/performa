@@ -373,8 +373,17 @@ export default function Rollups() {
                     : /Critical/i.test(cls || '')
                     ? 'bad'
                     : 'warn';
+                  // Provenance is stated explicitly, so deterministic text is never
+                  // read as AI output (ARCHITECTURE.md §4-6).
+                  const summaryLabel =
+                    summary.summary_source === 'rule_based'
+                      ? 'Summary (rule-based — AI unavailable)'
+                      : summary.summary_source === 'gemini'
+                      ? 'Gemini summary'
+                      : 'Summary';
                   return (
-                    <tr key={summary.id}>
+                    <React.Fragment key={summary.id}>
+                      <tr>
                       <td className="py-3 pr-4">
                         <div className="text-14 text-ink truncate">
                           {emp?.user?.full_name || '—'}
@@ -408,7 +417,21 @@ export default function Rollups() {
                           </Button>
                         )}
                       </td>
-                    </tr>
+                      </tr>
+
+                      {summary.performance_summary ? (
+                        <tr>
+                          <td colSpan={5} className="pb-3">
+                            <div className="text-12 font-semibold text-ink-3">
+                              {summaryLabel}
+                            </div>
+                            <p className="text-14 text-ink-2 leading-relaxed mt-0.5">
+                              {summary.performance_summary}
+                            </p>
+                          </td>
+                        </tr>
+                      ) : null}
+                    </React.Fragment>
                   );
                 })}
               </tbody>
