@@ -100,12 +100,17 @@ def test_the_engine_pings_a_connection_before_using_it():
     sockets, so the pool can hold dead connections. Login runs the first query of
     a session, so it was the first to grab one: ``OperationalError`` -> an
     unhandled 500 ("An internal server error occurred.") on the first sign-in
-    after a long idle period. ``pool_pre_ping`` validates the connection on
-    checkout and reconnects instead of failing.
+    after a long idle period.
+
+    ``pool_pre_ping`` validates the connection on checkout and reconnects instead
+    of failing; ``pool_recycle`` retires a connection before it can reach the age
+    at which the suspend makes it stale, so the pool does not rely on pre-ping
+    catching every dead handle.
     """
     from backend.database import engine
 
-    # SQLAlchemy exposes this only privately; assert it anyway so the setting
+    # SQLAlchemy exposes these only privately; assert them anyway so the settings
     # cannot be dropped silently. getattr keeps the failure readable if the
-    # attribute is ever renamed.
+    # attributes are ever renamed.
     assert getattr(engine.pool, "_pre_ping", None) is True
+    assert getattr(engine.pool, "_recycle", None) == 300

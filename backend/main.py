@@ -16,6 +16,7 @@ from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
+from sqlalchemy.exc import InterfaceError, OperationalError
 
 from . import models  # noqa: F401  (registers ORM metadata before create_all)
 from .config import get_settings
@@ -119,6 +120,42 @@ async def request_logging_middleware(request: Request, call_next):
     return response
 
 
+@app.exception_handler(OperationalError)
+@app.exception_handler(InterfaceError)
+async def database_unavailable_handler(request: Request, exc: Exception) -> JSONResponse:
+    """Answer 503 when the database is unreachable, instead of a generic 500.
+
+    A suspended Neon compute or a dropped socket is *temporarily* unavailable, not
+    a bug: the client should retry, and 503 + ``Retry-After`` says exactly that.
+    Reserving 500 for genuinely unexpected failures is what makes "something went
+    wrong" a meaningful signal.
+
+    Only the connection classes are handled. ``DBAPIError`` would also cover
+    ``IntegrityError`` — a duplicate-name clash is not an outage and must not
+    report itself as one.
+
+    Unlike the ``Exception`` handler below, this one is registered on Starlette's
+    ``ExceptionMiddleware``, which sits *inside* ``CORSMiddleware``, so the
+    response passes back through CORS and needs no manual origin header.
+    """
+    request_id = getattr(request.state, "request_id", None)
+    logger.warning(
+        "Database unavailable [req_id=%s] on %s %s: %s",
+        request_id,
+        request.method,
+        request.url.path,
+        exc,
+    )
+    return JSONResponse(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        content={
+            "detail": "The service is temporarily unavailable. Please try again in a moment.",
+            "request_id": str(request_id),
+        },
+        headers={"Retry-After": "5", "X-Request-ID": str(request_id)},
+    )
+
+
 @app.exception_handler(Exception)
 async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
     """Log unhandled errors with their request id and return a safe 500 body."""
@@ -140,10 +177,20 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONR
         headers["Access-Control-Allow-Origin"] = origin
         headers["Access-Control-Allow-Credentials"] = "true"
         headers["Vary"] = "Origin"
+    # A 500 now means "a real bug" (a database outage answers 503), so the body
+    # says so plainly and carries a short reference the user can quote. The full
+    # request id stays in the payload for the logs.
+    reference = str(request_id)[:8] if request_id else None
+    detail = "Something went wrong on our side. Please try again."
+    if reference:
+        detail += (
+            " If it keeps happening, contact your administrator "
+            f"and quote reference {reference}."
+        )
     return JSONResponse(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         content={
-            "detail": "An internal server error occurred.",
+            "detail": detail,
             "request_id": str(request_id),
         },
         headers=headers,

@@ -31,6 +31,10 @@ engine = create_async_engine(
     # OperationalError -> an unhandled 500 on the first sign-in after a long idle
     # period. Pre-ping reconnects instead of failing.
     pool_pre_ping=True,
+    # Proactive rather than reactive: retire a connection before it can reach the
+    # age at which Neon's suspend makes it stale. Matching the suspend window keeps
+    # the pool from relying on pre-ping catching every dead handle.
+    pool_recycle=300,
 )
 
 AsyncSessionLocal: async_sessionmaker[AsyncSession] = async_sessionmaker(
