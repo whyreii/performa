@@ -22,7 +22,16 @@ DEFAULT_DATABASE_URL = "postgresql+asyncpg://postgres:postgres@localhost:5432/pe
 
 DATABASE_URL: str = get_settings().database_url
 
-engine = create_async_engine(DATABASE_URL, echo=get_settings().sql_echo)
+engine = create_async_engine(
+    DATABASE_URL,
+    echo=get_settings().sql_echo,
+    # Validate a pooled connection before handing it out. Neon suspends its
+    # compute after inactivity and a sleeping host drops its sockets, so the pool
+    # can hold dead connections; the first query of a session then raised
+    # OperationalError -> an unhandled 500 on the first sign-in after a long idle
+    # period. Pre-ping reconnects instead of failing.
+    pool_pre_ping=True,
+)
 
 AsyncSessionLocal: async_sessionmaker[AsyncSession] = async_sessionmaker(
     bind=engine,

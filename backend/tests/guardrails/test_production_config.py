@@ -91,3 +91,21 @@ def test_a_url_with_only_unknown_parameters_loses_its_query_string():
         database_url="postgresql://u:p@host:5432/db?application_name=performa"
     )
     assert settings.database_url == "postgresql+asyncpg://u:p@host:5432/db"
+
+
+def test_the_engine_pings_a_connection_before_using_it():
+    """A deployed instance must survive an idle spell.
+
+    Neon suspends its compute after inactivity and a sleeping host drops its
+    sockets, so the pool can hold dead connections. Login runs the first query of
+    a session, so it was the first to grab one: ``OperationalError`` -> an
+    unhandled 500 ("An internal server error occurred.") on the first sign-in
+    after a long idle period. ``pool_pre_ping`` validates the connection on
+    checkout and reconnects instead of failing.
+    """
+    from backend.database import engine
+
+    # SQLAlchemy exposes this only privately; assert it anyway so the setting
+    # cannot be dropped silently. getattr keeps the failure readable if the
+    # attribute is ever renamed.
+    assert getattr(engine.pool, "_pre_ping", None) is True
