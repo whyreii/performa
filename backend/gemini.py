@@ -33,7 +33,7 @@ except ImportError:  # pragma: no cover - exercised only when the SDK is absent
 logger = logging.getLogger(__name__)
 
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
-PRIMARY_MODEL = "gemini-3.5-flash"
+PRIMARY_MODEL = "gemini-3.6-flash"
 FALLBACK_MODEL = "gemini-3.1-flash-lite"
 TEMPERATURE = 0.0
 # Timeouts and retries. Each model call gets its own budget; a bounded total caps
