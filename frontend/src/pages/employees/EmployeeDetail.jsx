@@ -10,7 +10,7 @@ import { PROBATION_DAYS, MILESTONE_REVIEW, MILESTONE_NOTICE, MILESTONE_CRITICAL,
 import { BRAND } from '../../config/brand';
 import { ROUTES } from '../../config/nav';
 import { milestoneTone, milestoneStage, formatProbationDay, nextMilestone, scoreTone, TONE_TEXT, TONE_BG, TONE_FILL } from '../../utils/status';
-import { getInitials } from '../../utils/format';
+import { getInitials, toPercent } from '../../utils/format';
 import {
   ArrowLeft,
   Award,
@@ -708,7 +708,7 @@ ${competenciesText || '   • No weekly ratings submitted yet.'}
                         {Number(scorecard.overall_score).toFixed(2)}
                       </span>
                       <span className="text-12 text-ink-3">
-                        overall / 5.00 ·{' '}
+                        overall / 5.00 ({toPercent(scorecard.overall_score)}%) ·{' '}
                         {Number(scorecard.overall_score) >= overallTarget ? 'meets' : 'below'} the{' '}
                         {overallTarget.toFixed(1)} standard
                       </span>
@@ -738,9 +738,13 @@ ${competenciesText || '   • No weekly ratings submitted yet.'}
                               />
                             </span>
                             <span
-                              className={`w-11 shrink-0 text-right text-14 font-semibold font-num ${TONE_TEXT[tone]}`}
+                              className={`w-24 shrink-0 text-right text-14 font-semibold font-num ${TONE_TEXT[tone]}`}
                             >
                               {score.toFixed(1)}
+                              <span className="text-12 font-normal text-ink-3">
+                                {' '}
+                                ({toPercent(score)}%)
+                              </span>
                               <span className="sr-only">
                                 {tone === 'ok'
                                   ? ' meets the standard'

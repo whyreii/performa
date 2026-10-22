@@ -1,5 +1,6 @@
 import React from 'react';
 import { COMPETENCY_DESCRIPTIONS } from '../../config/domain';
+import { toPercent } from '../../utils/format';
 import { scoreTone, TONE_BG, TONE_TEXT } from '../../utils/status';
 
 // Canonical competency scorecard: one ledger row per competency — the numeral is
@@ -32,7 +33,10 @@ export default function ScoreLedger({ competencies = [] }) {
                 <b className={TONE_BG[tone]} style={{ width: `${(score / 5) * 100}%` }} />
               </div>
             </div>
-            <span className={`sc-ledger__v ${TONE_TEXT[tone]}`}>{score.toFixed(1)}</span>
+            <span className="sc-ledger__v">
+              <span className={TONE_TEXT[tone]}>{score.toFixed(1)}</span>{' '}
+              <span className="text-12 font-normal text-ink-3">({toPercent(score)}%)</span>
+            </span>
           </div>
         );
       })}

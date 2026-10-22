@@ -25,6 +25,14 @@ describe('ScoreLedger', () => {
     expect(screen.getByText('2.1').className).toContain('text-bad');
   });
 
+  it('shows each score as a percentage of the maximum, beside the 1-5 value', () => {
+    render(<ScoreLedger competencies={COMPETENCIES} />);
+    // 4.5/5 and 2.1/5 — a display projection only; the numeral stays primary.
+    expect(screen.getByText('(90%)')).toBeInTheDocument();
+    expect(screen.getByText('(42%)')).toBeInTheDocument();
+    expect(screen.getByText('4.5')).toBeInTheDocument();
+  });
+
   it('shows the target notch and the competency descriptions', () => {
     render(<ScoreLedger competencies={COMPETENCIES} />);
     expect(screen.getAllByTitle('Target: 4.0')).toHaveLength(2);
