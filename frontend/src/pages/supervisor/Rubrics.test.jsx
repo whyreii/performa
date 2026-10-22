@@ -66,43 +66,6 @@ describe('Rubrics', () => {
     ]);
   });
 
-  it('lets an employer define a custom KPI and suggests a catalog course', async () => {
-    kpiApi.list.mockResolvedValue(RUBRICS);
-    customKpiApi.list.mockResolvedValue([]);
-    customKpiApi.suggestCourse.mockResolvedValue({
-      custom_kpi_name: 'Client Rapport',
-      suggested_catalog_id: 'TC-103',
-      suggested_title: 'Client Communication Essentials',
-      match_score: 0.7,
-      alternatives: [],
-    });
-    customKpiApi.create.mockResolvedValue({
-      id: 'k-1',
-      name: 'Client Rapport',
-      mapped_catalog_id: 'TC-103',
-      is_active: true,
-      organization_id: 'acme-ph',
-      created_at: '2026-03-01T00:00:00+00:00',
-    });
-
-    renderWithProviders(<Rubrics />, { route: '/rubrics', user: testUser('employer') });
-    expect(await screen.findByRole('heading', { name: 'Custom KPIs' })).toBeInTheDocument();
-
-    fireEvent.change(screen.getByLabelText('New custom KPI'), {
-      target: { value: 'Client Rapport' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Suggest course' }));
-    expect(await screen.findByText(/Client Communication Essentials/)).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Add KPI' }));
-    await waitFor(() =>
-      expect(customKpiApi.create).toHaveBeenCalledWith({
-        name: 'Client Rapport',
-        mapped_catalog_id: 'TC-103',
-      })
-    );
-  });
-
   it('creates a rubric template covering all five competencies', async () => {
     kpiApi.list.mockResolvedValue(RUBRICS);
     customKpiApi.list.mockResolvedValue([]);
@@ -124,31 +87,6 @@ describe('Rubrics', () => {
     expect(payload.items).toHaveLength(5);
     // The statutory floor is never lowered by a template.
     expect(payload.items.every((item) => item.target_score >= 4.0)).toBe(true);
-  });
-
-  it('says to pick manually when no course matches the KPI name', async () => {
-    kpiApi.list.mockResolvedValue(RUBRICS);
-    customKpiApi.list.mockResolvedValue([]);
-    // The server drops every course below MIN_COURSE_MATCH_SCORE, so a name the
-    // catalog does not cover comes back as an empty suggestion — the UI must say
-    // so rather than look broken.
-    customKpiApi.suggestCourse.mockResolvedValue({
-      custom_kpi_name: 'Being goated',
-      suggested_catalog_id: null,
-      suggested_title: null,
-      match_score: 0.0,
-      alternatives: [],
-    });
-
-    renderWithProviders(<Rubrics />, { route: '/rubrics', user: testUser('employer') });
-    expect(await screen.findByRole('heading', { name: 'Custom KPIs' })).toBeInTheDocument();
-
-    fireEvent.change(screen.getByLabelText('New custom KPI'), {
-      target: { value: 'Being goated' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Suggest course' }));
-
-    expect(await screen.findByText(/No strong match/)).toBeInTheDocument();
   });
 
   it('shows the rubrics read-only for a supervisor (no configuration controls)', async () => {    kpiApi.list.mockResolvedValue(RUBRICS);

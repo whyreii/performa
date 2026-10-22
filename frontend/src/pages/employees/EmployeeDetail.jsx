@@ -952,51 +952,6 @@ ${competenciesText || '   • No weekly ratings submitted yet.'}
             </Col>
           </Row>
 
-          {/* Custom KPIs — employer-defined, non-statutory. Editable at any time,
-              so a KPI created after onboarding can still be attached. */}
-          <Row>
-            <Col span={12}>
-              <section aria-label="Custom KPIs">
-                <SectionHead
-                  title="Custom KPIs"
-                  subtitle="Employer-defined criteria · not part of the 4.0 regularizing standard"
-                  note={
-                    canManageStatus ? (
-                      <button
-                        type="button"
-                        aria-label="Change the custom KPIs assigned to this employee"
-                        onClick={() => {
-                          setEditKpiIds(assignedKpiIds);
-                          setActionError('');
-                          setIsKpiModalOpen(true);
-                        }}
-                        className="text-accent font-semibold hover:underline"
-                      >
-                        {assignedKpiIds.length ? 'Change' : 'Assign'}
-                      </button>
-                    ) : null
-                  }
-                />
-                {isAssignmentLoading ? (
-                  <Skeleton className="h-8 w-full" />
-                ) : assignedKpis.length === 0 ? (
-                  <p className="py-3 text-14 text-ink-3">
-                    No custom KPIs assigned — this employee is rated on the five
-                    statutory competencies only.
-                  </p>
-                ) : (
-                  <ul className="divide-y divide-line">
-                    {assignedKpis.map((kpi) => (
-                      <li key={kpi.id} className="py-2.5 text-14 text-ink">
-                        {kpi.name}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </section>
-            </Col>
-          </Row>
-
           {/* Recommendation — full-width (employer/supervisor only; not shown to the employee) */}
           {user?.role !== 'probationary_employee' && (
             <Row>

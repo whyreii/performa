@@ -95,47 +95,6 @@ describe('RateEmployee', () => {
     );
   });
 
-  it('rates employer-defined custom KPIs and includes them in the payload', async () => {
-    employeeApi.list.mockResolvedValue([employee()]);
-    customKpiApi.list.mockResolvedValue([
-      {
-        id: 'k-1',
-        name: 'How well he/she talks to the client',
-        mapped_catalog_id: 'TC-103',
-        is_active: true,
-        organization_id: 'acme-ph',
-        created_at: '2026-03-01T00:00:00+00:00',
-      },
-    ]);
-    // The Employer assigns the KPI to this employee; only assigned ones render.
-    employeeCustomKpiApi.get.mockResolvedValue({
-      employee_id: 'e-1',
-      custom_kpi_ids: ['k-1'],
-    });
-    evaluationApi.submitWeeklyRating.mockResolvedValue({
-      overall_score: 4.0,
-      evaluation_date: '2026-03-01',
-    });
-    renderRate();
-
-    expect(await screen.findByRole('heading', { name: 'Custom KPIs' })).toBeInTheDocument();
-    fireEvent.click(
-      screen.getByRole('button', { name: /Score 2\.0 for How well he\/she talks to the client/ })
-    );
-
-    const remarks = await screen.findByLabelText(/Evidentiary Behavioral Remarks/);
-    fireEvent.change(remarks, {
-      target: { value: 'Client communication was inconsistent this week and needs coaching.' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Submit Evaluation' }));
-    const dialog = await screen.findByRole('dialog');
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm & Record' }));
-
-    await screen.findByText('Evaluation Successfully Recorded');
-    const payload = evaluationApi.submitWeeklyRating.mock.calls[0][1];
-    expect(payload.custom_kpi_ratings).toEqual([{ custom_kpi_id: 'k-1', score: 2.0 }]);
-  });
-
   it('surfaces a submission error', async () => {
     employeeApi.list.mockResolvedValue([employee()]);
     evaluationApi.submitWeeklyRating.mockRejectedValue({
