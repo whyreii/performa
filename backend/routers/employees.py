@@ -33,6 +33,7 @@ from ..domain import (
 )
 from ..emailer import send_credentials_email, send_milestone_alert_email
 from ..models import (
+    KpiTemplate,
     Organization,
     ProbationaryEmployee,
     ProbationStatus,
@@ -43,6 +44,7 @@ from ..models import (
 from ..notifications import create_notification
 from ..passwords import generate_password
 from ..schemas import (
+    EmployeeKpiTemplateAssignment,
     MilestoneEmployee,
     MilestoneReport,
     ProbationaryEmployeeAssignRequest,
@@ -735,6 +737,65 @@ async def update_status(
     await db.commit()
 
     return await _fetch_employee(db, employee_id, current_user.organization_id)
+
+
+@router.put(
+    "/{employee_id}/kpi-template",
+    summary="Assign a KPI rubric template to one employee (Employer)",
+)
+async def assign_kpi_template(
+    employee_id: uuid.UUID,
+    payload: EmployeeKpiTemplateAssignment,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_role(UserRole.EMPLOYER)),
+) -> dict[str, str]:
+    """Set or clear this employee's rubric template.
+
+    Templates apply **per employee** (ARCHITECTURE.md §2). Clearing the assignment
+    (``template_id: null``) returns the employee to the organization default.
+    """
+    employee = (
+        await db.execute(
+            select(ProbationaryEmployee).where(
+                ProbationaryEmployee.id == employee_id,
+                ProbationaryEmployee.organization_id == current_user.organization_id,
+            )
+        )
+    ).scalar_one_or_none()
+    if employee is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Employee not found"
+        )
+
+    if payload.template_id is not None:
+        owned = (
+            await db.execute(
+                select(KpiTemplate.id).where(
+                    KpiTemplate.id == payload.template_id,
+                    KpiTemplate.organization_id == current_user.organization_id,
+                )
+            )
+        ).scalar_one_or_none()
+        if owned is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail="Template not found"
+            )
+
+    employee.kpi_template_id = payload.template_id
+    record_activity(
+        db,
+        organization_id=current_user.organization_id,
+        actor=current_user,
+        action="employee.kpi_template",
+        entity_type="employee",
+        entity_id=employee.id,
+        detail=f"template={payload.template_id or 'organization default'}",
+    )
+    await db.commit()
+    return {
+        "employee_id": str(employee.id),
+        "kpi_template_id": str(payload.template_id) if payload.template_id else "",
+    }
 
 
 __all__ = ["router"]

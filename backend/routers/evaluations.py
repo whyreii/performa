@@ -67,7 +67,7 @@ from ..schemas import (
     WeeklyEvaluationResponse,
     WeeklyRatingSubmit,
 )
-from ..scoring import rubric_maps, weighted_target
+from ..scoring import employee_rubric_maps, weighted_target
 from ..timeutils import manila_today, to_manila
 
 logger = logging.getLogger(__name__)
@@ -382,7 +382,8 @@ async def get_scorecard(
 
     scores = _scores_from_evaluation(latest)
 
-    target_map, weight_map = await rubric_maps(db, current_user.organization_id)
+    # The employee's own template wins over the organization default (§2).
+    target_map, weight_map = await employee_rubric_maps(db, employee)
 
     competencies = [
         CompetencyScoreItem(

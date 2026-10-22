@@ -97,6 +97,29 @@ Unique constraints: (custom_kpi_id, employee_id)
 
 Unique constraints: (competency, organization_id)
 
+### `kpi_template_items`
+
+| Column | Type | Nullable | PK | Unique | Default | Foreign key |
+|---|---|---|---|---|---|---|
+| competency | VARCHAR(27) | no | no | no |  |  |
+| id | CHAR(32) | no | yes | no | uuid.uuid4 |  |
+| target_score | FLOAT | no | no | no | 4.0 |  |
+| template_id | CHAR(32) | no | no | no |  | kpi_templates.id |
+| weight | FLOAT | no | no | no | 0.2 |  |
+
+Unique constraints: (competency, template_id)
+
+### `kpi_templates`
+
+| Column | Type | Nullable | PK | Unique | Default | Foreign key |
+|---|---|---|---|---|---|---|
+| created_at | DATETIME | no | no | no | now() |  |
+| id | CHAR(32) | no | yes | no | uuid.uuid4 |  |
+| name | VARCHAR(120) | no | no | no |  |  |
+| organization_id | VARCHAR(100) | no | no | no |  |  |
+
+Unique constraints: (name, organization_id)
+
 ### `monthly_summaries`
 
 | Column | Type | Nullable | PK | Unique | Default | Foreign key |
@@ -163,6 +186,7 @@ Unique constraints: (name)
 | employer_id | CHAR(32) | no | no | no |  | users.id |
 | id | CHAR(32) | no | yes | no | uuid.uuid4 |  |
 | job_title | VARCHAR(255) | no | no | no |  |  |
+| kpi_template_id | CHAR(32) | yes | no | no |  | kpi_templates.id |
 | milestone_150_alerted | BOOLEAN | no | no | no | False |  |
 | milestone_165_alerted | BOOLEAN | no | no | no | False |  |
 | milestone_178_alerted | BOOLEAN | no | no | no | False |  |
@@ -299,6 +323,7 @@ Auth column is read from the FastAPI dependency graph.
 | GET | `/api/employees/{employee_id}` | authenticated (any role) | get_employee |
 | POST | `/api/employees/{employee_id}/acknowledge-standards` | authenticated (any role) | acknowledge_standards |
 | PATCH | `/api/employees/{employee_id}/assign` | roles: employer | assign_employee |
+| PUT | `/api/employees/{employee_id}/kpi-template` | roles: employer | assign_kpi_template |
 | PATCH | `/api/employees/{employee_id}/status` | roles: employer | update_status |
 | GET | `/api/evaluations/audit-trail` | roles: employer | get_tenant_audit_trail |
 | GET | `/api/evaluations/audit-trail.csv` | roles: employer | export_tenant_audit_trail_csv |
@@ -328,6 +353,10 @@ Auth column is read from the FastAPI dependency graph.
 | POST | `/api/kpi-rubrics/reset` | roles: employer | reset_rubrics |
 | GET | `/api/kpi-rubrics/templates` | authenticated (any role) | list_templates |
 | PUT | `/api/kpi-rubrics/{competency}` | roles: employer | upsert_rubric |
+| GET | `/api/kpi-templates` | roles: employer, supervisor | list_templates |
+| POST | `/api/kpi-templates` | roles: employer | create_template |
+| DELETE | `/api/kpi-templates/{template_id}` | roles: employer | delete_template |
+| PUT | `/api/kpi-templates/{template_id}` | roles: employer | update_template |
 | GET | `/api/notifications` | authenticated (any role) | list_notifications |
 | POST | `/api/notifications/read-all` | authenticated (any role) | mark_all_read |
 | POST | `/api/notifications/{notification_id}/read` | authenticated (any role) | mark_notification_read |

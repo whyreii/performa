@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from .domain import TARGET_SCORE
 from .ml.catalog import COMPETENCIES
-from .models import KpiRubric
+from .models import KpiRubric, KpiTemplateItem, ProbationaryEmployee
 
 
 async def rubric_maps(
@@ -42,3 +42,33 @@ def weighted_target(targets: dict[str, float], weights: dict[str, float]) -> flo
         weights.get(attribute, 0.0) * targets.get(attribute, TARGET_SCORE)
         for attribute in COMPETENCIES
     ) / total
+
+
+async def employee_rubric_maps(
+    db: AsyncSession, employee: ProbationaryEmployee
+) -> tuple[dict[str, float], dict[str, float]]:
+    """Per-competency ``(targets, weights)`` that apply to **this employee**.
+
+    Templates are assigned per employee (ARCHITECTURE.md §2): an assigned template
+    wins, and an unassigned employee falls back to the organization default
+    (``KpiRubric``). A template with no items is treated as unassigned rather than
+    silently scoring everything at 0.
+    """
+    if employee.kpi_template_id is not None:
+        items = list(
+            (
+                await db.execute(
+                    select(KpiTemplateItem).where(
+                        KpiTemplateItem.template_id == employee.kpi_template_id
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        if items:
+            return (
+                {item.competency.value: float(item.target_score) for item in items},
+                {item.competency.value: float(item.weight) for item in items},
+            )
+    return await rubric_maps(db, employee.organization_id)

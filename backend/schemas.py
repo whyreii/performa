@@ -375,6 +375,64 @@ class KpiRubricResponse(KpiRubricBase):
 
 
 # ---------------------------------------------------------------------------
+# KpiTemplate (employer-defined preset, applied per employee)
+# ---------------------------------------------------------------------------
+class KpiTemplateItemIn(BaseModel):
+    """One competency's target and weight inside a template."""
+
+    competency: CompetencyEnum
+    target_score: float = Field(..., ge=4.0, le=5.0)
+    weight: float = Field(..., ge=0.0, le=1.0)
+
+
+class KpiTemplateItemResponse(KpiTemplateItemIn):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+
+
+class KpiTemplateCreate(BaseModel):
+    """A named preset covering all five competencies."""
+
+    name: str = Field(..., min_length=2, max_length=120)
+    items: list[KpiTemplateItemIn] = Field(..., min_length=5, max_length=5)
+
+    @field_validator("items")
+    @classmethod
+    def _exactly_the_five(
+        cls, value: list[KpiTemplateItemIn]
+    ) -> list[KpiTemplateItemIn]:
+        """A template must set each statutory competency once, with weight > 0 total."""
+        competencies = {item.competency for item in value}
+        if len(competencies) != len(value):
+            raise ValueError("Duplicate competency in a template")
+        if len(competencies) != 5:
+            raise ValueError("A template must set exactly the five competencies")
+        if sum(item.weight for item in value) <= 0:
+            raise ValueError("Total weight must be greater than 0")
+        return value
+
+
+class KpiTemplateUpdate(KpiTemplateCreate):
+    """Rename a template and/or replace its items."""
+
+
+class KpiTemplateResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    organization_id: str
+    name: str
+    items: list[KpiTemplateItemResponse] = Field(default_factory=list)
+
+
+class EmployeeKpiTemplateAssignment(BaseModel):
+    """Assign a template to one employee; null clears it back to the org default."""
+
+    template_id: Optional[uuid.UUID] = None
+
+
+# ---------------------------------------------------------------------------
 # CustomKpi (employer-defined, non-statutory)
 # ---------------------------------------------------------------------------
 class CustomKpiBase(BaseModel):

@@ -64,6 +64,7 @@ MATRIX = {
     ("POST", "/api/employees/{employee_id}/acknowledge-standards"): {"probationary_employee"},
     ("PATCH", "/api/employees/{employee_id}/status"): {"employer"},
     ("PATCH", "/api/employees/{employee_id}/assign"): {"employer"},
+    ("PUT", "/api/employees/{employee_id}/kpi-template"): {"employer"},
     ("POST", "/api/evaluations/{employee_id}/weekly"): {"employer", "supervisor"},
     ("GET", "/api/evaluations/{employee_id}/weekly"): PERFORMANCE_READERS,
     ("GET", "/api/evaluations/{employee_id}/scorecard"): PERFORMANCE_READERS,
@@ -92,6 +93,10 @@ MATRIX = {
     ("PUT", "/api/kpi-rubrics/{competency}"): {"employer"},
     ("PUT", "/api/kpi-rubrics"): {"employer"},
     ("POST", "/api/kpi-rubrics/reset"): {"employer"},
+    ("GET", "/api/kpi-templates"): {"employer", "supervisor"},
+    ("POST", "/api/kpi-templates"): {"employer"},
+    ("PUT", "/api/kpi-templates/{template_id}"): {"employer"},
+    ("DELETE", "/api/kpi-templates/{template_id}"): {"employer"},
     ("GET", "/api/custom-kpis"): {"employer", "supervisor"},
     ("POST", "/api/custom-kpis"): {"employer"},
     ("POST", "/api/custom-kpis/suggest-course"): {"employer"},
@@ -133,6 +138,7 @@ def _url(path: str, real_emp_id: str) -> str:
         "{report_id}": FAKE_ID,
         "{notification_id}": FAKE_ID,
         "{kpi_id}": FAKE_ID,
+        "{template_id}": FAKE_ID,
         "{competency}": "task_completion",
     }.items():
         path = path.replace(token, value)

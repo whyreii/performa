@@ -35,6 +35,8 @@ from .models import (
     EmployeeCustomKpi,
     EvaluationAuditLog,
     KpiRubric,
+    KpiTemplate,
+    KpiTemplateItem,
     MonthlySummary,
     Notification,
     Organization,
@@ -203,6 +205,18 @@ async def _reset(session: AsyncSession) -> None:
         delete(ProbationaryEmployee).where(
             ProbationaryEmployee.organization_id == ORG_SLUG
         )
+    )
+    # Rubric templates are per-employee presets; without this a re-seed would leave
+    # stale templates behind (and the employees above no longer reference them).
+    await session.execute(
+        delete(KpiTemplateItem).where(
+            KpiTemplateItem.template_id.in_(
+                select(KpiTemplate.id).where(KpiTemplate.organization_id == ORG_SLUG)
+            )
+        )
+    )
+    await session.execute(
+        delete(KpiTemplate).where(KpiTemplate.organization_id == ORG_SLUG)
     )
     await session.execute(
         delete(KpiRubric).where(KpiRubric.organization_id == ORG_SLUG)

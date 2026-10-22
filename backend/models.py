@@ -192,6 +192,10 @@ class ProbationaryEmployee(Base):
     organization_id: Mapped[str] = mapped_column(String(100), index=True, nullable=False)
     job_title: Mapped[str] = mapped_column(String(255), nullable=False)
     department: Mapped[str] = mapped_column(String(255), nullable=False)
+    # Optional per-employee rubric preset; NULL means "use the organization default".
+    kpi_template_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        Uuid, ForeignKey("kpi_templates.id"), nullable=True
+    )
     # Nullable until the Employer assigns a start date; a PENDING record has none.
     start_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
     day_180_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
@@ -268,6 +272,55 @@ class KpiRubric(Base):
     )
     target_score: Mapped[float] = mapped_column(Float, default=4.0, nullable=False)
     weight: Mapped[float] = mapped_column(Float, default=0.20, nullable=False)
+
+
+class KpiTemplate(Base):
+    """An employer-defined, named preset of the five competency targets/weights.
+
+    ``KpiRubric`` holds one set per organization; a template is one of several
+    named sets and is applied to an individual employee through
+    ``ProbationaryEmployee.kpi_template_id`` (ARCHITECTURE.md §2).
+    """
+
+    __tablename__ = "kpi_templates"
+    __table_args__ = (
+        UniqueConstraint("organization_id", "name", name="uq_kpi_template_org_name"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    organization_id: Mapped[str] = mapped_column(String(100), index=True, nullable=False)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+    items: Mapped[list["KpiTemplateItem"]] = relationship(
+        "KpiTemplateItem", back_populates="template", cascade="all, delete-orphan"
+    )
+
+
+class KpiTemplateItem(Base):
+    """One competency's target and weight inside a :class:`KpiTemplate`."""
+
+    __tablename__ = "kpi_template_items"
+    __table_args__ = (
+        UniqueConstraint("template_id", "competency", name="uq_kpi_template_item"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    template_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("kpi_templates.id"), nullable=False, index=True
+    )
+    competency: Mapped[CompetencyEnum] = mapped_column(
+        SAEnum(CompetencyEnum, name="competency_enum", values_callable=_enum_values),
+        nullable=False,
+    )
+    target_score: Mapped[float] = mapped_column(Float, default=4.0, nullable=False)
+    weight: Mapped[float] = mapped_column(Float, default=0.20, nullable=False)
+
+    template: Mapped["KpiTemplate"] = relationship(
+        "KpiTemplate", back_populates="items"
+    )
 
 
 class WeeklyEvaluation(Base):
