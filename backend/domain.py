@@ -28,10 +28,6 @@ TARGET_SCORE = 4.0
 # declared here once. The frontend mirrors it as
 # ``config/domain.CRITICAL_GAP_FLOOR``.
 CRITICAL_GAP_FLOOR = 3.0
-# Ceiling on the employer-defined KPIs assigned to one probationary employee.
-# The custom layer must stay visibly subordinate to the five statutory
-# competencies, so its cap is below the statutory count.
-CUSTOM_KPIS_PER_EMPLOYEE = 5
 
 
 def days_elapsed(start_date: date, as_of: date) -> int:
@@ -75,7 +71,6 @@ __all__ = [
     "PROBATION_MONTH_DAYS",
     "TARGET_SCORE",
     "CRITICAL_GAP_FLOOR",
-    "CUSTOM_KPIS_PER_EMPLOYEE",
     "days_elapsed",
     "day_180_date",
     "milestone_dates",

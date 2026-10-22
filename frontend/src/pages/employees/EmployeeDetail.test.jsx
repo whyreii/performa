@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { Routes, Route } from 'react-router-dom';
 import EmployeeDetail from './EmployeeDetail';
-import { employeeApi, evaluationApi, customKpiApi, employeeCustomKpiApi } from '../../api';
+import { employeeApi, evaluationApi } from '../../api';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import { employee, auditRows, scorecard, testUser } from '../../test/apiMock';
 

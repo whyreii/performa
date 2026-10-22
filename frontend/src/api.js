@@ -214,45 +214,6 @@ export const kpiApi = {
   },
 };
 
-// Employer-defined custom KPI API methods (non-statutory; never affects the
-// 4.0 standard, the ML model, or the competency audit chain).
-export const customKpiApi = {
-  list: async (params = {}) => {
-    const response = await apiClient.get('/api/custom-kpis', { params });
-    return response.data;
-  },
-  create: async (data) => {
-    const response = await apiClient.post('/api/custom-kpis', data);
-    return response.data;
-  },
-  update: async (id, data) => {
-    const response = await apiClient.put(`/api/custom-kpis/${id}`, data);
-    return response.data;
-  },
-  remove: async (id) => {
-    const response = await apiClient.delete(`/api/custom-kpis/${id}`);
-    return response.data;
-  },
-  suggestCourse: async (name) => {
-    const response = await apiClient.post('/api/custom-kpis/suggest-course', { name });
-    return response.data;
-  },
-};
-
-// Which employer-defined KPIs a given employee is rated on (at most five).
-export const employeeCustomKpiApi = {
-  get: async (employeeId) => {
-    const response = await apiClient.get(`/api/custom-kpis/employees/${employeeId}`);
-    return response.data;
-  },
-  set: async (employeeId, customKpiIds) => {
-    const response = await apiClient.put(`/api/custom-kpis/employees/${employeeId}`, {
-      custom_kpi_ids: customKpiIds,
-    });
-    return response.data;
-  },
-};
-
 // Employer-defined rubric templates — named presets of the five competencies,
 // applied per employee (ARCHITECTURE.md §2).
 export const kpiTemplateApi = {

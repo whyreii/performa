@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen, fireEvent, within } from '@testing-library/react';
 import { Routes, Route } from 'react-router-dom';
 import RateEmployee from './RateEmployee';
-import { employeeApi, evaluationApi, kpiApi, customKpiApi, employeeCustomKpiApi } from '../../api';
+import { employeeApi, evaluationApi, kpiApi } from '../../api';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import { employee, testUser } from '../../test/apiMock';
 
@@ -29,10 +29,6 @@ beforeEach(() => {
   localStorage.clear();
   employeeApi.list.mockReset();
   evaluationApi.submitWeeklyRating.mockReset();
-  customKpiApi.list.mockReset();
-  customKpiApi.list.mockResolvedValue([]);
-  employeeCustomKpiApi.get.mockReset();
-  employeeCustomKpiApi.get.mockResolvedValue({ employee_id: 'e-1', custom_kpi_ids: [] });
   kpiApi.list.mockResolvedValue(RUBRICS);
 });
 

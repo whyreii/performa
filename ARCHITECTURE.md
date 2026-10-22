@@ -48,14 +48,15 @@ answer `503 "AI risk model is unavailable"`. Guarded by `backend/tests/guardrail
 | `quality_of_work` | |
 
 - **Competency status** (classifier output; the Random Forest is a learned *surrogate* that reproduces and explains it): Meets Expectations, Needs Improvement, Critical Gap.
-- **Custom KPIs (employer-defined, non-statutory)**: an Employer may define named KPIs outside the five
-  (`custom_kpis` table, `backend/routers/custom_kpis.py`). A definition is organisation-wide, but a KPI
-  reaches an employee only when the Employer **assigns** it (`employee_custom_kpis` table), capped at
-  `CUSTOM_KPIS_PER_EMPLOYEE` (5) per employee; a weekly rating is rejected for a KPI that is not assigned to
-  that employee. Custom KPIs never enter the 4.0 standard, the Random Forest feature vector, the competency
-  audit chain, or the **statutory five-competency** catalog mapping. Each KPI carries its **own** mapping to a
-  catalog course, chosen when the Employer defines it; when that KPI's monthly average is below 3.0 the mapped
-  course is raised deterministically for employer approval, and Gemini only names it (`§4-8`).
+- **Rubric templates (Employer-defined, per employee)**: `KpiRubric` remains the organization-wide
+  default. An Employer may create named **rubric templates** (`kpi_templates` + `kpi_template_items`,
+  `backend/routers/kpi_templates.py`) — one target and weight for each of the five competencies — and
+  assign one to an individual employee (`probationary_employees.kpi_template_id`). A template can
+  **raise** a competency's target but never lower it below 4.0 (every target is `ge=4.0`), and it can
+  only re-target or re-weight the five: it can never add, remove, or rename a competency. A template
+  assigned to any employee cannot be deleted (409), because that would silently move those employees
+  back to the organization default and change the standard they are measured against. `scoring.py`
+  resolves an employee's rubric as template-first, organization default otherwise.
 
 ---
 
@@ -78,7 +79,6 @@ answer `503 "AI risk model is unavailable"`. Guarded by `backend/tests/guardrail
    Gemini never selects, adds, removes, or reorders interventions.
 6. **Fallback**: Gemini is never load-bearing. If it is unavailable — missing key or SDK, a timeout, repeated failures, or a response with no usable summary — the rollup is written with a **deterministic rule-based summary** built from the five competency averages, plus one rule-based rationale per catalog course. Saving is never blocked by Gemini. `monthly_summaries.summary_source` records which producer wrote the text (`gemini` or `rule_based`; `NULL` predates the column) and the UI labels rule-based text as such, so deterministic copy is never presented as AI output.
 7. **Human in the loop**: interventions stay `pending_approval` until an Employer explicitly signs off.
-8. **Custom KPIs**: employer-defined KPIs are averaged monthly alongside the competencies but stay outside the 4.0 standard. When a mapped custom KPI's monthly average is below 3.0, its catalog course joins the deterministic set; Gemini only names it (never selects it). The mapping is chosen and stored when the Employer defines the KPI.
 
 ---
 

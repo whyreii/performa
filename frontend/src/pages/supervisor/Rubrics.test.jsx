@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen, fireEvent, waitFor } from '@testing-library/react';
 import Rubrics from './Rubrics';
-import { kpiApi, customKpiApi, kpiTemplateApi } from '../../api';
+import { kpiApi, kpiTemplateApi } from '../../api';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import { testUser } from '../../test/apiMock';
 
@@ -68,7 +68,6 @@ describe('Rubrics', () => {
 
   it('creates a rubric template covering all five competencies', async () => {
     kpiApi.list.mockResolvedValue(RUBRICS);
-    customKpiApi.list.mockResolvedValue([]);
     kpiTemplateApi.list.mockResolvedValue([]);
     kpiTemplateApi.create.mockResolvedValue({ id: 't-1', name: 'Field Ops', items: [] });
 
