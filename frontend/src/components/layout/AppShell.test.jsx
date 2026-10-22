@@ -27,6 +27,21 @@ describe('AppShell', () => {
     expect(screen.getByText('PAGE CONTENT')).toBeInTheDocument();
   });
 
+  it('does not paint a focus ring on the main region', async () => {
+    // ScrollToTop focuses #main on every route change, so a ring here redraws as a
+    // near-white rectangle around the content pane whenever the window regains
+    // focus. It is a focus target, not a control, so it gets no indicator.
+    renderWithProviders(<AppShell><div>PAGE CONTENT</div></AppShell>, {
+      route: '/dashboard',
+      user: testUser('employer'),
+    });
+
+    const main = document.getElementById('main');
+    expect(main).not.toBeNull();
+    expect(main).toHaveAttribute('tabindex', '-1');
+    expect(main.className).not.toMatch(/focus(-visible)?:ring/);
+  });
+
   it('shows live count badges in the grouped sidebar', async () => {
     employeeApi.list.mockResolvedValue([{ id: 'e1' }, { id: 'e2' }, { id: 'e3' }]);
     interventionApi.listPending.mockResolvedValue([{ id: 'p1' }]);

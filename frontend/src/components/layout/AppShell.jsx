@@ -102,9 +102,14 @@ export default function AppShell({ children }) {
         <div className="lg:flex lg:min-h-0 lg:min-w-0 lg:flex-1 lg:flex-col">
           <Toolbar />
 
+          {/* Focus target for the skip link and for SPA route changes
+              (ScrollToTop), not an interactive control — so it must not paint a
+              focus indicator. A ring here draws a 2px inset rectangle around the
+              whole content pane whenever the window regains focus, because
+              --accent is near-white (#f3f4f6) in the graphite theme. */}
           <main
             id="main"
-            className="focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent lg:min-h-0 lg:flex-1 lg:overflow-y-auto"
+            className="focus:outline-none lg:min-h-0 lg:flex-1 lg:overflow-y-auto"
             tabIndex={-1}
           >
             <div className={`${WALL} pt-6 pb-24 lg:py-6`}>
