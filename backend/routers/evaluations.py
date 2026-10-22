@@ -768,7 +768,7 @@ async def _render_report_html(
     <div>Latest evaluation: {latest_date}</div>
   </div>
   <h2>Latest competency scores</h2>
-  <table><thead><tr><th>Competency</th><th class="r">Score (1–5)</th></tr></thead>
+  <table><thead><tr><th>Competency</th><th class="r">Score (1–5 · 1–100)</th></tr></thead>
   <tbody>{rows}{overall_row}</tbody></table>
   <h2>Monthly rollups</h2>
   {monthly_html}
