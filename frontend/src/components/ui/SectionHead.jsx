@@ -14,9 +14,15 @@ export default function SectionHead({ title, subtitle, note, className = '' }) {
     >
       <h2 className="min-w-0 truncate text-14 font-medium text-ink-2">{title}</h2>
       {subtitle || note ? (
-        <div className="flex flex-none items-baseline gap-3">
-          {subtitle ? <span className="truncate text-12 text-ink-3">{subtitle}</span> : null}
-          {note ? <span className="flex-none text-12 text-ink-3">{note}</span> : null}
+        // `min-w-0` + `flex-wrap` let the meta block shrink and wrap instead of
+        // forcing the page wider. With `flex-none` it could never go below its
+        // content width, so a long subtitle made the whole page scroll sideways
+        // on a phone.
+        <div className="flex min-w-0 flex-wrap items-baseline justify-end gap-x-3 gap-y-1">
+          {subtitle ? (
+            <span className="min-w-0 truncate text-12 text-ink-3">{subtitle}</span>
+          ) : null}
+          {note ? <span className="shrink-0 text-12 text-ink-3">{note}</span> : null}
         </div>
       ) : null}
     </div>

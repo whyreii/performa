@@ -346,7 +346,11 @@ async def test_audit_trail_csv_export(client):
 
     lines = [ln for ln in resp.text.splitlines() if ln]
     assert lines[0] == (
-        "Recorded (Asia/Manila),Employee,Competency,Evaluator,Prior score,New score"
+        "Recorded (Asia/Manila),Employee,Competency,Evaluator,"
+        "Prior score (1-100),New score (1-100)"
     )
     assert len(lines) >= 2, "a submitted rating must appear in the export"
     assert "Carlos Early" in resp.text
+    # The export speaks the same 1-100 scale as the UI: 4.0 is written as 80.
+    assert ",80" in resp.text
+    assert ",4.00" not in resp.text

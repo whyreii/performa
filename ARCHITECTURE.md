@@ -62,8 +62,9 @@ answer `503 "AI risk model is unavailable"`. Guarded by `backend/tests/guardrail
   captures a weekly rating as a whole **1–100**, converted at the API boundary by `percentToScore`
   (`frontend/src/utils/format.js`, `÷ 20` — lossless, because 1–5 in 0.05 steps is exactly 20–100).
   Display helpers: `toPercent` (frontend) and `to_percent` (`backend/domain.py`, for the generated PDF).
-  **No threshold, classifier input, rollup, audit record, or CSV export may hold a percentage**: the
-  governing standard stays **4.0**.
+  **No threshold, classifier input, rollup, or audit record may hold a percentage**: the governing standard
+  stays **4.0**. The two read-only exports speak 1–100 to match the UI — the PDF report and the tenant
+  audit-trail CSV (`/api/evaluations/audit-trail.csv`); the CSV is display-only and nothing reads it back.
 
 ---
 

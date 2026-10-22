@@ -932,8 +932,8 @@ async def export_tenant_audit_trail_csv(
             "Employee",
             "Competency",
             "Evaluator",
-            "Prior score",
-            "New score",
+            "Prior score (1-100)",
+            "New score (1-100)",
         ]
     )
     for log in logs:
@@ -943,8 +943,8 @@ async def export_tenant_audit_trail_csv(
                 (log.employee.user.full_name if log.employee and log.employee.user else "Unknown"),
                 log.competency,
                 (log.evaluator.full_name if log.evaluator else "Unknown"),
-                "" if log.prior_score is None else f"{float(log.prior_score):.2f}",
-                f"{float(log.new_score):.2f}",
+                "" if log.prior_score is None else str(to_percent(log.prior_score)),
+                str(to_percent(log.new_score)),
             ]
         )
 
