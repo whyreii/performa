@@ -253,6 +253,33 @@ export const employeeCustomKpiApi = {
   },
 };
 
+// Employer-defined rubric templates — named presets of the five competencies,
+// applied per employee (ARCHITECTURE.md §2).
+export const kpiTemplateApi = {
+  list: async () => {
+    const response = await apiClient.get('/api/kpi-templates');
+    return response.data;
+  },
+  create: async (data) => {
+    const response = await apiClient.post('/api/kpi-templates', data);
+    return response.data;
+  },
+  update: async (id, data) => {
+    const response = await apiClient.put(`/api/kpi-templates/${id}`, data);
+    return response.data;
+  },
+  remove: async (id) => {
+    const response = await apiClient.delete(`/api/kpi-templates/${id}`);
+    return response.data;
+  },
+  assign: async (employeeId, templateId) => {
+    const response = await apiClient.put(`/api/employees/${employeeId}/kpi-template`, {
+      template_id: templateId,
+    });
+    return response.data;
+  },
+};
+
 // Employee API methods
 export const employeeApi = {
   list: async (params = {}) => {

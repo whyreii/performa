@@ -55,6 +55,13 @@ export function createApiMock() {
     },
     notificationApi: { list: vi.fn(), markRead: vi.fn(), markAllRead: vi.fn() },
     reportApi: { list: vi.fn(), generate: vi.fn(), downloadPdf: vi.fn(), remove: vi.fn() },
+    kpiTemplateApi: {
+      list: vi.fn(),
+      create: vi.fn(),
+      update: vi.fn(),
+      remove: vi.fn(),
+      assign: vi.fn(),
+    },
     adminApi: {
       listUsers: vi.fn(),
       listOrganizations: vi.fn(),

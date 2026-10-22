@@ -229,6 +229,8 @@ class ProbationaryEmployeeUpdate(BaseModel):
     department: Optional[str] = Field(default=None, max_length=255)
     start_date: Optional[date] = None
     day_180_date: Optional[date] = None
+    # Assigned rubric template; None means the organization default applies.
+    kpi_template_id: Optional[uuid.UUID] = None
     status: Optional[ProbationStatus] = None
     milestone_150_alerted: Optional[bool] = None
     milestone_165_alerted: Optional[bool] = None

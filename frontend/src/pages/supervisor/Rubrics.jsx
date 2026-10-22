@@ -1,12 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { kpiApi, customKpiApi, getApiErrorMessage } from '../../api';
+import { kpiApi, customKpiApi, kpiTemplateApi, getApiErrorMessage } from '../../api';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { TARGET, COMPETENCIES, COMPETENCY_DESCRIPTIONS } from '../../config/domain';
 import { formatDate } from '../../utils/datetime';
 import { AlertCircle } from '../../components/icons';
-import { Page, Button, Badge, Label, inputClass, SectionHead } from '../../components/ui';
+import { Page, Button, Badge, Label, inputClass, SectionHead, Modal } from '../../components/ui';
 
 // Fallback weight used only when the API has not provisioned a tenant default yet.
 const DEFAULT_WEIGHT = 0.2;
@@ -175,6 +175,69 @@ export default function Rubrics() {
   const activeKpis = customKpis.filter((kpi) => kpi.is_active);
   const removedKpis = customKpis.filter((kpi) => !kpi.is_active);
   const visibleKpis = showRemoved ? customKpis : activeKpis;
+
+  // Rubric templates: named presets of the five competencies, assigned per employee
+  // (ARCHITECTURE.md §2). The organization rubric above stays the default, so an
+  // employee without a template is unaffected.
+  const { data: rubricTemplatesData } = useQuery({
+    queryKey: ['kpi-templates'],
+    queryFn: () => kpiTemplateApi.list(),
+    enabled: canEdit,
+  });
+  // Defensive: the list endpoint can be absent in tests or return a non-array.
+  const rubricTemplates = Array.isArray(rubricTemplatesData) ? rubricTemplatesData : [];
+  const [isTemplateModalOpen, setIsTemplateModalOpen] = useState(false);
+  const [templateName, setTemplateName] = useState('');
+  const [templateRows, setTemplateRows] = useState(() =>
+    COMPETENCIES.map((competency) => ({
+      key: competency.key,
+      target: TARGET.toFixed(1),
+      weightPct: '20',
+    }))
+  );
+
+  const setTemplateRow = (key, field, value) =>
+    setTemplateRows((rows) =>
+      rows.map((row) => (row.key === key ? { ...row, [field]: value } : row))
+    );
+
+  const createTemplateMutation = useMutation({
+    mutationFn: () =>
+      kpiTemplateApi.create({
+        name: templateName.trim(),
+        items: templateRows.map((row) => ({
+          competency: row.key,
+          target_score: Number(row.target),
+          weight: (Number(row.weightPct) || 0) / 100,
+        })),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['kpi-templates'] });
+      toast.success('Template created.');
+      setIsTemplateModalOpen(false);
+      setTemplateName('');
+      setTemplateRows(
+        COMPETENCIES.map((competency) => ({
+          key: competency.key,
+          target: TARGET.toFixed(1),
+          weightPct: '20',
+        }))
+      );
+    },
+    onError: (err) => toast.error(getApiErrorMessage(err, 'Failed to create the template.')),
+  });
+
+  const removeTemplateMutation = useMutation({
+    mutationFn: (id) => kpiTemplateApi.remove(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['kpi-templates'] });
+      toast.success('Template deleted.');
+    },
+    onError: (err) => toast.error(getApiErrorMessage(err, 'Failed to delete the template.')),
+  });
+
+  const competencyLabel = (key) =>
+    COMPETENCIES.find((competency) => competency.key === key)?.label || key;
 
   const suggestMutation = useMutation({
     mutationFn: () => customKpiApi.suggestCourse(newKpiName.trim()),
@@ -364,6 +427,132 @@ export default function Rubrics() {
               </Button>
             </div>
           </div>
+        </section>
+      )}
+
+      {/* Rubric templates — per-employee presets (Employer only) */}
+      {canEdit && (
+        <section aria-label="Rubric templates">
+          <SectionHead
+            title="Rubric templates"
+            subtitle="Named presets of the 5 competencies, assigned per employee"
+            note={rubricTemplates.length ? <Badge variant="neutral">{rubricTemplates.length}</Badge> : null}
+          />
+          <p className="text-12 text-ink-3 mb-3 leading-relaxed">
+            A template sets a target and weight for each competency and is assigned to one
+            employee. It can raise the 4.0 standard but never lower it. An employee without a
+            template uses the organization rubric above.
+          </p>
+
+          {rubricTemplates.length === 0 ? (
+            <p className="text-14 text-ink-3 py-2">No templates yet.</p>
+          ) : (
+            <ul className="divide-y divide-line mb-3">
+              {rubricTemplates.map((template) => (
+                <li key={template.id} className="flex items-center justify-between gap-3 py-2.5">
+                  <div className="min-w-0">
+                    <div className="text-14 text-ink break-words">{template.name}</div>
+                    <div className="text-12 text-ink-3">
+                      {(template.items || [])
+                        .map(
+                          (item) =>
+                            `${competencyLabel(item.competency)} ${Number(
+                              item.target_score
+                            ).toFixed(1)}`
+                        )
+                        .join(' · ')}
+                    </div>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-bad hover:bg-bad/10 shrink-0"
+                    disabled={removeTemplateMutation.isPending}
+                    onClick={() => removeTemplateMutation.mutate(template.id)}
+                  >
+                    Delete
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <Button variant="secondary" onClick={() => setIsTemplateModalOpen(true)}>
+            New template
+          </Button>
+
+          <Modal
+            isOpen={isTemplateModalOpen}
+            onClose={() => setIsTemplateModalOpen(false)}
+            label="New rubric template"
+            maxWidth="max-w-lg"
+          >
+            <h3 className="text-16 font-semibold text-ink">New rubric template</h3>
+            <p className="text-12 text-ink-3 mt-1">
+              Assigned per employee. Targets cannot go below the 4.0 standard.
+            </p>
+
+            <div className="mt-4">
+              <Label htmlFor="tpl-name">Template name</Label>
+              <input
+                id="tpl-name"
+                className={inputClass}
+                value={templateName}
+                maxLength={120}
+                onChange={(e) => setTemplateName(e.target.value)}
+                placeholder="e.g. Field Operations"
+              />
+            </div>
+
+            <div className="mt-4 space-y-3">
+              {templateRows.map((row) => (
+                <div key={row.key} className="grid grid-cols-[1fr_88px_88px] items-end gap-2">
+                  <Label htmlFor={`tpl-target-${row.key}`}>{competencyLabel(row.key)}</Label>
+                  <div>
+                    <Label htmlFor={`tpl-target-${row.key}`}>Target</Label>
+                    <input
+                      id={`tpl-target-${row.key}`}
+                      className={inputClass}
+                      type="number"
+                      min="4"
+                      max="5"
+                      step="0.1"
+                      value={row.target}
+                      onChange={(e) => setTemplateRow(row.key, 'target', e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor={`tpl-weight-${row.key}`}>Weight %</Label>
+                    <input
+                      id={`tpl-weight-${row.key}`}
+                      className={inputClass}
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="1"
+                      value={row.weightPct}
+                      onChange={(e) => setTemplateRow(row.key, 'weightPct', e.target.value)}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex justify-end gap-3 pt-4 mt-4 border-t border-line">
+              <Button type="button" variant="ghost" onClick={() => setIsTemplateModalOpen(false)}>
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                variant="primary"
+                disabled={!templateName.trim()}
+                isLoading={createTemplateMutation.isPending}
+                onClick={() => createTemplateMutation.mutate()}
+              >
+                Create template
+              </Button>
+            </div>
+          </Modal>
         </section>
       )}
 

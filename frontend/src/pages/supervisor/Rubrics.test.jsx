@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen, fireEvent, waitFor } from '@testing-library/react';
 import Rubrics from './Rubrics';
-import { kpiApi, customKpiApi } from '../../api';
+import { kpiApi, customKpiApi, kpiTemplateApi } from '../../api';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import { testUser } from '../../test/apiMock';
 
@@ -101,6 +101,29 @@ describe('Rubrics', () => {
         mapped_catalog_id: 'TC-103',
       })
     );
+  });
+
+  it('creates a rubric template covering all five competencies', async () => {
+    kpiApi.list.mockResolvedValue(RUBRICS);
+    customKpiApi.list.mockResolvedValue([]);
+    kpiTemplateApi.list.mockResolvedValue([]);
+    kpiTemplateApi.create.mockResolvedValue({ id: 't-1', name: 'Field Ops', items: [] });
+
+    renderWithProviders(<Rubrics />, { route: '/rubrics', user: testUser('employer') });
+    expect(await screen.findByRole('heading', { name: 'Rubric templates' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'New template' }));
+    fireEvent.change(screen.getByLabelText('Template name'), {
+      target: { value: 'Field Ops' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Create template' }));
+
+    await waitFor(() => expect(kpiTemplateApi.create).toHaveBeenCalled());
+    const payload = kpiTemplateApi.create.mock.calls[0][0];
+    expect(payload.name).toBe('Field Ops');
+    expect(payload.items).toHaveLength(5);
+    // The statutory floor is never lowered by a template.
+    expect(payload.items.every((item) => item.target_score >= 4.0)).toBe(true);
   });
 
   it('says to pick manually when no course matches the KPI name', async () => {

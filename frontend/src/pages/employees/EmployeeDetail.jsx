@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { employeeApi, evaluationApi, customKpiApi, employeeCustomKpiApi, getApiErrorMessage } from '../../api';
+import { employeeApi, evaluationApi, customKpiApi, employeeCustomKpiApi, kpiTemplateApi, getApiErrorMessage } from '../../api';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { Button, Badge, Skeleton, Card, Page, Modal, EmptyState, Label, TextField, DatePicker, GlideSelect, textareaClass, SectionHead, GroupCard, PageBrief, PageGrid, Row, Col } from '../../components/ui';
@@ -226,6 +226,24 @@ export default function EmployeeDetail() {
   const [assignKpiIds, setAssignKpiIds] = useState([]);
   const [editKpiIds, setEditKpiIds] = useState([]);
   const [isKpiModalOpen, setIsKpiModalOpen] = useState(false);
+
+  // Rubric templates: named presets of the 5 competencies, assigned per employee
+  // (ARCHITECTURE.md §2). Only the employer manages them.
+  const { data: templateData } = useQuery({
+    queryKey: ['kpi-templates'],
+    queryFn: () => kpiTemplateApi.list(),
+    enabled: user?.role === 'employer',
+  });
+  const rubricTemplates = Array.isArray(templateData) ? templateData : [];
+
+  const assignTemplateMutation = useMutation({
+    mutationFn: (templateId) => kpiTemplateApi.assign(id, templateId || null),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['employees'] });
+      toast.success('Rubric template updated.');
+    },
+    onError: (err) => toast.error(getApiErrorMessage(err, 'Failed to update the template.')),
+  });
 
   // Prefill the onboarding picker from whatever is already assigned.
   useEffect(() => {
@@ -891,6 +909,45 @@ ${competenciesText || '   • No weekly ratings submitted yet.'}
                     );
                   })}
                 </div>
+              </section>
+            </Col>
+          </Row>
+
+          {/* Rubric template — a named preset applied to THIS employee only. */}
+          <Row>
+            <Col span={12}>
+              <section aria-label="Rubric template">
+                <SectionHead
+                  title="Rubric template"
+                  subtitle="A named preset of the 5 competencies · this employee only"
+                  note={
+                    employee.kpi_template_id ? (
+                      <Badge variant="accent">Custom preset</Badge>
+                    ) : (
+                      <Badge variant="neutral">Organization default</Badge>
+                    )
+                  }
+                />
+                {canManageStatus ? (
+                  <GlideSelect
+                    className="glide-select--field"
+                    ariaLabel="Rubric template"
+                    value={employee.kpi_template_id || ''}
+                    onChange={(value) => assignTemplateMutation.mutate(value)}
+                    options={[
+                      { value: '', label: 'Organization default' },
+                      ...rubricTemplates.map((template) => ({
+                        value: template.id,
+                        label: template.name,
+                      })),
+                    ]}
+                  />
+                ) : (
+                  <p className="text-14 text-ink-2">
+                    {rubricTemplates.find((t) => t.id === employee.kpi_template_id)?.name ||
+                      'Organization default'}
+                  </p>
+                )}
               </section>
             </Col>
           </Row>
