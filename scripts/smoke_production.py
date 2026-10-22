@@ -112,7 +112,7 @@ def main() -> int:
     record(
         "health",
         status == 200 and health.get("database") == "ok",
-        f"{status} {_short(body)}",
+        f"{status} db={health.get('database')} ai={health.get('ai', 'unknown')}",
     )
 
     # 2. Authentication — cookie issuance is what every later check depends on.

@@ -21,6 +21,8 @@ async def test_health_reports_database(client):
     data = response.json()
     assert data["status"] == "healthy"
     assert data["database"] == "ok"
+    # Whether a Gemini key reached this process — never the key itself.
+    assert data["ai"] in ("configured", "not_configured")
 
 
 @pytest.mark.asyncio

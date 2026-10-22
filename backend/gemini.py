@@ -50,6 +50,15 @@ _client: Any = None
 _client_key: Optional[str] = None
 
 
+def is_configured() -> bool:
+    """Whether a Gemini API key is available to this process.
+
+    Exposes only a boolean — never the key. Used by the health probe so a missing
+    key is visible from outside instead of silently falling back.
+    """
+    return bool(os.getenv("GEMINI_API_KEY") or get_settings().gemini_api_key)
+
+
 def _get_client() -> Any:
     """Lazily construct the Gemini client, or ``None`` if unavailable.
 
@@ -392,4 +401,5 @@ __all__ = [
     "RULE_BASED_SOURCE",
     "build_rule_based_rationales",
     "generate_performance_rationales",
+    "is_configured",
 ]

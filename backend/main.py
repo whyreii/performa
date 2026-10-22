@@ -21,6 +21,7 @@ from sqlalchemy.exc import InterfaceError, OperationalError
 from . import models  # noqa: F401  (registers ORM metadata before create_all)
 from .config import get_settings
 from .database import Base, engine
+from .gemini import is_configured as gemini_is_configured
 from .routers.admin import router as admin_router
 from .routers.auth import router as auth_router
 from .routers.custom_kpis import router as custom_kpis_router
@@ -223,7 +224,12 @@ async def root() -> dict[str, str]:
 
 @app.get("/health", tags=["System"], summary="Service health check")
 async def health() -> dict[str, str]:
-    """Readiness probe that verifies the database is reachable."""
+    """Readiness probe: database reachable, and whether an AI key is configured.
+
+    ``ai`` reports whether a Gemini key reached *this process* — never the key
+    itself. Without it a missing key is invisible from outside: rollups quietly use
+    the deterministic fallback and only the Render logs said why.
+    """
     try:
         async with engine.connect() as conn:
             await conn.execute(text("SELECT 1"))
@@ -236,7 +242,12 @@ async def health() -> dict[str, str]:
                 "database": "unreachable",
             },
         )
-    return {"status": "healthy", "service": "performa-api", "database": "ok"}
+    return {
+        "status": "healthy",
+        "service": "performa-api",
+        "database": "ok",
+        "ai": "configured" if gemini_is_configured() else "not_configured",
+    }
 
 
 __all__ = ["app", "lifespan"]
