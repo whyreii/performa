@@ -35,6 +35,17 @@ def days_elapsed(start_date: date, as_of: date) -> int:
     return (as_of - start_date).days
 
 
+def to_percent(score: float) -> int:
+    """A 1.0–5.0 score as a whole percentage of the 5.0 maximum.
+
+    Display only, for the generated PDF report. Nothing may compare against the
+    result: the 4.0 standard, the Random Forest feature vector and the audit chain
+    are all on the 1.0–5.0 scale (ARCHITECTURE.md §2). Mirrors ``toPercent`` in
+    ``frontend/src/utils/format.js``.
+    """
+    return round(float(score) / 5.0 * 100)
+
+
 def day_180_date(start_date: date) -> date:
     """The statutory cap date (still a valid probation day)."""
     return start_date + timedelta(days=PROBATION_TERM_DAYS)
@@ -72,6 +83,7 @@ __all__ = [
     "TARGET_SCORE",
     "CRITICAL_GAP_FLOOR",
     "days_elapsed",
+    "to_percent",
     "day_180_date",
     "milestone_dates",
     "month_window",

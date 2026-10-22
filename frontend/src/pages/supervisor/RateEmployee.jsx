@@ -3,12 +3,30 @@ import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { employeeApi, evaluationApi, kpiApi, getApiErrorMessage } from '../../api';
 import { useToast } from '../../context/ToastContext';
-import { Button, Badge, Skeleton, Modal, Page, EmptyState, Label, GlideSelect, SectionHead, StatBand, textareaClass } from '../../components/ui';
+import { Button, Badge, Skeleton, Modal, Page, EmptyState, Label, GlideSelect, SectionHead, StatBand, textareaClass, inputClass } from '../../components/ui';
 import { daysElapsed as getDaysElapsed, formatDate } from '../../utils/datetime';
 import { TARGET, PROBATION_DAYS, COMPETENCIES, COMPETENCY_DESCRIPTIONS } from '../../config/domain';
+import { toPercent, percentToScore } from '../../utils/format';
 import { Award, AlertTriangle, CheckCircle2, Info, Users } from '../../components/icons';
 
-const SCALE = [1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0];
+// The rating is captured 1–100 and stored as 1.00–5.00 (exactly ÷20). 80 is the
+// 4.0 statutory floor, so the target is always the same number in both scales.
+const TARGET_PCT = toPercent(TARGET);
+const PCT_FIELDS = [
+  'task_completion',
+  'quality_of_work',
+  'attendance_and_punctuality',
+  'communication_and_teamwork',
+  'initiative_and_adaptability',
+];
+
+// Clamp a typed rating to a whole 1–100; anything unparseable falls back to the
+// standard rather than silently becoming a 1 (a 1 is a real, failing score).
+function clampPct(raw) {
+  const value = Number(raw);
+  if (!Number.isFinite(value) || raw === '' || raw === null) return TARGET_PCT;
+  return Math.min(100, Math.max(1, Math.round(value)));
+}
 
 // Stable empty array: an inline `= []` query default is a fresh reference on
 // every render, which re-fires any effect that depends on the query data.
@@ -72,12 +90,15 @@ export default function RateEmployee() {
   const selectedEmployee = activeProbationers.find((e) => e.id === selectedId);
 
   // Form ratings state (5 competencies on 1.0 to 5.0 scale)
+  // Ratings are captured as whole percentages (1–100) and converted to the stored
+  // 1.00–5.00 score on submit, so what the supervisor types and what the record
+  // holds can never disagree by more than rounding.
   const [ratings, setRatings] = useState({
-    task_completion: TARGET,
-    quality_of_work: TARGET,
-    attendance_and_punctuality: TARGET,
-    communication_and_teamwork: TARGET,
-    initiative_and_adaptability: TARGET,
+    task_completion: String(TARGET_PCT),
+    quality_of_work: String(TARGET_PCT),
+    attendance_and_punctuality: String(TARGET_PCT),
+    communication_and_teamwork: String(TARGET_PCT),
+    initiative_and_adaptability: String(TARGET_PCT),
   });
 
   const [remarks, setRemarks] = useState('');
@@ -85,16 +106,16 @@ export default function RateEmployee() {
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
   const [submittedEvaluation, setSubmittedEvaluation] = useState(null);
 
-  // Calculate live overall average
-  const overallAverage = useMemo(() => {
-    const sum =
-      ratings.task_completion +
-      ratings.quality_of_work +
-      ratings.attendance_and_punctuality +
-      ratings.communication_and_teamwork +
-      ratings.initiative_and_adaptability;
-    return sum / 5.0;
+  // Calculate live overall average — percentage first, 1–5 derived from it.
+  const overallPercent = useMemo(() => {
+    const values = PCT_FIELDS.map((key) => Number(ratings[key]));
+    if (values.some((v) => !Number.isFinite(v))) return NaN;
+    return values.reduce((sum, v) => sum + v, 0) / values.length;
   }, [ratings]);
+
+  const overallAverage = Number.isFinite(overallPercent)
+    ? percentToScore(overallPercent)
+    : NaN;
 
   const submitMutation = useMutation({
     mutationFn: (payload) => evaluationApi.submitWeeklyRating(selectedId, payload),
@@ -115,8 +136,14 @@ export default function RateEmployee() {
     },
   });
 
+  // Keep the typed value while the field has focus (so a half-typed number is not
+  // rewritten mid-keystroke) and clamp it to a whole 1–100 on blur.
   const handleRatingChange = (key, value) => {
-    setRatings((prev) => ({ ...prev, [key]: Number(value) }));
+    setRatings((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const handleRatingBlur = (key) => {
+    setRatings((prev) => ({ ...prev, [key]: String(clampPct(prev[key])) }));
   };
 
   const handleOpenConfirm = (e) => {
@@ -125,6 +152,15 @@ export default function RateEmployee() {
 
     if (!selectedId) {
       setError('Please select a probationary employee to evaluate.');
+      return;
+    }
+
+    const invalid = PCT_FIELDS.some((key) => {
+      const value = Number(ratings[key]);
+      return !Number.isFinite(value) || value < 1 || value > 100;
+    });
+    if (invalid) {
+      setError('Enter a score from 1 to 100 for each of the five competencies.');
       return;
     }
 
@@ -137,14 +173,13 @@ export default function RateEmployee() {
   };
 
   const handleConfirmSubmit = () => {
-    submitMutation.mutate({
-      task_completion: ratings.task_completion,
-      quality_of_work: ratings.quality_of_work,
-      attendance_and_punctuality: ratings.attendance_and_punctuality,
-      communication_and_teamwork: ratings.communication_and_teamwork,
-      initiative_and_adaptability: ratings.initiative_and_adaptability,
-      remarks: remarks.trim(),
+    // Converted here, at the boundary: the API, the model and the audit chain all
+    // work in 1.0–5.0 and must never receive a percentage.
+    const payload = { remarks: remarks.trim() };
+    PCT_FIELDS.forEach((key) => {
+      payload[key] = percentToScore(ratings[key]);
     });
+    submitMutation.mutate(payload);
   };
 
   const daysElapsed = selectedEmployee ? getDaysElapsed(selectedEmployee.start_date) : 0;
@@ -169,7 +204,9 @@ export default function RateEmployee() {
             <div className="flex justify-between border-b border-line py-2.5">
               <dt className="text-ink-3">Overall average</dt>
               <dd className="font-semibold text-ink">
-                {submittedEvaluation.overall_score?.toFixed(1) || overallAverage.toFixed(1)} / 5.0
+                {toPercent(submittedEvaluation.overall_score) ?? Math.round(overallPercent)} / 100
+                {' · '}
+                {(submittedEvaluation.overall_score ?? overallAverage).toFixed(2)} / 5.0
               </dd>
             </div>
             <div className="flex justify-between border-b border-line py-2.5">
@@ -269,26 +306,30 @@ export default function RateEmployee() {
               },
               {
                 label: 'Regularizing target',
-                value: `${thresholdTarget.toFixed(1)} / 5.0`,
-                caption: 'Article 296 floor',
+                value: `${toPercent(thresholdTarget)} / 100`,
+                caption: `Article 296 floor · ${thresholdTarget.toFixed(1)} / 5.0`,
               },
             ]}
           />
 
           {!isEmpListLoading && (
             <form onSubmit={handleOpenConfirm} className="space-y-8">
-              {/* Competencies — one SectionHead + scale per competency */}
+              {/* Competencies — one SectionHead + 1–100 stepper per competency */}
               <section aria-label="Competencies">
-                <SectionHead title="Competencies" subtitle="Rate each on the 1.0–5.0 scale" />
+                <SectionHead title="Competencies" subtitle="Rate each out of 100" />
                 <p className="text-12 text-ink-3 mb-5">
-                  Scale: 1.0 Unsatisfactory · 4.0 Regularizing Standard · 5.0 Exceptional
+                  Scale: 1–100 · 80 Regularizing Standard · 100 Exceptional. Scores are stored
+                  on the 1.0–5.0 scale (100 = 5.0), so 80 is the 4.0 floor.
                 </p>
 
                 <div className="space-y-5">
                   {COMPETENCIES.map((comp) => {
-                    const currentScore = ratings[comp.key];
+                    const raw = ratings[comp.key];
+                    const pct = Number(raw);
+                    const hasPct = Number.isFinite(pct) && pct >= 1 && pct <= 100;
                     const target = targetByKey[comp.key] ?? TARGET;
-                    const isMeets = currentScore >= target;
+                    const targetPct = toPercent(target);
+                    const isMeets = hasPct && pct >= targetPct;
 
                     return (
                       <div key={comp.key}>
@@ -297,33 +338,49 @@ export default function RateEmployee() {
                           subtitle={COMPETENCY_DESCRIPTIONS[comp.key]}
                           note={
                             <span className={`font-num font-semibold ${isMeets ? 'text-good' : 'text-warn'}`}>
-                              {currentScore.toFixed(1)} · target {target.toFixed(1)}
+                              {hasPct ? `${Math.round(pct)}` : '—'} / 100 · target {targetPct}
                             </span>
                           }
                         />
-                        <div className="grid grid-cols-9 gap-1 sm:gap-1.5">
-                          {SCALE.map((score) => {
-                            const isSelected = currentScore === score;
-                            const isTarget = score === target;
-                            return (
-                              <button
-                                key={score}
-                                type="button"
-                                onClick={() => handleRatingChange(comp.key, score)}
-                                aria-pressed={isSelected}
-                                aria-label={`Score ${score.toFixed(1)}${isTarget ? ' (regularizing target)' : ''}`}
-                                className={`h-9 rounded-ctl border font-num text-12 font-medium transition-colors ${
-                                  isSelected
-                                    ? 'bg-accent text-accent-foreground border-accent'
-                                    : isTarget
-                                    ? 'border-accent/50 text-ink hover:border-accent'
-                                    : 'bg-hover/80 text-ink border-line hover:border-ink-3'
-                                }`}
-                              >
-                                {score.toFixed(1)}
-                              </button>
-                            );
-                          })}
+                        <div className="mt-2 flex items-center gap-2">
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            size="sm"
+                            aria-label={`Decrease ${comp.label} score`}
+                            disabled={!hasPct || pct <= 1}
+                            onClick={() => handleRatingChange(comp.key, String(Math.max(1, Math.round(pct) - 1)))}
+                          >
+                            −
+                          </Button>
+                          <div className="w-20">
+                            <input
+                              id={`score-${comp.key}`}
+                              type="number"
+                              min={1}
+                              max={100}
+                              step={1}
+                              inputMode="numeric"
+                              value={raw}
+                              onChange={(e) => handleRatingChange(comp.key, e.target.value)}
+                              onBlur={() => handleRatingBlur(comp.key)}
+                              aria-label={`${comp.label} score out of 100`}
+                              className={`${inputClass} text-center font-num text-14`}
+                            />
+                          </div>
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            size="sm"
+                            aria-label={`Increase ${comp.label} score`}
+                            disabled={!hasPct || pct >= 100}
+                            onClick={() => handleRatingChange(comp.key, String(Math.min(100, Math.round(pct) + 1)))}
+                          >
+                            +
+                          </Button>
+                          <span className="text-12 text-ink-3 font-num">
+                            {hasPct ? `= ${percentToScore(pct).toFixed(2)} / 5.0` : '1–100'}
+                          </span>
                         </div>
                       </div>
                     );
@@ -349,10 +406,11 @@ export default function RateEmployee() {
                       overallAverage >= thresholdTarget ? 'text-good' : 'text-warn'
                     }`}
                   >
-                    {overallAverage.toFixed(1)}
+                    {Number.isFinite(overallPercent) ? Math.round(overallPercent) : '—'}
                   </span>
                   <span className="text-12 text-ink-3 font-num">
-                    / 5.0 · target {thresholdTarget.toFixed(1)}
+                    / 100 · {Number.isFinite(overallAverage) ? overallAverage.toFixed(2) : '—'} / 5.0 ·
+                    target {toPercent(thresholdTarget)}
                   </span>
                 </p>
 
@@ -410,7 +468,8 @@ export default function RateEmployee() {
 
         <p className="text-14 text-ink-2 leading-relaxed">
           You are submitting a weekly performance rating of{' '}
-          <b className="font-num text-ink">{overallAverage.toFixed(1)} / 5.0</b> for{' '}
+          <b className="font-num text-ink">{Math.round(overallPercent)} / 100</b> (stored as{' '}
+          <b className="font-num text-ink">{overallAverage.toFixed(2)} / 5.0</b>) for{' '}
           <b className="text-ink">{selectedEmployee?.user?.full_name}</b>.
         </p>
 

@@ -1270,8 +1270,12 @@ ${competenciesText || '   • No weekly ratings submitted yet.'}
                             <span className="text-ink-3">· {log.evaluator_name || 'Evaluator'}</span>
                           </div>
                           <div className="font-num text-ink-2 mt-1">
-                            {hasPrior ? `${Number(log.prior_score).toFixed(1)} → ` : 'Initial → '}
-                            <b className="text-ink">{Number(log.new_score).toFixed(1)}</b>
+                            {hasPrior
+                              ? `${Number(log.prior_score).toFixed(1)} (${toPercent(log.prior_score)}%) → `
+                              : 'Initial → '}
+                            <b className="text-ink">
+                              {Number(log.new_score).toFixed(1)} ({toPercent(log.new_score)}%)
+                            </b>
                             {hasPrior ? (
                               <span className="text-ink-3">
                                 {' '}

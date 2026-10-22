@@ -91,6 +91,57 @@ describe('RateEmployee', () => {
     );
   });
 
+  it('stores the typed 1-100 rating as the 1.0-5.0 score', async () => {
+    employeeApi.list.mockResolvedValue([employee()]);
+    evaluationApi.submitWeeklyRating.mockResolvedValue({
+      overall_score: 4.0,
+      evaluation_date: '2026-03-01',
+    });
+    renderRate();
+
+    // The supervisor thinks in percentages; the record must hold 1.0-5.0 (÷20).
+    const field = await screen.findByLabelText('Task Completion score out of 100');
+    fireEvent.change(field, { target: { value: '85' } });
+    fireEvent.blur(field);
+    expect(await screen.findByText('= 4.25 / 5.0')).toBeInTheDocument();
+
+    const remarks = await screen.findByLabelText(/Evidentiary Behavioral Remarks/);
+    fireEvent.change(remarks, {
+      target: { value: 'Consistently meets all assigned deadlines this week.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Submit Evaluation' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm & Record' }));
+
+    await screen.findByText('Evaluation Successfully Recorded');
+    const [, payload] = evaluationApi.submitWeeklyRating.mock.calls[0];
+    expect(payload.task_completion).toBe(4.25);
+    // Untouched competencies keep the 80 (= 4.0) default, never a percentage.
+    expect(payload.quality_of_work).toBe(4);
+    expect(payload.initiative_and_adaptability).toBe(4);
+  });
+
+  it('refuses to submit when a competency has no score', async () => {
+    employeeApi.list.mockResolvedValue([employee()]);
+    renderRate();
+
+    // Clearing the field is the case the min/max attributes do not catch, so the
+    // component's own check is what has to reject it.
+    const field = await screen.findByLabelText('Task Completion score out of 100');
+    fireEvent.change(field, { target: { value: '' } });
+
+    const remarks = await screen.findByLabelText(/Evidentiary Behavioral Remarks/);
+    fireEvent.change(remarks, {
+      target: { value: 'Consistently meets all assigned deadlines this week.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Submit Evaluation' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Enter a score from 1 to 100 for each of the five competencies.'
+    );
+    expect(evaluationApi.submitWeeklyRating).not.toHaveBeenCalled();
+  });
+
   it('surfaces a submission error', async () => {
     employeeApi.list.mockResolvedValue([employee()]);
     evaluationApi.submitWeeklyRating.mockRejectedValue({

@@ -315,6 +315,9 @@ async def test_printable_report(client):
     assert response.status_code == 200, response.text
     assert "text/html" in response.headers["content-type"]
     assert "Carlos Early" in response.text
+    # Scores carry the percentage alongside the stored 1.0-5.0 value, so the
+    # printed report reads the same way as the app.
+    assert "4.0 (80%)" in response.text
 
 
 @pytest.mark.asyncio
@@ -329,6 +332,17 @@ async def test_report_pdf_download(client):
     assert "attachment" in response.headers["content-disposition"]
     assert response.content[:5] == b"%PDF-"
     assert len(response.content) > 500
+
+
+def test_to_percent_maps_the_scale_with_the_standard_at_80():
+    """The PDF's percentage is a projection of the stored 1.0-5.0 score."""
+    from backend.domain import to_percent
+
+    assert to_percent(1.0) == 20
+    assert to_percent(3.0) == 60
+    assert to_percent(4.0) == 80
+    assert to_percent(4.25) == 85
+    assert to_percent(5.0) == 100
 
 
 @pytest.mark.asyncio

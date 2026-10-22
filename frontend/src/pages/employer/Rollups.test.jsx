@@ -65,7 +65,9 @@ describe('Rollups', () => {
     ).toBe(false);
 
     // D6: a computed average prints two decimals, matching the summary table.
-    expect(await screen.findByText(/Avg \d+\.\d{2} ·/)).toHaveTextContent('Avg 4.10');
+    // The percentage now sits between the average and the gap, so the matcher
+    // allows for it — the two-decimal requirement is unchanged.
+    expect(await screen.findByText(/Avg \d+\.\d{2} \(\d+%\) ·/)).toHaveTextContent('Avg 4.10');
   });
 
   it('shows the monthly summary with its provenance', async () => {

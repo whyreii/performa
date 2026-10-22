@@ -8,6 +8,7 @@ import { Button, Badge, MilestonePill, Skeleton, Page, AsyncBoundary, SectionHea
 import { daysElapsed as getDaysElapsed, daysUntil, monthNumberFor, formatDate, formatDayMonth, milestoneDate } from '../../utils/datetime';
 import { PROBATION_DAYS, PROBATION_MONTHS, MILESTONE_REVIEW, TARGET, CRITICAL_GAP_FLOOR, COMPETENCIES } from '../../config/domain';
 import { scoreTone, formatProbationDay, TONE_FILL, TONE_TEXT } from '../../utils/status';
+import { toPercent } from '../../utils/format';
 import { CheckCircle2, ArrowRight, BookOpen, UserCheck } from '../../components/icons';
 
 const LABEL_BY_KEY = Object.fromEntries(COMPETENCIES.map((c) => [c.key, c.label]));
@@ -411,8 +412,10 @@ export default function EmployeeDashboard() {
                           {log.competency ? competencyLabel(log.competency) : 'a competency'}
                         </span>{' '}
                         <span className="font-num text-ink">
-                          {hasPrior ? `${Number(log.prior_score).toFixed(1)} → ` : 'Initial → '}
-                          {Number(log.new_score).toFixed(1)}
+                          {hasPrior
+                            ? `${Number(log.prior_score).toFixed(1)} (${toPercent(log.prior_score)}%) → `
+                            : 'Initial → '}
+                          {Number(log.new_score).toFixed(1)} ({toPercent(log.new_score)}%)
                           {hasPrior ? (
                             <span className="text-ink-3">
                               {' '}

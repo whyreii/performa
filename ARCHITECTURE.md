@@ -57,11 +57,13 @@ answer `503 "AI risk model is unavailable"`. Guarded by `backend/tests/guardrail
   assigned to any employee cannot be deleted (409), because that would silently move those employees
   back to the organization default and change the standard they are measured against. `scoring.py`
   resolves an employee's rubric as template-first, organization default otherwise.
-- **Percentage display**: every score is stored, judged, and audited on the 1.0–5.0 scale. The dashboard
-  and scorecard may render the same number as a percentage of the maximum (`4.0 (80%)`), derived by the
-  single helper `toPercent` in `frontend/src/utils/format.js`. This is a display projection only: no
-  threshold, classifier input, rollup, PDF, or audit record may use it, and the governing standard stays
-  **4.0**.
+- **The 1–100 scale**: every score is stored, judged, classified, and audited on the **1.0–5.0** scale.
+  The 1–100 view is a projection of it (`score ÷ 5 × 100`), so 80 is the 4.0 standard. A supervisor
+  captures a weekly rating as a whole **1–100**, converted at the API boundary by `percentToScore`
+  (`frontend/src/utils/format.js`, `÷ 20` — lossless, because 1–5 in 0.05 steps is exactly 20–100).
+  Display helpers: `toPercent` (frontend) and `to_percent` (`backend/domain.py`, for the generated PDF).
+  **No threshold, classifier input, rollup, audit record, or CSV export may hold a percentage**: the
+  governing standard stays **4.0**.
 
 ---
 
