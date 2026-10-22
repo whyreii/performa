@@ -20,7 +20,7 @@ import time
 from typing import Any, Optional
 
 from .config import get_settings
-from .domain import CRITICAL_GAP_FLOOR, TARGET_SCORE
+from .domain import TARGET_SCORE
 from .ml.catalog import COMPETENCY_LABELS
 
 try:  # The SDK is optional at import time so the API can still boot without it.
@@ -88,53 +88,23 @@ def _course_title(course: dict[str, Any]) -> str:
     return str(course.get("intervention_title") or course.get("title") or "")
 
 
-def _custom_kpi_band(score: float) -> str:
-    value = float(score)
-    if value < CRITICAL_GAP_FLOOR:
-        return "below 3.0 gap threshold — requires the mapped training intervention"
-    if value < TARGET_SCORE:
-        return "3.0–3.99 developing"
-    return "4.0+ meets expectations"
-
-
 def _build_prompt(
     employee_name: str,
     month_number: int,
     status_classification: str,
     competency_scores: dict[str, float],
     recommended_courses: list[dict[str, Any]],
-    custom_kpi_scores: Optional[dict[str, float]] = None,
-    custom_course_names: Optional[dict[str, str]] = None,
 ) -> str:
     scores_text = "\n".join(
         f"- {name}: {float(value):.2f}/5.0" for name, value in competency_scores.items()
     )
-    course_kpi_map = custom_course_names or {}
-    course_lines = []
-    for course in recommended_courses:
-        cid = _course_id(course)
-        raised_by = course_kpi_map.get(cid)
-        trigger = (
-            f'raised_by_custom_kpi="{raised_by}"'
-            if raised_by
-            else f"competency={course.get('competency')}"
-        )
-        course_lines.append(
-            f"- catalog_id={cid}; {trigger}; "
-            f"title={_course_title(course)}; description={course.get('description', '')}"
-        )
+    course_lines = [
+        f"- catalog_id={_course_id(course)}; "
+        f"competency={course.get('competency')}; "
+        f"title={_course_title(course)}; description={course.get('description', '')}"
+        for course in recommended_courses
+    ]
     courses_text = "\n".join(course_lines) if course_lines else "- (none)"
-
-    custom_lines = "\n".join(
-        f'- "{name}": {float(value):.2f}/5.0 ({_custom_kpi_band(value)})'
-        for name, value in (custom_kpi_scores or {}).items()
-    )
-    custom_text = (
-        "Employer-defined custom KPIs (non-statutory):\n"
-        f"{custom_lines}\n\n"
-        if custom_lines
-        else ""
-    )
 
     return (
         "You are an HR performance assistant for a Philippine SME operating under "
@@ -144,19 +114,12 @@ def _build_prompt(
         f"Overall classification: {status_classification}\n"
         "Competency averages (1.0-5.0):\n"
         f"{scores_text}\n\n"
-        f"{custom_text}"
         "Recommended catalog interventions:\n"
         f"{courses_text}\n\n"
         "Write in plain, professional English. Refer to the employee by name or with "
         "gender-neutral language (they/their); never infer or state the employee's gender. "
         "Do not restate numeric scores or invent figures — the structured evidence is shown "
         "next to your text.\n\n"
-        "When employer-defined custom KPIs are listed, refer to each by its exact quoted "
-        "name in the summary (never invent a custom KPI that is not listed) and reflect "
-        "its rating band: below 3.0 is a performance gap requiring development, 3.0–3.99 "
-        "is developing, and 4.0+ meets expectations. When a recommended course has "
-        'raised_by_custom_kpi="<name>", base that course\'s rationale on the exact quoted '
-        "custom KPI name and explain how the course addresses that specific KPI gap.\n\n"
         "Respond with ONLY compact JSON in exactly this shape:\n"
         '{"summary": "<exactly two sentences>", '
         '"rationales": {"<catalog_id>": "<exactly one sentence>"}}\n'
@@ -331,15 +294,8 @@ async def generate_performance_rationales(
     status_classification: str,
     competency_scores: dict[str, float],
     recommended_courses: list[dict[str, Any]],
-    custom_kpi_scores: Optional[dict[str, float]] = None,
-    custom_course_names: Optional[dict[str, str]] = None,
 ) -> tuple[str, dict[str, str], str]:
     """Generate a monthly summary and one rationale per recommended course.
-
-    ``custom_kpi_scores`` (name -> monthly average) and ``custom_course_names``
-    (catalog_id -> custom KPI name that raised the course) are optional
-    employer-defined context. They only inform the wording of the summary and
-    rationales; they never change which courses are recommended.
 
     Returns:
         ``(summary, rationales, source)``. ``source`` is ``GEMINI_SOURCE`` when the
@@ -366,8 +322,6 @@ async def generate_performance_rationales(
         status_classification,
         competency_scores,
         recommended_courses,
-        custom_kpi_scores,
-        custom_course_names,
     )
 
     try:
