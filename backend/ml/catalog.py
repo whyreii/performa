@@ -15,6 +15,17 @@ COMPETENCY_LABELS: dict[str, str] = {
 }
 COMPETENCIES: tuple[str, ...] = tuple(COMPETENCY_LABELS)
 
+# MonthlySummary stores the five competencies under shortened column names. This is
+# the single mapping between those columns and the canonical competency keys, used
+# wherever a monthly aggregate is read back (ARCHITECTURE.md §2).
+MONTHLY_SUMMARY_FIELD: dict[str, str] = {
+    "task_completion": "avg_task_completion",
+    "attendance_and_punctuality": "avg_attendance",
+    "communication_and_teamwork": "avg_communication",
+    "initiative_and_adaptability": "avg_initiative",
+    "quality_of_work": "avg_quality",
+}
+
 CATALOG_PATH: Path = Path(__file__).resolve().parent / "training_catalog.json"
 
 
@@ -42,6 +53,7 @@ def recommend_courses(competency: str) -> list[dict[str, Any]]:
 __all__ = [
     "COMPETENCIES",
     "CATALOG_PATH",
+    "MONTHLY_SUMMARY_FIELD",
     "get_catalog",
     "recommend_courses",
 ]

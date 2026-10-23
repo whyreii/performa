@@ -51,18 +51,10 @@ def day_180_date(start_date: date) -> date:
     return start_date + timedelta(days=PROBATION_TERM_DAYS)
 
 
-def recommendation_horizon(
-    start_date: date, day_180: date | None, as_of: date
-) -> date:
-    """The last evaluation date that may count toward the Article 296 decision.
-
-    The Day 150 milestone is the review point, but late-entered ratings still count
-    — up to the statutory cap. Anything dated after Day 180 falls outside the
-    probationary period and must never move the decision.
-    """
-    review = start_date + timedelta(days=REGULARIZATION_HORIZON_DAYS)
-    cap = day_180 or day_180_date(start_date)
-    return min(cap, max(review, as_of))
+# The manuscript places the regularization recommendation at the middle of the
+# fifth month, so the decision reads the first five monthly summaries. Derived from
+# the milestone constants so the two can never drift apart.
+REGULARIZATION_REVIEW_MONTHS = REGULARIZATION_HORIZON_DAYS // PROBATION_MONTH_DAYS
 
 
 def milestone_dates(start_date: date) -> dict[str, date]:
@@ -99,7 +91,7 @@ __all__ = [
     "days_elapsed",
     "to_percent",
     "day_180_date",
-    "recommendation_horizon",
+    "REGULARIZATION_REVIEW_MONTHS",
     "milestone_dates",
     "month_window",
     "month_number_for",

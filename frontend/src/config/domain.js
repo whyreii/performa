@@ -22,6 +22,11 @@ export const MILESTONE_NOTICE = 165;
 export const MILESTONE_CRITICAL = 178;
 export const MILESTONES = [MILESTONE_REVIEW, MILESTONE_NOTICE, MILESTONE_CRITICAL];
 
+// The regularization recommendation is built from this many monthly summaries
+// (mirrors backend domain.REGULARIZATION_REVIEW_MONTHS — the middle of the fifth
+// month, per the manuscript's pipeline: weekly → monthly → classifier).
+export const REGULARIZATION_REVIEW_MONTHS = MILESTONE_REVIEW / PROBATION_MONTH_DAYS;
+
 export const COMPETENCIES = [
   { key: 'task_completion', label: 'Task Completion' },
   { key: 'quality_of_work', label: 'Quality of Work' },

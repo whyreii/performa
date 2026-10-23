@@ -32,14 +32,14 @@ from ..audit_chain import audit_record_hash
 from ..database import get_db
 from ..domain import (
     REGULARIZATION_HORIZON_DAYS,
+    REGULARIZATION_REVIEW_MONTHS,
     TARGET_SCORE,
     month_number_for,
     month_window,
-    recommendation_horizon,
     to_percent,
 )
 from ..gemini import generate_performance_rationales
-from ..ml.catalog import COMPETENCY_LABELS
+from ..ml.catalog import COMPETENCY_LABELS, MONTHLY_SUMMARY_FIELD
 from ..ml.explain import explain_prediction
 from ..ml.predictor import predict_employee_risk
 from ..models import (
@@ -469,33 +469,39 @@ async def create_regularization_recommendation(
             ),
         )
 
-    # Under Article 296 the decision covers the probationary period. The Day 150
-    # milestone is the review point, but late-entered ratings still count — up to
-    # the statutory cap. A rating dated after Day 180 falls outside the period and
-    # must never move the decision.
-    horizon = recommendation_horizon(
-        employee.start_date, employee.day_180_date, manila_today()
+    # The manuscript (Chapter 3) defines the pipeline as weekly ratings → monthly
+    # performance summaries → Random Forest classification → Gemini, and places the
+    # recommendation at the middle of the fifth month. The decision therefore reads
+    # the monthly aggregates for the first five months — not a fresh average of the
+    # raw weekly ratings, which no document describes.
+    summaries = list(
+        (
+            await db.execute(
+                select(MonthlySummary)
+                .where(
+                    MonthlySummary.employee_id == employee.id,
+                    MonthlySummary.month_number <= REGULARIZATION_REVIEW_MONTHS,
+                )
+                .order_by(MonthlySummary.month_number)
+            )
+        )
+        .scalars()
+        .all()
     )
-    stmt = select(WeeklyEvaluation).where(
-        WeeklyEvaluation.employee_id == employee.id,
-        WeeklyEvaluation.organization_id == current_user.organization_id,
-        WeeklyEvaluation.evaluation_date <= horizon,
-    )
-    evaluations = list((await db.execute(stmt)).scalars().all())
-    if not evaluations:
+    if not summaries:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=(
-                "No weekly evaluations recorded for this employee. At least one "
-                "weekly rating is required before generating AI regularization "
-                "decision support."
+                "No monthly summaries recorded for this employee. Generate the monthly "
+                "rollups before asking for regularization decision support."
             ),
         )
 
     scores = {
-        attribute: fmean(float(getattr(evaluation, attribute)) for evaluation in evaluations)
-        for attribute, _ in COMPETENCIES
+        attribute: fmean(float(getattr(summary, field)) for summary in summaries)
+        for attribute, field in MONTHLY_SUMMARY_FIELD.items()
     }
+    overall_average = fmean(float(summary.overall_average) for summary in summaries)
     try:
         prediction = predict_employee_risk(scores)
     except FileNotFoundError as exc:
@@ -511,18 +517,18 @@ async def create_regularization_recommendation(
         else "Do Not Regularize"
     )
 
-    # The recommendation averages the whole probation, not one month, so the
-    # rationale is told the real period instead of a hardcoded "month 5".
-    first_date = min(evaluation.evaluation_date for evaluation in evaluations)
-    last_date = max(evaluation.evaluation_date for evaluation in evaluations)
+    # The rationale is told the period it actually summarises.
+    months = [summary.month_number for summary in summaries]
+    period_start, _ = month_window(employee.start_date, min(months))
+    _, period_end = month_window(employee.start_date, max(months))
     period_label = (
-        f"{first_date.isoformat()} to {last_date.isoformat()} "
-        f"({len(evaluations)} weekly rating{'s' if len(evaluations) != 1 else ''})"
+        f"{period_start.isoformat()} to {period_end.isoformat()} "
+        f"({len(summaries)} monthly summar{'ies' if len(summaries) != 1 else 'y'})"
     )
 
     rationale, _, _ = await generate_performance_rationales(
         employee_name=employee.user.full_name if employee.user else "",
-        month_number=month_number_for(employee.start_date, last_date),
+        month_number=max(months),
         status_classification=tier,
         competency_scores=scores,
         recommended_courses=[],
@@ -540,9 +546,9 @@ async def create_regularization_recommendation(
     ).scalars().first()
 
     if existing is not None:
-        existing.month_number = 5
+        existing.month_number = REGULARIZATION_REVIEW_MONTHS
         existing.status_classification = _rating_from_tier(tier)
-        existing.overall_average = fmean(scores.values())
+        existing.overall_average = overall_average
         existing.recommendation = recommendation
         existing.rationale = rationale
         record = existing
@@ -550,9 +556,9 @@ async def create_regularization_recommendation(
         record = RegularizationRecommendation(
             employee_id=employee.id,
             organization_id=current_user.organization_id,
-            month_number=5,
+            month_number=REGULARIZATION_REVIEW_MONTHS,
             status_classification=_rating_from_tier(tier),
-            overall_average=fmean(scores.values()),
+            overall_average=overall_average,
             recommendation=recommendation,
             rationale=rationale,
         )

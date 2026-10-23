@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 import uuid
+from datetime import date, timedelta
 
 import pytest
 from sqlalchemy import select
 
 from backend.database import async_session_maker
+from backend.domain import REGULARIZATION_REVIEW_MONTHS
 from backend.ml.catalog import COMPETENCIES
 from backend.models import ProbationaryEmployee, ProbationStatus
 from backend.tests.helpers import (
@@ -158,29 +160,77 @@ async def test_risk_explanation_includes_feature_importances(client):
 
 @pytest.mark.asyncio
 async def test_regularization_recommendation(client):
-    """Regularization decision support generates a recommendation once Day 150 is reached."""
+    """The decision is built from the first five monthly aggregates, per Ch. 3."""
     employer = await login_user(client, EMPLOYER_EMAIL)
-    # Maria Midterm is seeded at Day 152, past the Day 150 statutory horizon.
-    maria_id = await find_employee_id(client, employer, "Maria Midterm")
-    await client.post(
-        f"/api/evaluations/{maria_id}/weekly",
-        headers=employer,
-        json={competency: 4.5 for competency in COMPETENCIES},
-    )
+    employees = (await client.get("/api/employees/", headers=employer)).json()
+    maria = next(e for e in employees if e["user"]["full_name"] == "Maria Midterm")
+    start = date.fromisoformat(maria["start_date"])
+
+    # One rating per month for the first five months, every score 4.0, so the
+    # monthly basis is unambiguous: the decision must land on 4.0 and not be
+    # dragged by any ratings outside the window.
+    for month in range(1, REGULARIZATION_REVIEW_MONTHS + 1):
+        rating = await client.post(
+            f"/api/evaluations/{maria['id']}/weekly",
+            headers=employer,
+            json={
+                **{competency: 4.0 for competency in COMPETENCIES},
+                "evaluation_date": (start + timedelta(days=(month - 1) * 30 + 1)).isoformat(),
+            },
+        )
+        assert rating.status_code == 201, rating.text
+        rollup = await client.post(
+            f"/api/interventions/{maria['id']}/monthly-rollup?month_number={month}",
+            headers=employer,
+        )
+        assert rollup.status_code in (200, 201), rollup.text
 
     created = await client.post(
-        f"/api/evaluations/{maria_id}/regularization-recommendation", headers=employer
+        f"/api/evaluations/{maria['id']}/regularization-recommendation", headers=employer
     )
     assert created.status_code == 201, created.text
     body = created.json()
-    assert body["month_number"] == 5
+    assert body["month_number"] == REGULARIZATION_REVIEW_MONTHS
+    assert body["overall_average"] == pytest.approx(4.0)
     assert body["recommendation"] in ("Regularize", "Do Not Regularize")
 
     fetched = await client.get(
-        f"/api/evaluations/{maria_id}/regularization-recommendation", headers=employer
+        f"/api/evaluations/{maria['id']}/regularization-recommendation", headers=employer
     )
     assert fetched.status_code == 200
     assert fetched.json()["id"] == body["id"]
+
+
+@pytest.mark.asyncio
+async def test_regularization_recommendation_ignores_months_after_the_fifth(client):
+    """A month outside the review window must not move the decision."""
+    employer = await login_user(client, EMPLOYER_EMAIL)
+    employees = (await client.get("/api/employees/", headers=employer)).json()
+    maria = next(e for e in employees if e["user"]["full_name"] == "Maria Midterm")
+    start = date.fromisoformat(maria["start_date"])
+
+    for month in range(1, REGULARIZATION_REVIEW_MONTHS + 2):
+        await client.post(
+            f"/api/evaluations/{maria['id']}/weekly",
+            headers=employer,
+            json={
+                # Month 6 fails hard; months 1-5 are perfect.
+                **{competency: (1.0 if month > REGULARIZATION_REVIEW_MONTHS else 4.0)
+                   for competency in COMPETENCIES},
+                "evaluation_date": (start + timedelta(days=(month - 1) * 30 + 1)).isoformat(),
+            },
+        )
+        await client.post(
+            f"/api/interventions/{maria['id']}/monthly-rollup?month_number={month}",
+            headers=employer,
+        )
+
+    created = await client.post(
+        f"/api/evaluations/{maria['id']}/regularization-recommendation", headers=employer
+    )
+    assert created.status_code == 201, created.text
+    # If month 6 leaked in, this would be well below 4.0.
+    assert created.json()["overall_average"] == pytest.approx(4.0)
 
 
 @pytest.mark.asyncio
@@ -222,8 +272,8 @@ async def test_rollup_requires_active_employee(client):
 
 
 @pytest.mark.asyncio
-async def test_regularization_recommendation_requires_evaluations(client):
-    """Regularization recommendation returns 404 if employee has no weekly evaluations."""
+async def test_regularization_recommendation_requires_monthly_summaries(client):
+    """Without the monthly aggregates there is nothing for the classifier to read."""
     employer = await login_user(client, EMPLOYER_EMAIL)
     maria_id = await find_employee_id(client, employer, "Maria Midterm")
 
@@ -231,6 +281,7 @@ async def test_regularization_recommendation_requires_evaluations(client):
         f"/api/evaluations/{maria_id}/regularization-recommendation", headers=employer
     )
     assert response.status_code == 404, response.text
+    assert "monthly summaries" in response.json()["detail"]
 
 
 @pytest.mark.asyncio

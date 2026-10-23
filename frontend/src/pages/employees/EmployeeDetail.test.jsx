@@ -146,7 +146,7 @@ describe('EmployeeDetail', () => {
     expect(weekRow.textContent).toContain('4.10');
     expect(weekRow.textContent).toContain('82%');
 
-    const avgRow = within(standing).getByText('Probation average').closest('div');
+    const avgRow = within(standing).getByText(/Months 1–5 average/).closest('div');
     expect(avgRow.textContent).toContain('2.85');
     expect(avgRow.textContent).toContain('57%');
     expect(avgRow.textContent).toContain('basis of the recommendation');

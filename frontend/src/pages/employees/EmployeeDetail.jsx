@@ -6,7 +6,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { Button, Badge, Skeleton, Card, Page, Modal, EmptyState, Label, TextField, DatePicker, GlideSelect, textareaClass, SectionHead, GroupCard, PageBrief, PageGrid, Row, Col } from '../../components/ui';
 import { daysElapsed as getDaysElapsed, formatDate, formatDayMonth, milestoneDate } from '../../utils/datetime';
-import { PROBATION_DAYS, MILESTONE_REVIEW, MILESTONE_NOTICE, MILESTONE_CRITICAL, TARGET, CRITICAL_GAP_FLOOR, COMPETENCIES } from '../../config/domain';
+import { PROBATION_DAYS, MILESTONE_REVIEW, MILESTONE_NOTICE, MILESTONE_CRITICAL, TARGET, CRITICAL_GAP_FLOOR, COMPETENCIES, REGULARIZATION_REVIEW_MONTHS } from '../../config/domain';
 import { BRAND } from '../../config/brand';
 import { ROUTES } from '../../config/nav';
 import { milestoneTone, milestoneStage, formatProbationDay, nextMilestone, scoreTone, TONE_TEXT, TONE_BG, TONE_FILL } from '../../utils/status';
@@ -720,7 +720,9 @@ ${competenciesText || '   • No weekly ratings submitted yet.'}
                       </div>
                       {regularization ? (
                         <div className="flex items-baseline gap-2.5">
-                          <span className="w-32 shrink-0 text-12 text-ink-3">Probation average</span>
+                          <span className="w-32 shrink-0 text-12 text-ink-3">
+                            Months 1–{REGULARIZATION_REVIEW_MONTHS} average
+                          </span>
                           <span
                             className={`text-22 font-semibold font-num ${
                               TONE_TEXT[

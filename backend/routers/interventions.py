@@ -29,7 +29,7 @@ from ..database import get_db
 from ..domain import month_window
 from ..notifications import create_notification
 from ..gemini import generate_performance_rationales
-from ..ml.catalog import COMPETENCIES, get_catalog, recommend_courses
+from ..ml.catalog import COMPETENCIES, MONTHLY_SUMMARY_FIELD, get_catalog, recommend_courses
 from ..ml.predictor import predict_employee_risk
 from ..models import (
     MonthlySummary,
@@ -172,11 +172,8 @@ async def monthly_rollup(
     }
 
     averages = {
-        "avg_task_completion": competency_scores["task_completion"],
-        "avg_attendance": competency_scores["attendance_and_punctuality"],
-        "avg_communication": competency_scores["communication_and_teamwork"],
-        "avg_initiative": competency_scores["initiative_and_adaptability"],
-        "avg_quality": competency_scores["quality_of_work"],
+        field: competency_scores[competency]
+        for competency, field in MONTHLY_SUMMARY_FIELD.items()
     }
     overall_average = fmean(competency_scores.values())
 
