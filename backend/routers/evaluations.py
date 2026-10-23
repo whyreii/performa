@@ -39,7 +39,7 @@ from ..domain import (
     to_percent,
 )
 from ..gemini import generate_performance_rationales
-from ..ml.catalog import COMPETENCY_LABELS, MONTHLY_SUMMARY_FIELD
+from ..ml.catalog import COMPETENCY_LABELS
 from ..ml.explain import explain_prediction
 from ..ml.predictor import predict_employee_risk
 from ..models import (
@@ -469,39 +469,46 @@ async def create_regularization_recommendation(
             ),
         )
 
-    # The manuscript (Chapter 3) defines the pipeline as weekly ratings → monthly
-    # performance summaries → Random Forest classification → Gemini, and places the
-    # recommendation at the middle of the fifth month. The decision therefore reads
-    # the monthly aggregates for the first five months — not a fresh average of the
-    # raw weekly ratings, which no document describes.
-    summaries = list(
-        (
-            await db.execute(
-                select(MonthlySummary)
-                .where(
-                    MonthlySummary.employee_id == employee.id,
-                    MonthlySummary.month_number <= REGULARIZATION_REVIEW_MONTHS,
-                )
-                .order_by(MonthlySummary.month_number)
-            )
-        )
-        .scalars()
-        .all()
+    # The manuscript's pipeline is weekly ratings → monthly performance summaries →
+    # classifier. The monthly aggregate is computed from the same weekly ratings the
+    # trend chart shows, for the first five months, so the decision and the chart can
+    # never disagree and no stored snapshot can go stale.
+    stmt = select(WeeklyEvaluation).where(
+        WeeklyEvaluation.employee_id == employee.id,
+        WeeklyEvaluation.organization_id == current_user.organization_id,
     )
-    if not summaries:
+    evaluations = list((await db.execute(stmt)).scalars().all())
+    buckets: dict[int, list[WeeklyEvaluation]] = {}
+    for evaluation in evaluations:
+        month = month_number_for(employee.start_date, evaluation.evaluation_date)
+        if month <= REGULARIZATION_REVIEW_MONTHS:
+            buckets.setdefault(month, []).append(evaluation)
+    if not buckets:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=(
-                "No monthly summaries recorded for this employee. Generate the monthly "
-                "rollups before asking for regularization decision support."
+                "No weekly ratings recorded inside the first "
+                f"{REGULARIZATION_REVIEW_MONTHS} probation months. Record weekly ratings "
+                "before asking for regularization decision support."
             ),
         )
 
+    # Average within each month, then across the months — the same two-step
+    # aggregation the monthly rollup performs.
+    monthly_scores = [
+        {
+            attribute: fmean(float(getattr(item, attribute)) for item in group)
+            for attribute, _ in COMPETENCIES
+        }
+        for _, group in sorted(buckets.items())
+    ]
     scores = {
-        attribute: fmean(float(getattr(summary, field)) for summary in summaries)
-        for attribute, field in MONTHLY_SUMMARY_FIELD.items()
+        attribute: fmean(month_scores[attribute] for month_scores in monthly_scores)
+        for attribute, _ in COMPETENCIES
     }
-    overall_average = fmean(float(summary.overall_average) for summary in summaries)
+    overall_average = fmean(
+        fmean(month_scores.values()) for month_scores in monthly_scores
+    )
     try:
         prediction = predict_employee_risk(scores)
     except FileNotFoundError as exc:
@@ -518,12 +525,12 @@ async def create_regularization_recommendation(
     )
 
     # The rationale is told the period it actually summarises.
-    months = [summary.month_number for summary in summaries]
+    months = sorted(buckets)
     period_start, _ = month_window(employee.start_date, min(months))
     _, period_end = month_window(employee.start_date, max(months))
     period_label = (
         f"{period_start.isoformat()} to {period_end.isoformat()} "
-        f"({len(summaries)} monthly summar{'ies' if len(summaries) != 1 else 'y'})"
+        f"({len(months)} monthly summar{'ies' if len(months) != 1 else 'y'})"
     )
 
     rationale, _, _ = await generate_performance_rationales(

@@ -272,8 +272,8 @@ async def test_rollup_requires_active_employee(client):
 
 
 @pytest.mark.asyncio
-async def test_regularization_recommendation_requires_monthly_summaries(client):
-    """Without the monthly aggregates there is nothing for the classifier to read."""
+async def test_regularization_recommendation_requires_weekly_ratings(client):
+    """Without ratings inside the first five months there is nothing to decide on."""
     employer = await login_user(client, EMPLOYER_EMAIL)
     maria_id = await find_employee_id(client, employer, "Maria Midterm")
 
@@ -281,7 +281,7 @@ async def test_regularization_recommendation_requires_monthly_summaries(client):
         f"/api/evaluations/{maria_id}/regularization-recommendation", headers=employer
     )
     assert response.status_code == 404, response.text
-    assert "monthly summaries" in response.json()["detail"]
+    assert "weekly ratings" in response.json()["detail"]
 
 
 @pytest.mark.asyncio

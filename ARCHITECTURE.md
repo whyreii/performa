@@ -65,12 +65,12 @@ answer `503 "AI risk model is unavailable"`. Guarded by `backend/tests/guardrail
   **No threshold, classifier input, rollup, or audit record may hold a percentage**: the governing standard
   stays **4.0**. The two read-only exports speak 1–100 to match the UI — the PDF report and the tenant
   audit-trail CSV (`/api/evaluations/audit-trail.csv`); the CSV is display-only and nothing reads it back.
-- **Regularization decision basis**: the pipeline is weekly ratings → **monthly performance
-  summaries** → Random Forest → Gemini, and the recommendation lands at the middle of the fifth month.
-  The decision therefore reads the **monthly aggregates for months 1–5**
-  (`REGULARIZATION_REVIEW_MONTHS`, derived from the Day 150 milestone) — never a fresh average of raw
-  weekly ratings, and never a month after the review window. The Gemini rationale receives that real
-  date range (`period_label`), not a hardcoded month number.
+- **Regularization decision basis**: weekly ratings are aggregated into **monthly** scores for
+  months 1–5 (`REGULARIZATION_REVIEW_MONTHS`, derived from the Day 150 milestone) — average within each
+  month, then across months, exactly as the trend chart computes them — and that monthly profile is
+  classified and passed to Gemini. A flat average across raw weekly ratings would weight months by how
+  many ratings they hold and is not the documented method. Months after the review window never
+  contribute, and the rationale receives the real date range (`period_label`), not a hardcoded month.
 - **Two standing figures**: the employee record shows the **latest week** and the **months 1–5
   average** side by side, both labelled. The latest week alone must never be presented as "meets the
   standard", because the regularization decision is not derived from it.
