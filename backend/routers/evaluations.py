@@ -35,6 +35,7 @@ from ..domain import (
     TARGET_SCORE,
     month_number_for,
     month_window,
+    recommendation_horizon,
     to_percent,
 )
 from ..gemini import generate_performance_rationales
@@ -468,12 +469,12 @@ async def create_regularization_recommendation(
             ),
         )
 
-    # Under Article 296 the mid-5th-month review targets the Day 150 milestone.
-    # For employees at or past Day 150 (Days 151-180), include all evaluations up
-    # to today so milestone reviews still incorporate late-entered ratings.
-    horizon = max(
-        employee.start_date + timedelta(days=REGULARIZATION_HORIZON_DAYS),
-        manila_today(),
+    # Under Article 296 the decision covers the probationary period. The Day 150
+    # milestone is the review point, but late-entered ratings still count — up to
+    # the statutory cap. A rating dated after Day 180 falls outside the period and
+    # must never move the decision.
+    horizon = recommendation_horizon(
+        employee.start_date, employee.day_180_date, manila_today()
     )
     stmt = select(WeeklyEvaluation).where(
         WeeklyEvaluation.employee_id == employee.id,
@@ -510,12 +511,22 @@ async def create_regularization_recommendation(
         else "Do Not Regularize"
     )
 
+    # The recommendation averages the whole probation, not one month, so the
+    # rationale is told the real period instead of a hardcoded "month 5".
+    first_date = min(evaluation.evaluation_date for evaluation in evaluations)
+    last_date = max(evaluation.evaluation_date for evaluation in evaluations)
+    period_label = (
+        f"{first_date.isoformat()} to {last_date.isoformat()} "
+        f"({len(evaluations)} weekly rating{'s' if len(evaluations) != 1 else ''})"
+    )
+
     rationale, _, _ = await generate_performance_rationales(
         employee_name=employee.user.full_name if employee.user else "",
-        month_number=5,
+        month_number=month_number_for(employee.start_date, last_date),
         status_classification=tier,
         competency_scores=scores,
         recommended_courses=[],
+        period_label=period_label,
     )
 
     # Idempotent: one recommendation per employee (regenerate in place).
@@ -706,8 +717,8 @@ async def _render_report_html(
         "<table><tbody>"
         f"<tr><td>Recommendation</td><td>{html.escape(reg.recommendation)}</td></tr>"
         f"<tr><td>Classification</td><td>{html.escape(reg.status_classification.value)}</td></tr>"
-        f"<tr><td>Overall average</td><td>{float(reg.overall_average):.2f} / 5.0 "
-        f"({to_percent(reg.overall_average)}%)</td></tr>"
+        f"<tr><td>Overall average</td><td>{to_percent(reg.overall_average)}% "
+        f"({float(reg.overall_average):.2f} / 5.0)</td></tr>"
         + (
             f"<tr><td>Rationale</td><td>{html.escape(reg.rationale)}</td></tr>"
             if reg.rationale

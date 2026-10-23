@@ -312,7 +312,7 @@ export default function EmployeeDetail() {
     const competenciesText = (scorecard?.competencies || [])
       .map(
         (c) =>
-          `   • ${c.label}: ${c.score.toFixed(2)} / 5.00 [${
+          `   • ${c.label}: ${toPercent(c.score)}% (${c.score.toFixed(2)} / 5.00) [${
             c.gap < 0 ? `GAP: ${c.gap.toFixed(2)}` : 'MET BENCHMARK'
           }]`
       )
@@ -338,8 +338,12 @@ Probation status: ${
     }
 
 1. REGULARIZING BENCHMARK (Article 296)
-   Mandatory Regularizing Benchmark: ${TARGET.toFixed(2)} / 5.00 across all 5 core competencies
-   Current Overall Rating: ${typeof overall === 'number' ? overall.toFixed(2) : overall} / 5.00 ${
+   Mandatory Regularizing Benchmark: ${toPercent(TARGET)}% (${TARGET.toFixed(2)} / 5.00) across all 5 core competencies
+   Current Overall Rating: ${
+     typeof overall === 'number'
+       ? `${toPercent(overall)}% (${overall.toFixed(2)} / 5.00)`
+       : overall
+   } ${
       typeof overall === 'number' && overall >= TARGET
         ? '[MET REGULARIZING BENCHMARK]'
         : '[BELOW REGULARIZING BENCHMARK]'
@@ -678,7 +682,7 @@ ${competenciesText || '   • No weekly ratings submitted yet.'}
                   subtitle={
                     scorecard?.latest_evaluation_date
                       ? `Latest week · ${formatDate(scorecard.latest_evaluation_date)}`
-                      : `target ${TARGET.toFixed(1)} / 5.0`
+                      : `target ${toPercent(TARGET)}%`
                   }
                 />
                 {isScoreLoading ? (
@@ -693,25 +697,48 @@ ${competenciesText || '   • No weekly ratings submitted yet.'}
                   <p className="py-6 text-14 text-ink-3">No evaluations have been submitted for this employee yet.</p>
                 ) : (
                   <>
-                    <div className="flex items-baseline gap-2.5 pt-3">
-                      {/* One lead figure per lens (LAYOUT_GRAMMAR rule 3). The
-                          employer lens has no PageBrief figure, so the standing
-                          score leads here; supervisor/employee already lead with
-                          their PageBrief figure, so this stays supporting size. */}
-                      <span
-                        className={`${
-                          lens === 'employer' ? 'text-30 leading-none' : 'text-22'
-                        } font-semibold font-num ${
-                          TONE_TEXT[scoreTone(Number(scorecard.overall_score), overallTarget)]
-                        }`}
-                      >
-                        {Number(scorecard.overall_score).toFixed(2)}
-                      </span>
-                      <span className="text-12 text-ink-3">
-                        overall / 5.00 ({toPercent(scorecard.overall_score)}%) ·{' '}
-                        {Number(scorecard.overall_score) >= overallTarget ? 'meets' : 'below'} the{' '}
-                        {overallTarget.toFixed(1)} standard
-                      </span>
+                    <div className="pt-3 space-y-1.5">
+                      {/* Two windows, both labelled. Showing only the latest week
+                          let a single 4.0 entry read as "meets the standard" directly
+                          above a "Do Not Regularize" derived from every rating. */}
+                      <div className="flex items-baseline gap-2.5">
+                        <span className="w-32 shrink-0 text-12 text-ink-3">Latest week</span>
+                        <span
+                          className={`${
+                            lens === 'employer' ? 'text-30 leading-none' : 'text-22'
+                          } font-semibold font-num ${
+                            TONE_TEXT[scoreTone(Number(scorecard.overall_score), overallTarget)]
+                          }`}
+                        >
+                          {Number(scorecard.overall_score).toFixed(2)}
+                        </span>
+                        <span className="text-12 text-ink-3">
+                          ({toPercent(scorecard.overall_score)}%) ·{' '}
+                          {Number(scorecard.overall_score) >= overallTarget ? 'meets' : 'below'} the{' '}
+                          {overallTarget.toFixed(1)} standard
+                        </span>
+                      </div>
+                      {regularization ? (
+                        <div className="flex items-baseline gap-2.5">
+                          <span className="w-32 shrink-0 text-12 text-ink-3">Probation average</span>
+                          <span
+                            className={`text-22 font-semibold font-num ${
+                              TONE_TEXT[
+                                scoreTone(Number(regularization.overall_average), overallTarget)
+                              ]
+                            }`}
+                          >
+                            {Number(regularization.overall_average).toFixed(2)}
+                          </span>
+                          <span className="text-12 text-ink-3">
+                            ({toPercent(regularization.overall_average)}%) ·{' '}
+                            {Number(regularization.overall_average) >= overallTarget
+                              ? 'meets'
+                              : 'below'}{' '}
+                            the {overallTarget.toFixed(1)} standard · basis of the recommendation
+                          </span>
+                        </div>
+                      ) : null}
                     </div>
                     <div className="pt-2">
                       {scorecard.competencies.map((comp) => {
@@ -945,7 +972,7 @@ ${competenciesText || '   • No weekly ratings submitted yet.'}
                             <span className="font-num">
                               {Number(regularization.overall_average).toFixed(2)}
                             </span>{' '}
-                            / 5.0
+                            ({toPercent(regularization.overall_average)}%)
                             {' · '}
                             covering Day 0 to Day {daysElapsed}
                           </p>
@@ -973,7 +1000,8 @@ ${competenciesText || '   • No weekly ratings submitted yet.'}
                       </div>
                       <p className="mt-2 text-12 text-ink-3 font-num">
                         overall{' '}
-                        <b className="text-ink">{Number(regularization.overall_average).toFixed(2)}</b> / 5.0
+                        <b className="text-ink">{Number(regularization.overall_average).toFixed(2)}</b>{' '}
+                        ({toPercent(regularization.overall_average)}%)
                       </p>
                       {regularization.rationale && (
                         <div className="mt-4 pt-4 border-t border-line">
@@ -1135,7 +1163,7 @@ ${competenciesText || '   • No weekly ratings submitted yet.'}
               <SectionHead
                 title="Monthly KPI trend"
                 subtitle="Monthly rollup"
-                note={`target ≥ ${overallTarget.toFixed(1)}`}
+                note={`target ≥ ${overallTarget.toFixed(1)} (${toPercent(overallTarget)}%)`}
               />
               {isTrendLoading ? (
                 <div className="space-y-3">
@@ -1165,7 +1193,7 @@ ${competenciesText || '   • No weekly ratings submitted yet.'}
                               cur >= overallTarget ? 'text-good' : 'text-warn'
                             }`}
                           >
-                            {cur.toFixed(2)} / 5.0
+                            {cur.toFixed(2)} ({toPercent(cur)}%)
                             {delta !== null ? (
                               <span className="font-normal text-ink-3">
                                 {' '}
@@ -1185,7 +1213,7 @@ ${competenciesText || '   • No weekly ratings submitted yet.'}
                           <div
                             className="absolute top-0 bottom-0 w-0.5 bg-ink/60 z-10"
                             style={{ left: `${(overallTarget / 5) * 100}%` }}
-                            title={`Target ${overallTarget.toFixed(1)} / 5.0`}
+                            title={`Target ${overallTarget.toFixed(1)} (${toPercent(overallTarget)}%)`}
                           />
                         </div>
                       </div>

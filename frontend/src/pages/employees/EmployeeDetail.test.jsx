@@ -123,6 +123,35 @@ describe('EmployeeDetail', () => {
     expect(screen.queryByText('In evaluation')).not.toBeInTheDocument();
   });
 
+  it('shows the latest week and the probation average as separate, labelled figures', async () => {
+    // Regression: one unqualified "meets the standard" from a single week sat
+    // directly above a "Do Not Regularize" derived from every rating.
+    primeHappyPath();
+    evaluationApi.getRegularization.mockResolvedValue({
+      recommendation: 'Do Not Regularize',
+      status_classification: 'Needs Improvement',
+      overall_average: 2.85,
+      rationale: 'Below standard across competencies.',
+    });
+    renderDetail();
+
+    const standing = (
+      await screen.findByRole('heading', { name: 'Competency standing' })
+    ).closest('section');
+
+    // The heading paints before the scorecard resolves, so wait for the figures.
+    expect(await within(standing).findByText('Latest week')).toBeInTheDocument();
+
+    const weekRow = within(standing).getByText('Latest week').closest('div');
+    expect(weekRow.textContent).toContain('4.10');
+    expect(weekRow.textContent).toContain('82%');
+
+    const avgRow = within(standing).getByText('Probation average').closest('div');
+    expect(avgRow.textContent).toContain('2.85');
+    expect(avgRow.textContent).toContain('57%');
+    expect(avgRow.textContent).toContain('basis of the recommendation');
+  });
+
   it('shows the final decision, not the AI recommendation, once regularized', async () => {
     primeHappyPath();
     employeeApi.getById.mockResolvedValue(employee({ status: 'regularized' }));

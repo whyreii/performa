@@ -126,6 +126,40 @@ def test_build_prompt_requests_gender_neutral_language():
     assert "Do not restate numeric scores" in prompt
 
 
+def test_build_prompt_states_the_real_period_not_a_month():
+    """The regularization path averages the whole probation, so a hardcoded
+    'Month: 5' made the model describe six months of data as one month."""
+    prompt = gemini._build_prompt(
+        employee_name="Ana",
+        month_number=6,
+        status_classification="Needs Improvement",
+        competency_scores={"task_completion": 2.8},
+        recommended_courses=[],
+        period_label="2026-04-22 to 2026-10-18 (12 weekly ratings)",
+    )
+    assert "Period: 2026-04-22 to 2026-10-18 (12 weekly ratings)" in prompt
+    assert "Month: 6" not in prompt
+
+
+def test_rule_based_summary_uses_the_period_when_given():
+    summary, _ = gemini.build_rule_based_rationales(
+        "Ana",
+        6,
+        {"task_completion": 2.8},
+        [],
+        period_label="2026-04-22 to 2026-10-18 (12 weekly ratings)",
+    )
+    assert "over 2026-04-22 to 2026-10-18" in summary
+    assert "month 6" not in summary
+
+
+def test_rule_based_summary_still_speaks_of_a_month_for_a_rollup():
+    summary, _ = gemini.build_rule_based_rationales(
+        "Ana", 6, {"task_completion": 2.8}, []
+    )
+    assert "in month 6" in summary
+
+
 @pytest.mark.asyncio
 async def test_generate_without_client_falls_back_to_a_rule_based_summary(monkeypatch):
     """No client (missing key or SDK) still produces a usable, labelled summary."""

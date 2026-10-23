@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { TARGET, COMPETENCIES, COMPETENCY_DESCRIPTIONS } from '../../config/domain';
 import { formatDate } from '../../utils/datetime';
+import { toPercent } from '../../utils/format';
 import { AlertCircle } from '../../components/icons';
 import { Page, Button, Badge, Label, inputClass, SectionHead, Modal } from '../../components/ui';
 
@@ -532,7 +533,7 @@ export default function Rubrics() {
         <SectionHead
           title="Rating rubric"
           subtitle="What each score band means, per competency"
-          note={<Badge variant="ok">Target {TARGET.toFixed(1)}</Badge>}
+          note={<Badge variant="ok">Target {toPercent(TARGET)}%</Badge>}
         />
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left align-top">
@@ -574,7 +575,8 @@ export default function Rubrics() {
                         {COMPETENCY_DESCRIPTIONS[c.key]}
                       </div>
                       <div className="text-12 text-ink-3 font-num mt-1.5">
-                        {weight != null ? `Weight ${weight}% · ` : ''}Target {target.toFixed(1)} / 5.0
+                        {weight != null ? `Weight ${weight}% · ` : ''}Target{' '}
+                        {toPercent(target)}% ({target.toFixed(1)} / 5.0)
                       </div>
                     </th>
                     {RUBRIC_LEVELS[c.key].map((text, i) => (

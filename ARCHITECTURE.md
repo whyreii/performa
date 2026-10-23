@@ -65,6 +65,15 @@ answer `503 "AI risk model is unavailable"`. Guarded by `backend/tests/guardrail
   **No threshold, classifier input, rollup, or audit record may hold a percentage**: the governing standard
   stays **4.0**. The two read-only exports speak 1–100 to match the UI — the PDF report and the tenant
   audit-trail CSV (`/api/evaluations/audit-trail.csv`); the CSV is display-only and nothing reads it back.
+- **Regularization decision window**: the decision averages every weekly rating dated on or before
+  `min(the 180-day cap, max(the Day 150 milestone, today))` (`domain.recommendation_horizon`).
+  Late-entered ratings inside the probation still count up to the Day 150 milestone; anything dated after
+  the **180-day cap** is outside the period and must never move the decision. The Gemini rationale receives
+  that real date range (`period_label`), not a hardcoded month number, because the average spans the whole
+  probation.
+- **Two standing figures**: the employee record shows the **latest week** and the **probation average**
+  side by side, both labelled. The latest week alone must never be presented as "meets the standard",
+  because the regularization decision is not derived from it.
 
 ---
 

@@ -205,8 +205,6 @@ export default function RateEmployee() {
               <dt className="text-ink-3">Overall average</dt>
               <dd className="font-semibold text-ink">
                 {toPercent(submittedEvaluation.overall_score) ?? Math.round(overallPercent)} / 100
-                {' · '}
-                {(submittedEvaluation.overall_score ?? overallAverage).toFixed(2)} / 5.0
               </dd>
             </div>
             <div className="flex justify-between border-b border-line py-2.5">
@@ -307,7 +305,7 @@ export default function RateEmployee() {
               {
                 label: 'Regularizing target',
                 value: `${toPercent(thresholdTarget)} / 100`,
-                caption: `Article 296 floor · ${thresholdTarget.toFixed(1)} / 5.0`,
+                caption: `Article 296 floor · ${toPercent(thresholdTarget)}%`,
               },
             ]}
           />
@@ -378,8 +376,8 @@ export default function RateEmployee() {
                           >
                             +
                           </Button>
-                          <span className="text-12 text-ink-3 font-num">
-                            {hasPct ? `= ${percentToScore(pct).toFixed(2)} / 5.0` : '1–100'}
+                          <span className="text-12 text-ink-3">
+                            {hasPct ? `${Math.round(pct)} / 100` : '1–100'}
                           </span>
                         </div>
                       </div>
@@ -409,8 +407,7 @@ export default function RateEmployee() {
                     {Number.isFinite(overallPercent) ? Math.round(overallPercent) : '—'}
                   </span>
                   <span className="text-12 text-ink-3 font-num">
-                    / 100 · {Number.isFinite(overallAverage) ? overallAverage.toFixed(2) : '—'} / 5.0 ·
-                    target {toPercent(thresholdTarget)}
+                    / 100 · target {toPercent(thresholdTarget)}
                   </span>
                 </p>
 

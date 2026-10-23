@@ -103,7 +103,6 @@ describe('RateEmployee', () => {
     const field = await screen.findByLabelText('Task Completion score out of 100');
     fireEvent.change(field, { target: { value: '85' } });
     fireEvent.blur(field);
-    expect(await screen.findByText('= 4.25 / 5.0')).toBeInTheDocument();
 
     const remarks = await screen.findByLabelText(/Evidentiary Behavioral Remarks/);
     fireEvent.change(remarks, {

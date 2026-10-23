@@ -94,6 +94,7 @@ def _build_prompt(
     status_classification: str,
     competency_scores: dict[str, float],
     recommended_courses: list[dict[str, Any]],
+    period_label: str | None = None,
 ) -> str:
     scores_text = "\n".join(
         f"- {name}: {float(value):.2f}/5.0" for name, value in competency_scores.items()
@@ -106,11 +107,16 @@ def _build_prompt(
     ]
     courses_text = "\n".join(course_lines) if course_lines else "- (none)"
 
+    # A monthly rollup is one month; a regularization recommendation averages the
+    # whole probation, so it passes the real date range. Without this the model is
+    # told "month 5" while being handed six months of averages.
+    period_line = f"Period: {period_label}\n" if period_label else f"Month: {month_number}\n"
+
     return (
         "You are an HR performance assistant for a Philippine SME operating under "
         "Article 296 probation rules.\n"
         f"Employee: {employee_name}\n"
-        f"Month: {month_number}\n"
+        f"{period_line}"
         f"Overall classification: {status_classification}\n"
         "Competency averages (1.0-5.0):\n"
         f"{scores_text}\n\n"
@@ -123,7 +129,8 @@ def _build_prompt(
         "Respond with ONLY compact JSON in exactly this shape:\n"
         '{"summary": "<exactly two sentences>", '
         '"rationales": {"<catalog_id>": "<exactly one sentence>"}}\n'
-        "The summary must be exactly two sentences describing the employee's monthly results. "
+        "The summary must be exactly two sentences describing the employee's results "
+        f"over {'that period' if period_label else 'the month'}. "
         "Provide exactly one rationale sentence for every catalog_id listed above, explaining "
         "why that course helps the employee's specific gap."
     )
@@ -242,6 +249,7 @@ def build_rule_based_rationales(
     competency_scores: dict[str, float],
     recommended_courses: list[dict[str, Any]],
     target: float = TARGET_SCORE,
+    period_label: str | None = None,
 ) -> tuple[str, dict[str, str]]:
     """A deterministic summary and rationales, built from the scores alone.
 
@@ -261,9 +269,10 @@ def build_rule_based_rationales(
     weakest_name, weakest = ranked[0]
     overall = sum(competency_scores.values()) / len(competency_scores)
     comparison = "meeting" if overall >= target else "below"
+    span = f"over {period_label}" if period_label else f"in month {month_number}"
     summary = (
-        f"{employee_name} averaged {overall:.2f} across the five competencies in "
-        f"month {month_number}, {comparison} the {target:.1f} standard. "
+        f"{employee_name} averaged {overall:.2f} across the five competencies {span}, "
+        f"{comparison} the {target:.1f} standard. "
         f"The weakest competency was {_competency_label(weakest_name)} at {weakest:.2f}."
     )
 
@@ -294,6 +303,7 @@ async def generate_performance_rationales(
     status_classification: str,
     competency_scores: dict[str, float],
     recommended_courses: list[dict[str, Any]],
+    period_label: str | None = None,
 ) -> tuple[str, dict[str, str], str]:
     """Generate a monthly summary and one rationale per recommended course.
 
@@ -308,7 +318,11 @@ async def generate_performance_rationales(
 
     def _rule_based() -> tuple[str, dict[str, str], str]:
         summary, rationales = build_rule_based_rationales(
-            employee_name, month_number, competency_scores, recommended_courses
+            employee_name,
+            month_number,
+            competency_scores,
+            recommended_courses,
+            period_label=period_label,
         )
         return summary, rationales, RULE_BASED_SOURCE
 
@@ -322,6 +336,7 @@ async def generate_performance_rationales(
         status_classification,
         competency_scores,
         recommended_courses,
+        period_label=period_label,
     )
 
     try:
