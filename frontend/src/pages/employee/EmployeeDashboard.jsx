@@ -354,11 +354,11 @@ export default function EmployeeDashboard() {
                 <ScoreLedger competencies={scorecard.competencies} />
                 <p className="mt-3 text-12 text-ink-3">
                   Score key:{' '}
-                  <span className="text-bad">{`1.0 – <${CRITICAL_GAP_FLOOR.toFixed(1)} critical gap`}</span>
+                  <span className="text-bad">{`1 – <${toPercent(CRITICAL_GAP_FLOOR)} critical gap`}</span>
                   {' · '}
-                  <span className="text-warn">{`${CRITICAL_GAP_FLOOR.toFixed(1)} – <${TARGET.toFixed(1)} below`}</span>
+                  <span className="text-warn">{`${toPercent(CRITICAL_GAP_FLOOR)} – <${toPercent(TARGET)} below`}</span>
                   {' · '}
-                  <span className="text-good">{`${TARGET.toFixed(1)} – 5.0 meets`}</span>
+                  <span className="text-good">{`${toPercent(TARGET)} – 100 meets`}</span>
                 </p>
               </>
             )}

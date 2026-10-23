@@ -27,32 +27,31 @@ beforeEach(() => {
 });
 
 // ---------------------------------------------------------------------------
-// (a) the score key tiles 1.0–5.0 with no gap or overlap at 0.01 resolution
+// (a) the score key tiles 1–100 with no gap or overlap at whole-percent values
 // Same parse approach as ux-invariants.test.jsx: a printed range is
-// "<a> – <b>" / "<a> - <b>" / "<a> – <b" with an optional exclusive marker.
+// "<a> – <b>" / "<a> - <b>" with an optional exclusive marker. Scores are shown
+// as whole percentages, so the guarantee is checked at that resolution.
 // ---------------------------------------------------------------------------
 function scoreKeyBands() {
   const p = [...document.querySelectorAll('p')].find((el) => /Score key/i.test(el.textContent));
   if (!p) return null;
-  return [...p.textContent.matchAll(/(\d(?:\.\d+)?)\s*[-–]\s*(<)?\s*(\d(?:\.\d+)?)/g)].map(
-    (m) => ({
-      min: Math.round(parseFloat(m[1]) * 100),
-      max: Math.round(parseFloat(m[3]) * 100),
-      maxExclusive: Boolean(m[2]),
-      text: m[0],
-    })
-  );
+  return [...p.textContent.matchAll(/(\d+)\s*[-–]\s*(<)?\s*(\d+)/g)].map((m) => ({
+    min: parseInt(m[1], 10),
+    max: parseInt(m[3], 10),
+    maxExclusive: Boolean(m[2]),
+    text: m[0],
+  }));
 }
 
 function expectTiles(bands) {
   expect(bands, 'the score key must print parsable ranges').toBeTruthy();
   expect(bands.length, 'the score key must print at least one range').toBeGreaterThan(0);
   const problems = [];
-  for (let cents = 100; cents <= 500; cents += 1) {
+  for (let pct = 1; pct <= 100; pct += 1) {
     const hits = bands.filter(
-      (b) => cents >= b.min && (b.maxExclusive ? cents < b.max : cents <= b.max)
+      (b) => pct >= b.min && (b.maxExclusive ? pct < b.max : pct <= b.max)
     );
-    if (hits.length !== 1) problems.push(`${(cents / 100).toFixed(2)} → ${hits.length} bands`);
+    if (hits.length !== 1) problems.push(`${pct}% → ${hits.length} bands`);
   }
   expect(
     problems.slice(0, 8),
@@ -60,7 +59,7 @@ function expectTiles(bands) {
   ).toEqual([]);
 }
 
-describe('Score key tiles the whole 1.0–5.0 scale', () => {
+describe('Score key tiles the whole 1–100 scale', () => {
   it('EmployeeDetail', async () => {
     employeeApi.getById.mockResolvedValue(employee({ status: 'active' }));
     evaluationApi.getAuditTrail.mockResolvedValue(auditRows());

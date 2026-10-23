@@ -89,7 +89,6 @@ export default function RateEmployee() {
 
   const selectedEmployee = activeProbationers.find((e) => e.id === selectedId);
 
-  // Form ratings state (5 competencies on 1.0 to 5.0 scale)
   // Ratings are captured as whole percentages (1–100) and converted to the stored
   // 1.00–5.00 score on submit, so what the supervisor types and what the record
   // holds can never disagree by more than rounding.
@@ -316,8 +315,7 @@ export default function RateEmployee() {
               <section aria-label="Competencies">
                 <SectionHead title="Competencies" subtitle="Rate each out of 100" />
                 <p className="text-12 text-ink-3 mb-5">
-                  Scale: 1–100 · 80 Regularizing Standard · 100 Exceptional. Scores are stored
-                  on the 1.0–5.0 scale (100 = 5.0), so 80 is the 4.0 floor.
+                  Scale: 1–100 · 80 Regularizing Standard · 100 Exceptional.
                 </p>
 
                 <div className="space-y-5">
@@ -465,8 +463,7 @@ export default function RateEmployee() {
 
         <p className="text-14 text-ink-2 leading-relaxed">
           You are submitting a weekly performance rating of{' '}
-          <b className="font-num text-ink">{Math.round(overallPercent)} / 100</b> (stored as{' '}
-          <b className="font-num text-ink">{overallAverage.toFixed(2)} / 5.0</b>) for{' '}
+          <b className="font-num text-ink">{Math.round(overallPercent)} / 100</b> for{' '}
           <b className="text-ink">{selectedEmployee?.user?.full_name}</b>.
         </p>
 

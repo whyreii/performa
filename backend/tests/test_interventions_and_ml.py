@@ -366,9 +366,9 @@ async def test_printable_report(client):
     assert response.status_code == 200, response.text
     assert "text/html" in response.headers["content-type"]
     assert "Carlos Early" in response.text
-    # Scores carry the percentage alongside the stored 1.0-5.0 value, so the
-    # printed report reads the same way as the app.
-    assert "4.0 (80%)" in response.text
+    # Scores print as whole percentages — the 1.0–5.0 value is internal only.
+    assert "80%" in response.text
+    assert "(80%)" not in response.text
 
 
 @pytest.mark.asyncio

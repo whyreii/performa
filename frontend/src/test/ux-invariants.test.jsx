@@ -35,13 +35,13 @@ afterEach(() => vi.unstubAllEnvs());
 // Rubrics page
 // ---------------------------------------------------------------------------
 
-// "1.0 - 2.9" (inclusive) or "3.0 – <4.0" (half-open) -> cents + exclusivity.
+// "1 – <60" (half-open) or "60 – 100" (inclusive) -> whole percent + exclusivity.
 function parseBand(text) {
-  const m = text.match(/(\d(?:\.\d+)?)\s*[-–]\s*(<)?\s*(\d(?:\.\d+)?)/);
+  const m = text.match(/(\d+)\s*[-–]\s*(<)?\s*(\d+)/);
   if (!m) return null;
   return {
-    min: Math.round(parseFloat(m[1]) * 100),
-    max: Math.round(parseFloat(m[3]) * 100),
+    min: parseInt(m[1], 10),
+    max: parseInt(m[3], 10),
     maxExclusive: Boolean(m[2]),
     text: m[0],
   };
@@ -57,22 +57,22 @@ async function renderRubricsBands(target = 4.0) {
 }
 
 describe('Rubrics: score bands', () => {
-  it('every possible score (1.00–5.00 at 0.01) falls in exactly one band', async () => {
+  it('every possible score (1–100 at whole-percent resolution) falls in exactly one band', async () => {
     const cols = await renderRubricsBands();
     const bands = cols.map((c) => c.band);
     expect(bands.every(Boolean), 'every band header must contain a parsable range').toBe(true);
 
     const problems = [];
-    for (let cents = 100; cents <= 500; cents += 1) {
+    for (let pct = 1; pct <= 100; pct += 1) {
       const hits = bands.filter(
-        (b) => cents >= b.min && (b.maxExclusive ? cents < b.max : cents <= b.max)
+        (b) => pct >= b.min && (b.maxExclusive ? pct < b.max : pct <= b.max)
       );
-      if (hits.length !== 1) problems.push(`${(cents / 100).toFixed(2)} → ${hits.length} bands`);
+      if (hits.length !== 1) problems.push(`${pct}% → ${hits.length} bands`);
     }
     expect(
       problems.slice(0, 8),
       `bands as printed: ${bands.map((b) => b.text).join(' | ')}. ` +
-        'Weighted overall scores are 2-decimal (e.g. 4.34), so printed ranges must tile 1.0–5.0.'
+        'Scores are shown as whole percentages, so the printed ranges must tile 1–100.'
     ).toEqual([]);
   });
 
@@ -83,8 +83,8 @@ describe('Rubrics: score bands', () => {
     if (!targetCol) return;
     expect(
       targetCol.band.min,
-      `header says "${targetCol.band.text} (target)" but the configured target is 4.4`
-    ).toBe(440);
+      `header says "${targetCol.band.text} (target)" but the configured target is 4.4 (88%)`
+    ).toBe(88);
   });
 });
 

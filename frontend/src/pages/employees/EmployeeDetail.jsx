@@ -312,7 +312,7 @@ export default function EmployeeDetail() {
     const competenciesText = (scorecard?.competencies || [])
       .map(
         (c) =>
-          `   • ${c.label}: ${toPercent(c.score)}% (${c.score.toFixed(2)} / 5.00) [${
+          `   • ${c.label}: ${toPercent(c.score)}% [${
             c.gap < 0 ? `GAP: ${c.gap.toFixed(2)}` : 'MET BENCHMARK'
           }]`
       )
@@ -338,11 +338,9 @@ Probation status: ${
     }
 
 1. REGULARIZING BENCHMARK (Article 296)
-   Mandatory Regularizing Benchmark: ${toPercent(TARGET)}% (${TARGET.toFixed(2)} / 5.00) across all 5 core competencies
+   Mandatory Regularizing Benchmark: ${toPercent(TARGET)}% across all 5 core competencies
    Current Overall Rating: ${
-     typeof overall === 'number'
-       ? `${toPercent(overall)}% (${overall.toFixed(2)} / 5.00)`
-       : overall
+     typeof overall === 'number' ? `${toPercent(overall)}%` : overall
    } ${
       typeof overall === 'number' && overall >= TARGET
         ? '[MET REGULARIZING BENCHMARK]'
@@ -788,11 +786,11 @@ ${competenciesText || '   • No weekly ratings submitted yet.'}
                     </div>
                     <p className="mt-3 text-12 text-ink-3">
                       Score key:{' '}
-                      <span className="text-bad">{`1.0 – <${CRITICAL_GAP_FLOOR.toFixed(1)} critical gap`}</span>
+                      <span className="text-bad">{`1 – <${toPercent(CRITICAL_GAP_FLOOR)} critical gap`}</span>
                       {' · '}
-                      <span className="text-warn">{`${CRITICAL_GAP_FLOOR.toFixed(1)} – <${overallTarget.toFixed(1)} below`}</span>
+                      <span className="text-warn">{`${toPercent(CRITICAL_GAP_FLOOR)} – <${toPercent(overallTarget)} below`}</span>
                       {' · '}
-                      <span className="text-good">{`${overallTarget.toFixed(1)} – 5.0 meets`}</span>
+                      <span className="text-good">{`${toPercent(overallTarget)} – 100 meets`}</span>
                     </p>
                   </>
                 )}

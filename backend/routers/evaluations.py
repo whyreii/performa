@@ -646,14 +646,12 @@ async def _render_report_html(
     if latest is not None:
         rows = "".join(
             f"<tr><td>{label}</td>"
-            f"<td class='r'>{float(getattr(latest, attribute)):.1f} "
-            f"({to_percent(getattr(latest, attribute))}%)</td></tr>"
+            f"<td class='r'>{to_percent(getattr(latest, attribute))}%</td></tr>"
             for attribute, label in COMPETENCIES
         )
         overall_row = (
             "<tr class='total'><td>Overall Average</td>"
-            f"<td class='r'>{float(latest.overall_score):.2f} "
-            f"({to_percent(latest.overall_score)}%)</td></tr>"
+            f"<td class='r'>{to_percent(latest.overall_score)}%</td></tr>"
         )
         latest_date = latest.evaluation_date.isoformat()
     else:
@@ -678,8 +676,7 @@ async def _render_report_html(
         "<th>Classification</th></tr></thead><tbody>"
         + "".join(
             f"<tr><td>Month {s.month_number}</td>"
-            f"<td class='r'>{float(s.overall_average):.2f} "
-            f"({to_percent(s.overall_average)}%)</td>"
+            f"<td class='r'>{to_percent(s.overall_average)}%</td>"
             f"<td>{html.escape(s.status_classification.value if s.status_classification else '—')}</td></tr>"
             for s in summaries
         )
@@ -730,8 +727,7 @@ async def _render_report_html(
         "<table><tbody>"
         f"<tr><td>Recommendation</td><td>{html.escape(reg.recommendation)}</td></tr>"
         f"<tr><td>Classification</td><td>{html.escape(reg.status_classification.value)}</td></tr>"
-        f"<tr><td>Overall average</td><td>{to_percent(reg.overall_average)}% "
-        f"({float(reg.overall_average):.2f} / 5.0)</td></tr>"
+        f"<tr><td>Overall average</td><td>{to_percent(reg.overall_average)}%</td></tr>"
         + (
             f"<tr><td>Rationale</td><td>{html.escape(reg.rationale)}</td></tr>"
             if reg.rationale
@@ -792,7 +788,7 @@ async def _render_report_html(
     <div>Latest evaluation: {latest_date}</div>
   </div>
   <h2>Latest competency scores</h2>
-  <table><thead><tr><th>Competency</th><th class="r">Score (1–5 · 1–100)</th></tr></thead>
+  <table><thead><tr><th>Competency</th><th class="r">Score (1–100)</th></tr></thead>
   <tbody>{rows}{overall_row}</tbody></table>
   <h2>Monthly rollups</h2>
   {monthly_html}

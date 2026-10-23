@@ -36,8 +36,8 @@ describe('Rubrics', () => {
     expect((await screen.findAllByText('Task Completion')).length).toBeGreaterThan(0);
     // A rubric level descriptor renders in the matrix.
     expect(screen.getByText(/Exceeds output goals/)).toBeInTheDocument();
-    // Target reflects the configured API value, not the 4.0 fallback literal.
-    expect(await screen.findAllByText(/4\.4 \/ 5\.0/)).not.toHaveLength(0);
+    // Target reflects the configured API value, not the 80% fallback.
+    expect(await screen.findAllByText(/88%/)).not.toHaveLength(0);
   });
 
   it('lets an employer apply an industry template and save the configuration atomically', async () => {

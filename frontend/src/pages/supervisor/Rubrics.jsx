@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { kpiApi, kpiTemplateApi, getApiErrorMessage } from '../../api';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
-import { TARGET, COMPETENCIES, COMPETENCY_DESCRIPTIONS } from '../../config/domain';
+import { TARGET, CRITICAL_GAP_FLOOR, COMPETENCIES, COMPETENCY_DESCRIPTIONS } from '../../config/domain';
 import { formatDate } from '../../utils/datetime';
 import { toPercent } from '../../utils/format';
 import { AlertCircle } from '../../components/icons';
@@ -14,15 +14,19 @@ const DEFAULT_WEIGHT = 0.2;
 
 // The four score bands — defined ONCE. Every competency is read against the same
 // bands, so the band header renders a single time above the matrix instead of
-// repeating under each competency. Ranges are half-open ("4.0 – <4.6", upper
-// bound exclusive) so every 2-decimal overall score lands in exactly one band;
-// only the top band includes 5.0. The Proficient floor comes from TARGET
+// repeating under each competency. Ranges are half-open and shown as percentages
+// ("80 – <92", upper bound exclusive) so every whole-percent score lands in exactly
+// one band; only the top band includes 100. The Proficient floor comes from TARGET
 // (config/domain), so the regularizing boundary lives in one place.
+// Exemplary band starts here on the internal 1.0-5.0 scale; always shown as a
+// percentage, because the 1.0-5.0 format is not user-facing.
+const EXEMPLARY_FLOOR = 4.6;
+
 const BANDS = [
-  { key: 'unsat', range: '1.0 – <3.0', title: 'Unsatisfactory', tone: 'bad' },
-  { key: 'dev', range: `3.0 – <${TARGET.toFixed(1)}`, title: 'Developing', tone: 'neutral' },
-  { key: 'prof', range: `${TARGET.toFixed(1)} – <4.6`, title: 'Proficient', tone: 'good' },
-  { key: 'exemp', range: '4.6 – 5.0', title: 'Exemplary', tone: 'good' },
+  { key: 'unsat', range: `1 – <${toPercent(CRITICAL_GAP_FLOOR)}`, title: 'Unsatisfactory', tone: 'bad' },
+  { key: 'dev', range: `${toPercent(CRITICAL_GAP_FLOOR)} – <${toPercent(TARGET)}`, title: 'Developing', tone: 'neutral' },
+  { key: 'prof', range: `${toPercent(TARGET)} – <${toPercent(EXEMPLARY_FLOOR)}`, title: 'Proficient', tone: 'good' },
+  { key: 'exemp', range: `${toPercent(EXEMPLARY_FLOOR)} – 100`, title: 'Exemplary', tone: 'good' },
 ];
 
 // Level descriptors, keyed by competency and ordered to match BANDS. The
@@ -576,7 +580,7 @@ export default function Rubrics() {
                       </div>
                       <div className="text-12 text-ink-3 font-num mt-1.5">
                         {weight != null ? `Weight ${weight}% · ` : ''}Target{' '}
-                        {toPercent(target)}% ({target.toFixed(1)} / 5.0)
+                        {toPercent(target)}%
                       </div>
                     </th>
                     {RUBRIC_LEVELS[c.key].map((text, i) => (
