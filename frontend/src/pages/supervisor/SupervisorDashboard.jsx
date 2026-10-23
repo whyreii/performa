@@ -6,7 +6,7 @@ import { useAuth } from '../../context/AuthContext';
 import { Button, MilestonePill, Skeleton, EmptyState, Page, SectionHead, StatBand } from '../../components/ui';
 import { daysElapsed as getDaysElapsed } from '../../utils/datetime';
 import { PROBATION_DAYS, TARGET, MILESTONE_REVIEW, COMPETENCIES } from '../../config/domain';
-import { getInitials, toPercent } from '../../utils/format';
+import { getInitials, displayScore } from '../../utils/format';
 import { Users, Award, AlertTriangle, BookOpen } from '../../components/icons';
 
 const LABEL_BY_KEY = Object.fromEntries(COMPETENCIES.map((c) => [c.key, c.label]));
@@ -68,7 +68,7 @@ export default function SupervisorDashboard() {
           {
             label: `At or past Day ${MILESTONE_REVIEW}`,
             value: atMilestone,
-            caption: `Regularizing standard ${toPercent(TARGET)}% · Article 296`,
+            caption: `Regularizing standard ${displayScore(TARGET)} · Article 296`,
             tone: atMilestone ? 'warn' : undefined,
           },
         ]}

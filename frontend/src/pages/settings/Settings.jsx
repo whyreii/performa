@@ -605,7 +605,7 @@ export default function Settings() {
                                   >
                                     <span>{COMPETENCY_LABELS.get(comp) || comp}</span>
                                     <span className="font-num whitespace-nowrap">
-                                      {Number(cfg.target_score).toFixed(1)} ·{' '}
+                                      {Math.round(Number(cfg.target_score))} ·{' '}
                                       {Math.round(Number(cfg.weight) * 100)}%
                                     </span>
                                   </li>

@@ -5,7 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { TARGET, CRITICAL_GAP_FLOOR, COMPETENCIES, COMPETENCY_DESCRIPTIONS } from '../../config/domain';
 import { formatDate } from '../../utils/datetime';
-import { toPercent } from '../../utils/format';
+import { displayScore } from '../../utils/format';
 import { AlertCircle } from '../../components/icons';
 import { Page, Button, Badge, Label, inputClass, SectionHead, Modal } from '../../components/ui';
 
@@ -18,15 +18,14 @@ const DEFAULT_WEIGHT = 0.2;
 // ("80 – <92", upper bound exclusive) so every whole-percent score lands in exactly
 // one band; only the top band includes 100. The Proficient floor comes from TARGET
 // (config/domain), so the regularizing boundary lives in one place.
-// Exemplary band starts here on the internal 1.0-5.0 scale; always shown as a
-// percentage, because the 1.0-5.0 format is not user-facing.
-const EXEMPLARY_FLOOR = 4.6;
+// Exemplary band starts here, on the same 0-100 scale as every other score.
+const EXEMPLARY_FLOOR = 92;
 
 const BANDS = [
-  { key: 'unsat', range: `1 – <${toPercent(CRITICAL_GAP_FLOOR)}`, title: 'Unsatisfactory', tone: 'bad' },
-  { key: 'dev', range: `${toPercent(CRITICAL_GAP_FLOOR)} – <${toPercent(TARGET)}`, title: 'Developing', tone: 'neutral' },
-  { key: 'prof', range: `${toPercent(TARGET)} – <${toPercent(EXEMPLARY_FLOOR)}`, title: 'Proficient', tone: 'good' },
-  { key: 'exemp', range: `${toPercent(EXEMPLARY_FLOOR)} – 100`, title: 'Exemplary', tone: 'good' },
+  { key: 'unsat', range: `1 – <${displayScore(CRITICAL_GAP_FLOOR)}`, title: 'Unsatisfactory', tone: 'bad' },
+  { key: 'dev', range: `${displayScore(CRITICAL_GAP_FLOOR)} – <${displayScore(TARGET)}`, title: 'Developing', tone: 'neutral' },
+  { key: 'prof', range: `${displayScore(TARGET)} – <${EXEMPLARY_FLOOR}`, title: 'Proficient', tone: 'good' },
+  { key: 'exemp', range: `${EXEMPLARY_FLOOR} – 100`, title: 'Exemplary', tone: 'good' },
 ];
 
 // Level descriptors, keyed by competency and ordered to match BANDS. The
@@ -110,7 +109,7 @@ export default function Rubrics() {
         return {
           competency: c.key,
           label: c.label,
-          target: Number(r?.target_score ?? TARGET).toFixed(1),
+          target: String(Math.round(Number(r?.target_score ?? TARGET))),
           weightPct: String(Math.round(Number(r?.weight ?? DEFAULT_WEIGHT) * 100)),
         };
       })
@@ -179,7 +178,7 @@ export default function Rubrics() {
   const [templateRows, setTemplateRows] = useState(() =>
     COMPETENCIES.map((competency) => ({
       key: competency.key,
-      target: TARGET.toFixed(1),
+      target: String(TARGET),
       weightPct: '20',
     }))
   );
@@ -207,7 +206,7 @@ export default function Rubrics() {
       setTemplateRows(
         COMPETENCIES.map((competency) => ({
           key: competency.key,
-          target: TARGET.toFixed(1),
+          target: String(TARGET),
           weightPct: '20',
         }))
       );
@@ -242,7 +241,7 @@ export default function Rubrics() {
         if (!t) return row;
         return {
           ...row,
-          target: Number(t.target_score).toFixed(1),
+          target: String(Math.round(Number(t.target_score))),
           weightPct: String(Math.round(Number(t.weight) * 100)),
         };
       })
@@ -277,7 +276,7 @@ export default function Rubrics() {
         <section aria-label="KPI configuration">
           <SectionHead
             title="KPI Configuration"
-            subtitle={`Targets floored at the ${TARGET.toFixed(1)} regularizing standard · weights are relative`}
+            subtitle={`Targets floored at the ${Math.round(TARGET)} regularizing standard · weights are relative`}
             note={<Badge variant="neutral">Weights {weightTotal}%</Badge>}
           />
 
@@ -537,7 +536,7 @@ export default function Rubrics() {
         <SectionHead
           title="Rating rubric"
           subtitle="What each score band means, per competency"
-          note={<Badge variant="ok">Target {toPercent(TARGET)}%</Badge>}
+          note={<Badge variant="ok">Target {displayScore(TARGET)}</Badge>}
         />
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left align-top">
@@ -580,7 +579,7 @@ export default function Rubrics() {
                       </div>
                       <div className="text-12 text-ink-3 font-num mt-1.5">
                         {weight != null ? `Weight ${weight}% · ` : ''}Target{' '}
-                        {toPercent(target)}%
+                        {displayScore(target)}
                       </div>
                     </th>
                     {RUBRIC_LEVELS[c.key].map((text, i) => (

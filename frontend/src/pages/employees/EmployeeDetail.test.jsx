@@ -130,7 +130,7 @@ describe('EmployeeDetail', () => {
     evaluationApi.getRegularization.mockResolvedValue({
       recommendation: 'Do Not Regularize',
       status_classification: 'Needs Improvement',
-      overall_average: 2.85,
+      overall_average: 57,
       rationale: 'Below standard across competencies.',
     });
     renderDetail();
@@ -143,12 +143,12 @@ describe('EmployeeDetail', () => {
     expect(await within(standing).findByText('Latest week')).toBeInTheDocument();
 
     const weekRow = within(standing).getByText('Latest week').closest('div');
-    expect(weekRow.textContent).toContain('4.10');
-    expect(weekRow.textContent).toContain('82%');
+    expect(weekRow.textContent).toContain('82');
+    expect(weekRow.textContent).toContain('meets');
 
     const avgRow = within(standing).getByText(/Months 1–5 average/).closest('div');
-    expect(avgRow.textContent).toContain('2.85');
-    expect(avgRow.textContent).toContain('57%');
+    expect(avgRow.textContent).toContain('57');
+    expect(avgRow.textContent).toContain('below');
     expect(avgRow.textContent).toContain('basis of the recommendation');
   });
 

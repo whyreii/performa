@@ -7,7 +7,7 @@ import { Users, AlertCircle, Download } from '../../components/icons';
 import { daysElapsed as getDaysElapsed } from '../../utils/datetime';
 import { milestoneFor, milestoneStage, formatProbationDay, stageShort, scoreTone, TONE_BG, TONE_TEXT } from '../../utils/status';
 import { TARGET } from '../../config/domain';
-import { getInitials } from '../../utils/format';
+import { getInitials, displayScore } from '../../utils/format';
 
 // Probationary roster — a flat hairline table with Employee (avatar · name ·
 // title), Department, probation day, latest-week overall score and stage. Each
@@ -121,7 +121,7 @@ export default function EmployeeList() {
           days,
           e.start_date || '',
           e.day_180_date || '',
-          sc ? Number(sc.overall_score).toFixed(2) : '',
+          sc ? displayScore(sc.overall_score) : '',
           stageShort(days, e.status),
         ]
           .map(cell)
@@ -265,7 +265,7 @@ export default function EmployeeList() {
                   >
                     {overall != null ? (
                       <>
-                        {overall.toFixed(2)}
+                        {displayScore(overall)}
                         <span className="sr-only">
                           {st === 'ok'
                             ? ' meets the standard'

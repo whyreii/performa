@@ -8,7 +8,7 @@ import { Button, Badge, MilestonePill, Skeleton, Page, AsyncBoundary, SectionHea
 import { daysElapsed as getDaysElapsed, daysUntil, monthNumberFor, formatDate, formatDayMonth, milestoneDate } from '../../utils/datetime';
 import { PROBATION_DAYS, PROBATION_MONTHS, MILESTONE_REVIEW, TARGET, CRITICAL_GAP_FLOOR, COMPETENCIES } from '../../config/domain';
 import { scoreTone, formatProbationDay, TONE_FILL, TONE_TEXT } from '../../utils/status';
-import { toPercent } from '../../utils/format';
+import { displayScore } from '../../utils/format';
 import { CheckCircle2, ArrowRight, BookOpen, UserCheck } from '../../components/icons';
 
 const LABEL_BY_KEY = Object.fromEntries(COMPETENCIES.map((c) => [c.key, c.label]));
@@ -34,14 +34,14 @@ function employeeSummaryLine(summary) {
   if (!scored.length) return null;
   const lowest = scored.reduce((a, b) => (b.value < a.value ? b : a));
   return summary.status_classification === 'Meets Expectations'
-    ? `You're meeting the regularizing standard across all five competencies. Smallest margin: ${lowest.label} (${lowest.value.toFixed(2)}).`
-    : `You're below the regularizing standard in at least one competency. Lowest: ${lowest.label} (${lowest.value.toFixed(2)}).`;
+    ? `You're meeting the regularizing standard across all five competencies. Smallest margin: ${lowest.label} (${displayScore(lowest.value)}).`
+    : `You're below the regularizing standard in at least one competency. Lowest: ${lowest.label} (${displayScore(lowest.value)}).`;
 }
 
 // The plain-language standing, generated from the data — never a hardcoded name.
 function standingSentence(overall, competencies) {
   if (overall === null) return 'Your competency scores will appear once you’ve been rated.';
-  const target = TARGET.toFixed(1);
+  const target = TARGET;
   const below = (competencies || [])
     .filter((c) => Number(c.score) < Number(c.target || TARGET))
     .map((c) => c.label);
@@ -258,8 +258,8 @@ export default function EmployeeDashboard() {
   const kpis = [
     {
       label: 'Overall score',
-      value: overall != null ? overall.toFixed(2) : '—',
-      caption: `Standard ${TARGET.toFixed(1)}`,
+      value: overall != null ? displayScore(overall) : '—',
+      caption: `Standard ${TARGET}`,
       tone: overall != null ? scoreTone(overall, TARGET) : undefined,
     },
     {
@@ -343,7 +343,7 @@ export default function EmployeeDashboard() {
                   ? `Latest week: ${formatDate(scorecard.latest_evaluation_date)}`
                   : undefined
               }
-              note={`Standard: ${TARGET.toFixed(1)}`}
+              note={`Standard: ${TARGET}`}
             />
             {isScoreLoading ? (
               <Skeleton className="h-40 w-full" />
@@ -354,11 +354,11 @@ export default function EmployeeDashboard() {
                 <ScoreLedger competencies={scorecard.competencies} />
                 <p className="mt-3 text-12 text-ink-3">
                   Score key:{' '}
-                  <span className="text-bad">{`1 – <${toPercent(CRITICAL_GAP_FLOOR)} critical gap`}</span>
+                  <span className="text-bad">{`1 – <${displayScore(CRITICAL_GAP_FLOOR)} critical gap`}</span>
                   {' · '}
-                  <span className="text-warn">{`${toPercent(CRITICAL_GAP_FLOOR)} – <${toPercent(TARGET)} below`}</span>
+                  <span className="text-warn">{`${displayScore(CRITICAL_GAP_FLOOR)} – <${displayScore(TARGET)} below`}</span>
                   {' · '}
-                  <span className="text-good">{`${toPercent(TARGET)} – 100 meets`}</span>
+                  <span className="text-good">{`${displayScore(TARGET)} – 100 meets`}</span>
                 </p>
               </>
             )}
@@ -413,9 +413,9 @@ export default function EmployeeDashboard() {
                         </span>{' '}
                         <span className="font-num text-ink">
                           {hasPrior
-                            ? `${Number(log.prior_score).toFixed(1)} (${toPercent(log.prior_score)}%) → `
+                            ? `${displayScore(log.prior_score)} → `
                             : 'Initial → '}
-                          {Number(log.new_score).toFixed(1)} ({toPercent(log.new_score)}%)
+                          {displayScore(log.new_score)}
                           {hasPrior ? (
                             <span className="text-ink-3">
                               {' '}
@@ -479,7 +479,7 @@ export default function EmployeeDashboard() {
                         <div className="text-12">
                           <span className="font-semibold text-ink">Month {s.month_number}</span>
                           <span className="text-ink-3 font-num ml-2">
-                            Avg {Number(s.overall_average).toFixed(2)}
+                            Avg {displayScore(s.overall_average)}
                           </span>
                           <span className="text-ink-3 ml-2 capitalize">
                             {s.status_classification?.replace(/_/g, ' ')}
@@ -646,7 +646,7 @@ export default function EmployeeDashboard() {
                             <span
                               className={`w-10 shrink-0 text-right text-12 font-semibold font-num ${TONE_TEXT[tone]}`}
                             >
-                              {avg.toFixed(2)}
+                              {displayScore(avg)}
                             </span>
                           </>
                         ) : (

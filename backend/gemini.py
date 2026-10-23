@@ -97,7 +97,7 @@ def _build_prompt(
     period_label: str | None = None,
 ) -> str:
     scores_text = "\n".join(
-        f"- {name}: {float(value):.2f}/5.0" for name, value in competency_scores.items()
+        f"- {name}: {float(value):.0f}/100" for name, value in competency_scores.items()
     )
     course_lines = [
         f"- catalog_id={_course_id(course)}; "
@@ -118,7 +118,7 @@ def _build_prompt(
         f"Employee: {employee_name}\n"
         f"{period_line}"
         f"Overall classification: {status_classification}\n"
-        "Competency averages (1.0-5.0):\n"
+        "Competency averages (0-100):\n"
         f"{scores_text}\n\n"
         "Recommended catalog interventions:\n"
         f"{courses_text}\n\n"

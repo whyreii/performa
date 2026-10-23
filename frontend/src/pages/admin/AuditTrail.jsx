@@ -4,7 +4,7 @@ import { evaluationApi, getApiErrorMessage } from '../../api';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { formatDate } from '../../utils/datetime';
-import { toPercent } from '../../utils/format';
+import { displayScore } from '../../utils/format';
 import { COMPETENCIES } from '../../config/domain';
 import { Button, Badge, Skeleton, EmptyState, Page, inputClass, GlideSelect, Th, SectionHead } from '../../components/ui';
 import { History, Printer, Search, AlertCircle, Download } from '../../components/icons';
@@ -270,11 +270,11 @@ export default function AuditTrail() {
                       <td className="py-3 px-4 text-right font-num text-14 whitespace-nowrap">
                         <span className="text-ink-3">
                           {hasPrior
-                            ? `${log.prior_score?.toFixed(1)} (${toPercent(log.prior_score)}%) → `
+                            ? `${displayScore(log.prior_score)} → `
                             : 'Initial → '}
                         </span>
                         <span className="font-bold text-ink">
-                          {log.new_score?.toFixed(1)} ({toPercent(log.new_score)}%)
+                          {displayScore(log.new_score)}
                         </span>
                       </td>
                     </tr>

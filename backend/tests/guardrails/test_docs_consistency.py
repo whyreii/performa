@@ -65,4 +65,5 @@ def test_docs_statutory_values_match_domain():
 
     section = _section_2()
     assert str(PROBATION_TERM_DAYS) in section, "§2 must state the 180-day cap"
-    assert f"{TARGET_SCORE:.1f}" in section, "§2 must state the 4.0 standard"
+    # Format-agnostic: the doc writes "80 / 100", the code holds 80.0.
+    assert f"{TARGET_SCORE:g}" in section, "§2 must state the 80 / 100 standard"

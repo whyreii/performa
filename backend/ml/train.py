@@ -71,12 +71,12 @@ def build_dataset(
     """Generate ``n_samples`` bounded feature rows and their cascade labels.
 
     Columns are assembled strictly in ``COMPETENCIES`` order and every value is
-    bounded to the rubric range ``[1.0, 5.0]``.
+    bounded to the rubric range ``[0, 100]``.
     """
     rng = np.random.default_rng(seed)
-    columns = {name: rng.uniform(1.0, 5.0, size=n_samples) for name in COMPETENCIES}
+    columns = {name: rng.uniform(0.0, 100.0, size=n_samples) for name in COMPETENCIES}
     features = np.column_stack([columns[name] for name in COMPETENCIES])
-    features = np.clip(features, 1.0, 5.0)
+    features = np.clip(features, 0.0, 100.0)
     labels = np.asarray([_label_row(row) for row in features])
     return features, labels
 
@@ -84,7 +84,7 @@ def build_dataset(
 def load_dataset() -> tuple[np.ndarray, np.ndarray]:
     """Load a real CSV dataset when ``TRAINING_DATASET`` is set, else synthetic.
 
-    The CSV must contain one column per competency (values in [1.0, 5.0]).
+    The CSV must contain one column per competency (values in [0, 100]).
     Labels are derived with the same priority cascade.
     """
     if DATASET_PATH:
