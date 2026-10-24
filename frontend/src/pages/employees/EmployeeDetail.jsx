@@ -80,6 +80,10 @@ export default function EmployeeDetail() {
   const [isExpandingHistory, setIsExpandingHistory] = useState(false);
   const [remarksLimit, setRemarksLimit] = useState(3);
   const [showModelDetail, setShowModelDetail] = useState(false);
+  // The ML panel costs ~2s of server CPU, and it sits far below the fold. Fetch it
+  // only once it is about to be seen, so the record paints immediately.
+  const [mlVisible, setMlVisible] = useState(false);
+  const mlRef = useRef(null);
   const [verifyResult, setVerifyResult] = useState(null);
   const [verifiedAt, setVerifiedAt] = useState(null);
   const [verifyError, setVerifyError] = useState('');
@@ -239,9 +243,33 @@ export default function EmployeeDetail() {
   const { data: riskExplanation, isLoading: isRiskLoading } = useQuery({
     queryKey: ['risk-explanation', id],
     queryFn: () => evaluationApi.getRiskExplanation(id),
-    enabled: !!id && hasEvaluations,
+    // Warn (3x) of the global 2 min: the explanation only changes when a new
+    // rating lands, so re-fetching after every navigation just re-pays 2s.
+    staleTime: 1000 * 60 * 30,
+    enabled: !!id && hasEvaluations && mlVisible,
     retry: false,
   });
+
+  // Arm the fetch when the panel approaches the viewport (200px early).
+  useEffect(() => {
+    if (mlVisible || !hasEvaluations) return;
+    const el = mlRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setMlVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setMlVisible(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '200px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [mlVisible, hasEvaluations]);
 
   // Overall regularization target for the trend marker (max configured target,
   // floored at TARGET) — never a hardcoded 4.0 / 80%.
@@ -1020,11 +1048,13 @@ ${competenciesText || '   • No weekly ratings submitted yet.'}
             </Row>
           )}
 
-          {/* ML Risk Explanation — employer lens only (AI decision support) */}
-          {lens === 'employer' && (isRiskLoading || riskExplanation) && (
+          {/* ML Risk Explanation — employer lens only (AI decision support).
+              The section renders before its data so the observer has something to
+              watch; the 2s fetch only starts when it approaches the viewport. */}
+          {lens === 'employer' && hasEvaluations && (
             <Row>
               <Col span={12}>
-                <section aria-label="ML risk explanation">
+                <section aria-label="ML risk explanation" ref={mlRef}>
                   <SectionHead
                     title="ML Risk Explanation"
                     subtitle="Feature importance for legal defensibility"
@@ -1049,7 +1079,7 @@ ${competenciesText || '   • No weekly ratings submitted yet.'}
               </button>
               {showModelDetail && (
                 <div className="mt-4">
-                  {isRiskLoading ? (
+                  {isRiskLoading || !riskExplanation ? (
                     <div className="space-y-4">
                       {[0, 1, 2, 3, 4].map((i) => (
                         <div key={i} className="space-y-1">
