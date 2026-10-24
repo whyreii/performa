@@ -295,11 +295,11 @@ export default function Dashboard() {
                                   <span className="relative inline-block h-2 w-16 rounded-full bg-hover align-middle">
                                     <i
                                       className={`absolute inset-y-0 left-0 rounded-full ${TONE_FILL[scoreVal]}`}
-                                      style={{ width: `${(score / 5) * 100}%` }}
+                                      style={{ width: `${score}%` }}
                                     />
                                     <i
                                       className="absolute -top-1.5 -bottom-1.5 w-px bg-ink-3/60"
-                                      style={{ left: `${(target / 5) * 100}%` }}
+                                      style={{ left: `${target}%` }}
                                       title={`Target ${Math.round(target)}`}
                                     />
                                   </span>

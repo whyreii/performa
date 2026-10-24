@@ -1237,11 +1237,11 @@ ${competenciesText || '   • No weekly ratings submitted yet.'}
                             className={`h-full rounded-full transition-[width] ${
                               cur >= overallTarget ? 'bg-good' : 'bg-warn'
                             }`}
-                            style={{ width: `${(cur / 5) * 100}%` }}
+                            style={{ width: `${cur}%` }}
                           />
                           <div
                             className="absolute top-0 bottom-0 w-0.5 bg-ink/60 z-10"
-                            style={{ left: `${(overallTarget / 5) * 100}%` }}
+                            style={{ left: `${overallTarget}%` }}
                             title={`Target ${displayScore(overallTarget)}`}
                           />
                         </div>

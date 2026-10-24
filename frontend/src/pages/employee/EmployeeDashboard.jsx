@@ -636,11 +636,11 @@ export default function EmployeeDashboard() {
                             <span className="relative h-2 flex-1 rounded-full bg-hover">
                               <i
                                 className={`absolute inset-y-0 left-0 rounded-full ${TONE_FILL[tone]}`}
-                                style={{ width: `${(avg / 5) * 100}%` }}
+                                style={{ width: `${avg}%` }}
                               />
                               <i
                                 className="absolute -top-1.5 -bottom-1.5 w-px bg-ink-3/60"
-                                style={{ left: `${(TARGET / 5) * 100}%` }}
+                                style={{ left: `${TARGET}%` }}
                               />
                             </span>
                             <span
