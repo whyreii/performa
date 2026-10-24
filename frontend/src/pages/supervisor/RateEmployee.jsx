@@ -6,12 +6,12 @@ import { useToast } from '../../context/ToastContext';
 import { Button, Badge, Skeleton, Modal, Page, EmptyState, Label, GlideSelect, SectionHead, StatBand, textareaClass, inputClass } from '../../components/ui';
 import { daysElapsed as getDaysElapsed, formatDate } from '../../utils/datetime';
 import { TARGET, PROBATION_DAYS, COMPETENCIES, COMPETENCY_DESCRIPTIONS } from '../../config/domain';
-import { toPercent, percentToScore } from '../../utils/format';
+import { displayScore } from '../../utils/format';
 import { Award, AlertTriangle, CheckCircle2, Info, Users } from '../../components/icons';
 
 // The rating is captured 1–100 and stored as 1.00–5.00 (exactly ÷20). 80 is the
 // 4.0 statutory floor, so the target is always the same number in both scales.
-const TARGET_PCT = toPercent(TARGET);
+const TARGET_PCT = TARGET;
 const PCT_FIELDS = [
   'task_completion',
   'quality_of_work',
@@ -112,9 +112,7 @@ export default function RateEmployee() {
     return values.reduce((sum, v) => sum + v, 0) / values.length;
   }, [ratings]);
 
-  const overallAverage = Number.isFinite(overallPercent)
-    ? percentToScore(overallPercent)
-    : NaN;
+  const overallAverage = Number.isFinite(overallPercent) ? overallPercent : NaN;
 
   const submitMutation = useMutation({
     mutationFn: (payload) => evaluationApi.submitWeeklyRating(selectedId, payload),
@@ -176,7 +174,7 @@ export default function RateEmployee() {
     // work in 1.0–5.0 and must never receive a percentage.
     const payload = { remarks: remarks.trim() };
     PCT_FIELDS.forEach((key) => {
-      payload[key] = percentToScore(ratings[key]);
+      payload[key] = Number(ratings[key]);
     });
     submitMutation.mutate(payload);
   };
@@ -203,7 +201,7 @@ export default function RateEmployee() {
             <div className="flex justify-between border-b border-line py-2.5">
               <dt className="text-ink-3">Overall average</dt>
               <dd className="font-semibold text-ink">
-                {toPercent(submittedEvaluation.overall_score) ?? Math.round(overallPercent)} / 100
+                {displayScore(submittedEvaluation.overall_score) ?? Math.round(overallPercent)} / 100
               </dd>
             </div>
             <div className="flex justify-between border-b border-line py-2.5">
@@ -303,8 +301,8 @@ export default function RateEmployee() {
               },
               {
                 label: 'Regularizing target',
-                value: `${toPercent(thresholdTarget)} / 100`,
-                caption: `Article 296 floor · ${toPercent(thresholdTarget)}%`,
+                value: `${displayScore(thresholdTarget)} / 100`,
+                caption: `Article 296 floor · ${displayScore(thresholdTarget)}`,
               },
             ]}
           />
@@ -324,7 +322,7 @@ export default function RateEmployee() {
                     const pct = Number(raw);
                     const hasPct = Number.isFinite(pct) && pct >= 1 && pct <= 100;
                     const target = targetByKey[comp.key] ?? TARGET;
-                    const targetPct = toPercent(target);
+                    const targetPct = displayScore(target);
                     const isMeets = hasPct && pct >= targetPct;
 
                     return (
@@ -405,7 +403,7 @@ export default function RateEmployee() {
                     {Number.isFinite(overallPercent) ? Math.round(overallPercent) : '—'}
                   </span>
                   <span className="text-12 text-ink-3 font-num">
-                    / 100 · target {toPercent(thresholdTarget)}
+                    / 100 · target {displayScore(thresholdTarget)}
                   </span>
                 </p>
 

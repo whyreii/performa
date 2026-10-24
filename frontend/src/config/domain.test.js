@@ -4,7 +4,7 @@ import { PROBATION_DAYS, TARGET, MILESTONES, COMPETENCIES } from './domain';
 describe('domain constants', () => {
   it('mirrors the statutory Article 296 values', () => {
     expect(PROBATION_DAYS).toBe(180);
-    expect(TARGET).toBe(4.0);
+    expect(TARGET).toBe(80);
     expect(MILESTONES).toEqual([150, 165, 178]);
   });
 

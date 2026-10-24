@@ -210,7 +210,7 @@ async def test_supervisor_only_reaches_assigned_direct_reports(client):
     denied = await client.post(
         f"/api/evaluations/{unassigned[0]['id']}/weekly",
         headers=supervisor,
-        json={c: 4.0 for c in COMPETENCIES},
+        json={c: 80 for c in COMPETENCIES},
     )
     assert denied.status_code == 403, denied.text
 

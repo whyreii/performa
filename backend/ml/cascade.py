@@ -24,12 +24,13 @@ CRITICAL_GAP = "Critical Gap"
 NEEDS_IMPROVEMENT = "Needs Improvement"
 MEETS_EXPECTATIONS = "Meets Expectations"
 
-# The cascade's own steps, in priority order. The score floor is the shared gap
-# boundary (``backend.domain.CRITICAL_GAP_FLOOR``), not a second literal.
-_CRITICAL_MEAN = 2.5
-_CRITICAL_QUALITY_OR_TASK = 2.0
-_NEEDS_IMPROVEMENT_MEAN = 3.5
-_NEEDS_IMPROVEMENT_SPREAD = 1.0
+# The cascade's own steps, in priority order, on the 0-100 scale. The score floor is
+# the shared gap boundary (``backend.domain.CRITICAL_GAP_FLOOR``), not a second
+# literal.
+_CRITICAL_MEAN = 50.0
+_CRITICAL_QUALITY_OR_TASK = 40.0
+_NEEDS_IMPROVEMENT_MEAN = 70.0
+_NEEDS_IMPROVEMENT_SPREAD = 20.0
 
 
 def classify_competency_scores(scores: Mapping[str, float]) -> str:
@@ -37,10 +38,10 @@ def classify_competency_scores(scores: Mapping[str, float]) -> str:
 
     Highest severity wins:
 
-    * ``Critical Gap`` — the mean is below 2.5, or quality of work or task
-      completion is below 2.0.
-    * ``Needs Improvement`` — the mean is below 3.5, any competency is below the
-      gap floor, or the five scores spread wider than 1.0.
+    * ``Critical Gap`` — the mean is below 50, or quality of work or task
+      completion is below 40.
+    * ``Needs Improvement`` — the mean is below 70, any competency is below the
+      gap floor (60), or the five scores spread wider than 20.
     * ``Meets Expectations`` — otherwise.
 
     Args:

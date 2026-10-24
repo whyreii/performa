@@ -203,7 +203,7 @@ export default function Dashboard() {
             <section aria-label="Probation status">
               <SectionHead
                 title="Probation status"
-                subtitle={`Target ${targetScore.toFixed(1)}`}
+                subtitle={`Target ${Math.round(targetScore)}`}
               />
               {isEmpLoading ? (
                 <div className="space-y-3 pt-2">
@@ -300,13 +300,13 @@ export default function Dashboard() {
                                     <i
                                       className="absolute -top-1.5 -bottom-1.5 w-px bg-ink-3/60"
                                       style={{ left: `${(target / 5) * 100}%` }}
-                                      title={`Target ${target.toFixed(1)}`}
+                                      title={`Target ${Math.round(target)}`}
                                     />
                                   </span>
                                   <span
                                     className={`font-num font-semibold text-14 ${TONE_TEXT[scoreVal]}`}
                                   >
-                                    {score.toFixed(2)}
+                                    {Math.round(score)}
                                   </span>
                                 </span>
                               ) : (

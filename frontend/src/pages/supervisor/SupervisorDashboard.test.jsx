@@ -21,6 +21,6 @@ describe('SupervisorDashboard', () => {
     ).toBeInTheDocument();
     expect(await screen.findByText('Maria Midterm')).toBeInTheDocument();
     // Policy value comes from the shared TARGET constant, not a literal.
-    expect(screen.getByText(/Regularizing standard 80%/)).toBeInTheDocument();
+    expect(screen.getByText(/Regularizing standard 80/)).toBeInTheDocument();
   });
 });

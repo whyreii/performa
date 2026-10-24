@@ -10,7 +10,7 @@ import { PROBATION_DAYS, MILESTONE_REVIEW, MILESTONE_NOTICE, MILESTONE_CRITICAL,
 import { BRAND } from '../../config/brand';
 import { ROUTES } from '../../config/nav';
 import { milestoneTone, milestoneStage, formatProbationDay, nextMilestone, scoreTone, TONE_TEXT, TONE_BG, TONE_FILL } from '../../utils/status';
-import { getInitials, toPercent } from '../../utils/format';
+import { getInitials, displayScore } from '../../utils/format';
 import {
   ArrowLeft,
   Award,
@@ -312,8 +312,8 @@ export default function EmployeeDetail() {
     const competenciesText = (scorecard?.competencies || [])
       .map(
         (c) =>
-          `   • ${c.label}: ${toPercent(c.score)}% [${
-            c.gap < 0 ? `GAP: ${c.gap.toFixed(2)}` : 'MET BENCHMARK'
+          `   • ${c.label}: ${displayScore(c.score)}% [${
+            c.gap < 0 ? `GAP: ${c.gap.toFixed(1)}` : 'MET BENCHMARK'
           }]`
       )
       .join('\n');
@@ -338,9 +338,9 @@ Probation status: ${
     }
 
 1. REGULARIZING BENCHMARK (Article 296)
-   Mandatory Regularizing Benchmark: ${toPercent(TARGET)}% across all 5 core competencies
+   Mandatory Regularizing Benchmark: ${displayScore(TARGET)}% across all 5 core competencies
    Current Overall Rating: ${
-     typeof overall === 'number' ? `${toPercent(overall)}%` : overall
+     typeof overall === 'number' ? `${displayScore(overall)}%` : overall
    } ${
       typeof overall === 'number' && overall >= TARGET
         ? '[MET REGULARIZING BENCHMARK]'
@@ -633,12 +633,12 @@ ${competenciesText || '   • No weekly ratings submitted yet.'}
           <PageBrief
             className="mt-4"
             eyebrow="Your standing"
-            figure={Number(scorecard.overall_score).toFixed(2)}
+            figure={displayScore(scorecard.overall_score)}
             tone={scoreTone(Number(scorecard.overall_score), overallTarget)}
             lead={
               scoreTone(Number(scorecard.overall_score), overallTarget) === 'ok'
-                ? `You meet the ${overallTarget.toFixed(1)} standard in all five competencies.`
-                : `You are below the ${overallTarget.toFixed(1)} standard in at least one competency.`
+                ? `You meet the ${displayScore(overallTarget)} standard in all five competencies.`
+                : `You are below the ${displayScore(overallTarget)} standard in at least one competency.`
             }
             note={`Day ${daysElapsed} of ${PROBATION_DAYS} · ${
               isTerminal
@@ -653,7 +653,7 @@ ${competenciesText || '   • No weekly ratings submitted yet.'}
           <PageBrief
             className="mt-4"
             eyebrow="This week's rating"
-            figure={latestWeek ? Number(latestWeek.overall_score).toFixed(2) : null}
+            figure={latestWeek ? displayScore(latestWeek.overall_score) : null}
             lead={
               latestWeek
                 ? `Last rated on ${formatDate(latestWeek.evaluation_date)}${
@@ -680,7 +680,7 @@ ${competenciesText || '   • No weekly ratings submitted yet.'}
                   subtitle={
                     scorecard?.latest_evaluation_date
                       ? `Latest week · ${formatDate(scorecard.latest_evaluation_date)}`
-                      : `target ${toPercent(TARGET)}%`
+                      : `target ${displayScore(TARGET)}%`
                   }
                 />
                 {isScoreLoading ? (
@@ -708,12 +708,11 @@ ${competenciesText || '   • No weekly ratings submitted yet.'}
                             TONE_TEXT[scoreTone(Number(scorecard.overall_score), overallTarget)]
                           }`}
                         >
-                          {Number(scorecard.overall_score).toFixed(2)}
+                          {displayScore(scorecard.overall_score)}
                         </span>
-                        <span className="text-12 text-ink-3">
-                          ({toPercent(scorecard.overall_score)}%) ·{' '}
+                        <span className="text-12 text-ink-3">{' '}·{' '}
                           {Number(scorecard.overall_score) >= overallTarget ? 'meets' : 'below'} the{' '}
-                          {overallTarget.toFixed(1)} standard
+                          {displayScore(overallTarget)} standard
                         </span>
                       </div>
                       {regularization ? (
@@ -728,14 +727,13 @@ ${competenciesText || '   • No weekly ratings submitted yet.'}
                               ]
                             }`}
                           >
-                            {Number(regularization.overall_average).toFixed(2)}
+                            {displayScore(regularization.overall_average)}
                           </span>
-                          <span className="text-12 text-ink-3">
-                            ({toPercent(regularization.overall_average)}%) ·{' '}
+                          <span className="text-12 text-ink-3">{' '}·{' '}
                             {Number(regularization.overall_average) >= overallTarget
                               ? 'meets'
                               : 'below'}{' '}
-                            the {overallTarget.toFixed(1)} standard · basis of the recommendation
+                            the {displayScore(overallTarget)} standard · basis of the recommendation
                           </span>
                         </div>
                       ) : null}
@@ -756,22 +754,18 @@ ${competenciesText || '   • No weekly ratings submitted yet.'}
                             <span className="relative h-2 flex-1 rounded-full bg-hover">
                               <i
                                 className={`absolute inset-y-0 left-0 rounded-full ${TONE_FILL[tone]}`}
-                                style={{ width: `${(score / 5) * 100}%` }}
+                                style={{ width: `${score}%` }}
                               />
                               <i
                                 className="absolute -top-1.5 -bottom-1.5 w-px bg-ink-3/60"
-                                style={{ left: `${(target / 5) * 100}%` }}
-                                title={`Target ${target.toFixed(1)}`}
+                                style={{ left: `${target}%` }}
+                                title={`Target ${displayScore(target)}`}
                               />
                             </span>
                             <span
                               className={`w-24 shrink-0 text-right text-14 font-semibold font-num ${TONE_TEXT[tone]}`}
                             >
-                              {score.toFixed(1)}
-                              <span className="text-12 font-normal text-ink-3">
-                                {' '}
-                                ({toPercent(score)}%)
-                              </span>
+                              {displayScore(score)}
                               <span className="sr-only">
                                 {tone === 'ok'
                                   ? ' meets the standard'
@@ -786,11 +780,11 @@ ${competenciesText || '   • No weekly ratings submitted yet.'}
                     </div>
                     <p className="mt-3 text-12 text-ink-3">
                       Score key:{' '}
-                      <span className="text-bad">{`1 – <${toPercent(CRITICAL_GAP_FLOOR)} critical gap`}</span>
+                      <span className="text-bad">{`1 – <${displayScore(CRITICAL_GAP_FLOOR)} critical gap`}</span>
                       {' · '}
-                      <span className="text-warn">{`${toPercent(CRITICAL_GAP_FLOOR)} – <${toPercent(overallTarget)} below`}</span>
+                      <span className="text-warn">{`${displayScore(CRITICAL_GAP_FLOOR)} – <${displayScore(overallTarget)} below`}</span>
                       {' · '}
-                      <span className="text-good">{`${toPercent(overallTarget)} – 100 meets`}</span>
+                      <span className="text-good">{`${displayScore(overallTarget)} – 100 meets`}</span>
                     </p>
                   </>
                 )}
@@ -970,9 +964,9 @@ ${competenciesText || '   • No weekly ratings submitted yet.'}
                             {' · '}
                             {regularization.status_classification} · overall{' '}
                             <span className="font-num">
-                              {Number(regularization.overall_average).toFixed(2)}
+                              {displayScore(regularization.overall_average)}
                             </span>{' '}
-                            ({toPercent(regularization.overall_average)}%)
+                            ({displayScore(regularization.overall_average)}%)
                             {' · '}
                             covering Day 0 to Day {daysElapsed}
                           </p>
@@ -1000,8 +994,8 @@ ${competenciesText || '   • No weekly ratings submitted yet.'}
                       </div>
                       <p className="mt-2 text-12 text-ink-3 font-num">
                         overall{' '}
-                        <b className="text-ink">{Number(regularization.overall_average).toFixed(2)}</b>{' '}
-                        ({toPercent(regularization.overall_average)}%)
+                        <b className="text-ink">{displayScore(regularization.overall_average)}</b>{' '}
+                        ({displayScore(regularization.overall_average)}%)
                       </p>
                       {regularization.rationale && (
                         <div className="mt-4 pt-4 border-t border-line">
@@ -1163,7 +1157,7 @@ ${competenciesText || '   • No weekly ratings submitted yet.'}
               <SectionHead
                 title="Monthly KPI trend"
                 subtitle="Monthly rollup"
-                note={`target ≥ ${overallTarget.toFixed(1)} (${toPercent(overallTarget)}%)`}
+                note={`target ≥ ${displayScore(overallTarget)}`}
               />
               {isTrendLoading ? (
                 <div className="space-y-3">
@@ -1193,7 +1187,7 @@ ${competenciesText || '   • No weekly ratings submitted yet.'}
                               cur >= overallTarget ? 'text-good' : 'text-warn'
                             }`}
                           >
-                            {cur.toFixed(2)} ({toPercent(cur)}%)
+                            {displayScore(cur)}
                             {delta !== null ? (
                               <span className="font-normal text-ink-3">
                                 {' '}
@@ -1213,7 +1207,7 @@ ${competenciesText || '   • No weekly ratings submitted yet.'}
                           <div
                             className="absolute top-0 bottom-0 w-0.5 bg-ink/60 z-10"
                             style={{ left: `${(overallTarget / 5) * 100}%` }}
-                            title={`Target ${overallTarget.toFixed(1)} (${toPercent(overallTarget)}%)`}
+                            title={`Target ${displayScore(overallTarget)}`}
                           />
                         </div>
                       </div>
@@ -1299,10 +1293,10 @@ ${competenciesText || '   • No weekly ratings submitted yet.'}
                           </div>
                           <div className="font-num text-ink-2 mt-1">
                             {hasPrior
-                              ? `${Number(log.prior_score).toFixed(1)} (${toPercent(log.prior_score)}%) → `
+                              ? `${displayScore(log.prior_score)} → `
                               : 'Initial → '}
                             <b className="text-ink">
-                              {Number(log.new_score).toFixed(1)} ({toPercent(log.new_score)}%)
+                              {displayScore(log.new_score)}
                             </b>
                             {hasPrior ? (
                               <span className="text-ink-3">

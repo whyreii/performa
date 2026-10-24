@@ -236,9 +236,9 @@ async def _reset(session: AsyncSession) -> None:
 
 
 _DEMO_EVALUATION_BASE: dict[str, float] = {
-    "emp1@acme.com": 4.0,   # Carlos Early: Month 1 complete
-    "emp2@acme.com": 4.3,   # Maria Midterm: Months 1-5 complete
-    "emp4@acme.com": 2.8,   # Ana Urgent: critical gaps justifying notice
+    "emp1@acme.com": 80.0,  # Carlos Early: Month 1 complete
+    "emp2@acme.com": 86.0,  # Maria Midterm: Months 1-5 complete
+    "emp4@acme.com": 56.0,  # Ana Urgent: critical gaps justifying notice
 }
 
 # Varied, realistic weekly remarks (no placeholder text).
@@ -291,7 +291,7 @@ async def _seed_evaluations(
             if evaluation_date > today:
                 break
             scores = {
-                key: round(min(5.0, max(1.0, base + ((week + index) % 3 - 1) * 0.2)), 1)
+                key: round(min(100.0, max(0.0, base + ((week + index) % 3 - 1) * 4.0)), 1)
                 for index, key in enumerate(_COMPETENCY_KEYS)
             }
             overall = round(sum(scores.values()) / len(scores), 2)

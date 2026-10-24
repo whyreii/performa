@@ -42,16 +42,16 @@ def test_load_dataset_reads_csv(tmp_path, monkeypatch):
     csv_path = tmp_path / "kpi.csv"
     csv_path.write_text(
         f"{','.join(COMPETENCIES)}\n"
-        "4.5,4.0,3.5,4.2,4.8\n"
-        "1.5,2.0,1.8,2.2,1.9\n",
+        "90,80,70,84,96\n"
+        "30,40,36,44,38\n",
         encoding="utf-8",
     )
     monkeypatch.setattr(train, "DATASET_PATH", str(csv_path))
     features, labels = train.load_dataset()
     assert features.shape == (2, len(COMPETENCIES))
     # Column order must follow COMPETENCIES exactly.
-    assert features[0].tolist() == [4.5, 4.0, 3.5, 4.2, 4.8]
-    # Row 1 passes the cascade; row 2 has quality_of_work < 2.0 -> Critical Gap.
+    assert features[0].tolist() == [90.0, 80.0, 70.0, 84.0, 96.0]
+    # Row 1 passes the cascade; row 2 has quality_of_work < 40 -> Critical Gap.
     assert labels[0] == "Meets Expectations"
     assert labels[1] == "Critical Gap"
 

@@ -97,9 +97,9 @@ describe('status tones', () => {
   });
 
   it('scores against the regularizing target', () => {
-    expect(scoreTone(4.2, 4.0)).toBe('ok');
-    expect(scoreTone(3.5, 4.0)).toBe('warn');
-    expect(scoreTone(2.0, 4.0)).toBe('bad');
+    expect(scoreTone(84, 80)).toBe('ok');
+    expect(scoreTone(70, 80)).toBe('warn');
+    expect(scoreTone(40, 80)).toBe('bad');
   });
 
   it('exposes the tone text utilities', () => {

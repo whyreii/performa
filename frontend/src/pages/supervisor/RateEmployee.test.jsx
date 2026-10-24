@@ -91,7 +91,7 @@ describe('RateEmployee', () => {
     );
   });
 
-  it('stores the typed 1-100 rating as the 1.0-5.0 score', async () => {
+  it('stores the typed rating unchanged, on the 0-100 scale', async () => {
     employeeApi.list.mockResolvedValue([employee()]);
     evaluationApi.submitWeeklyRating.mockResolvedValue({
       overall_score: 4.0,
@@ -99,7 +99,7 @@ describe('RateEmployee', () => {
     });
     renderRate();
 
-    // The supervisor thinks in percentages; the record must hold 1.0-5.0 (÷20).
+    // What the supervisor types is what the record holds — one scale, no conversion.
     const field = await screen.findByLabelText('Task Completion score out of 100');
     fireEvent.change(field, { target: { value: '85' } });
     fireEvent.blur(field);
@@ -114,10 +114,10 @@ describe('RateEmployee', () => {
 
     await screen.findByText('Evaluation Successfully Recorded');
     const [, payload] = evaluationApi.submitWeeklyRating.mock.calls[0];
-    expect(payload.task_completion).toBe(4.25);
+    expect(payload.task_completion).toBe(85);
     // Untouched competencies keep the 80 (= 4.0) default, never a percentage.
-    expect(payload.quality_of_work).toBe(4);
-    expect(payload.initiative_and_adaptability).toBe(4);
+    expect(payload.quality_of_work).toBe(80);
+    expect(payload.initiative_and_adaptability).toBe(80);
   });
 
   it('refuses to submit when a competency has no score', async () => {

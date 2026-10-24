@@ -21,29 +21,17 @@ MILESTONE_DAYS: tuple[int, int, int] = (
 )
 REGULARIZATION_HORIZON_DAYS = MILESTONE_REVIEW_DAY
 PROBATION_MONTH_DAYS = 30
-TARGET_SCORE = 4.0
-# Article 296 rubric floor: a competency — or a mapped custom KPI — scoring below
-# this is a performance gap. ARCHITECTURE.md §4-5 fixes the same boundary for the
-# gap flag, the custom-KPI catalog mapping, and the training cascade, so it is
-# declared here once. The frontend mirrors it as
-# ``config/domain.CRITICAL_GAP_FLOOR``.
-CRITICAL_GAP_FLOOR = 3.0
+TARGET_SCORE = 80.0
+# Article 296 rubric floor: a competency scoring below this is a performance gap.
+# ARCHITECTURE.md §4-5 fixes the same boundary for the gap flag and the training
+# cascade, so it is declared here once. The frontend mirrors it as
+# ``config/domain.CRITICAL_GAP_FLOOR``. Scores are whole 0-100 values.
+CRITICAL_GAP_FLOOR = 60.0
 
 
 def days_elapsed(start_date: date, as_of: date) -> int:
     """Article 296 day count: the start date is Day 0."""
     return (as_of - start_date).days
-
-
-def to_percent(score: float) -> int:
-    """A 1.0–5.0 score as a whole percentage of the 5.0 maximum.
-
-    Display only, for the generated PDF report. Nothing may compare against the
-    result: the 4.0 standard, the Random Forest feature vector and the audit chain
-    are all on the 1.0–5.0 scale (ARCHITECTURE.md §2). Mirrors ``toPercent`` in
-    ``frontend/src/utils/format.js``.
-    """
-    return round(float(score) / 5.0 * 100)
 
 
 def day_180_date(start_date: date) -> date:
@@ -89,7 +77,6 @@ __all__ = [
     "TARGET_SCORE",
     "CRITICAL_GAP_FLOOR",
     "days_elapsed",
-    "to_percent",
     "day_180_date",
     "REGULARIZATION_REVIEW_MONTHS",
     "milestone_dates",

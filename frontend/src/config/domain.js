@@ -8,13 +8,13 @@ export const PROBATION_MONTH_DAYS = 30;
 // Whole 30-day probation months in the 180-day term (mirrors the backend).
 export const PROBATION_MONTHS = PROBATION_DAYS / PROBATION_MONTH_DAYS;
 
-// Article 296 regularizing standard: an immutable 4.0/5.0 floor. Employers may
+// Article 296 regularizing standard: an immutable 80/100 floor. Employers may
 // set higher per-competency targets via /api/kpi-rubrics, but never lower.
-export const TARGET = 4.0;
+export const TARGET = 80;
 
 // Score-key floor: a competency below this is a "critical gap" (the single 3.0
 // boundary shared by scoreTone() and every printed score key).
-export const CRITICAL_GAP_FLOOR = 3.0;
+export const CRITICAL_GAP_FLOOR = 60;
 
 // Article 296 statutory milestone thresholds.
 export const MILESTONE_REVIEW = 150;

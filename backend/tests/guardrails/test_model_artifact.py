@@ -58,11 +58,10 @@ def test_training_produces_a_loadable_model(tmp_path, monkeypatch):
     }, "the persisted model does not carry the three statutory tiers"
 
     # Every competency below the gap floor must classify as a gap row, and the
-    # feature count must match the canonical competency order.
-    assert loaded.n_features_in_ == len(COMPETENCIES)
-    assert str(loaded.predict([[2.5] * len(COMPETENCIES)])[0]) == NEEDS_IMPROVEMENT
-    assert str(loaded.predict([[1.5] * len(COMPETENCIES)])[0]) == CRITICAL_GAP
-    assert str(loaded.predict([[4.5] * len(COMPETENCIES)])[0]) == MEETS_EXPECTATIONS
+    # feature count must match the canonical competency order.    assert loaded.n_features_in_ == len(COMPETENCIES)
+    assert str(loaded.predict([[50.0] * len(COMPETENCIES)])[0]) == NEEDS_IMPROVEMENT
+    assert str(loaded.predict([[30.0] * len(COMPETENCIES)])[0]) == CRITICAL_GAP
+    assert str(loaded.predict([[90.0] * len(COMPETENCIES)])[0]) == MEETS_EXPECTATIONS
 
     assert metrics["split"]["train"] > 0, "training reported an empty split"
 

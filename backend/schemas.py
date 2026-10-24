@@ -5,7 +5,7 @@ Each entity exposes a ``Base`` schema (shared fields), a ``Create`` schema
 ``Response`` schema (ORM-mapped output).
 
 Competency scores are bounded to the rubric range ``1.0`` – ``5.0`` using
-``Field(ge=1.0, le=5.0)``. Response schemas use
+``Field(ge=0.0, le=100.0)``. Response schemas use
 ``ConfigDict(from_attributes=True)`` so they can be constructed directly from
 SQLAlchemy ORM instances.
 """
@@ -326,7 +326,7 @@ class MilestoneReport(BaseModel):
 class KpiRubricBase(BaseModel):
     organization_id: str = Field(..., max_length=100)
     competency: CompetencyEnum
-    target_score: float = Field(default=4.0, ge=4.0, le=5.0)
+    target_score: float = Field(default=80.0, ge=80.0, le=100.0)
     weight: float = Field(default=0.20, ge=0.0, le=1.0)
 
 
@@ -337,14 +337,14 @@ class KpiRubricCreate(KpiRubricBase):
 class KpiRubricUpdate(BaseModel):
     organization_id: Optional[str] = Field(default=None, max_length=100)
     competency: Optional[CompetencyEnum] = None
-    target_score: Optional[float] = Field(default=None, ge=4.0, le=5.0)
+    target_score: Optional[float] = Field(default=None, ge=80.0, le=100.0)
     weight: Optional[float] = Field(default=None, ge=0.0, le=1.0)
 
 
 class KpiRubricUpsert(BaseModel):
     """Employer-configurable target and weight for a single competency."""
 
-    target_score: float = Field(default=4.0, ge=4.0, le=5.0)
+    target_score: float = Field(default=80.0, ge=80.0, le=100.0)
     weight: float = Field(default=0.20, ge=0.0, le=1.0)
 
 
@@ -352,7 +352,7 @@ class KpiRubricBulkItem(BaseModel):
     """One competency's target and weight within a bulk save."""
 
     competency: CompetencyEnum
-    target_score: float = Field(..., ge=4.0, le=5.0)
+    target_score: float = Field(..., ge=80.0, le=100.0)
     weight: float = Field(..., ge=0.0, le=1.0)
 
 
@@ -383,7 +383,7 @@ class KpiTemplateItemIn(BaseModel):
     """One competency's target and weight inside a template."""
 
     competency: CompetencyEnum
-    target_score: float = Field(..., ge=4.0, le=5.0)
+    target_score: float = Field(..., ge=80.0, le=100.0)
     weight: float = Field(..., ge=0.0, le=1.0)
 
 
@@ -440,11 +440,11 @@ class EmployeeKpiTemplateAssignment(BaseModel):
 class WeeklyRatingSubmit(BaseModel):
     """Evaluator payload for a weekly rating across the five competencies."""
 
-    task_completion: float = Field(..., ge=1.0, le=5.0)
-    attendance_and_punctuality: float = Field(..., ge=1.0, le=5.0)
-    communication_and_teamwork: float = Field(..., ge=1.0, le=5.0)
-    initiative_and_adaptability: float = Field(..., ge=1.0, le=5.0)
-    quality_of_work: float = Field(..., ge=1.0, le=5.0)
+    task_completion: float = Field(..., ge=0.0, le=100.0)
+    attendance_and_punctuality: float = Field(..., ge=0.0, le=100.0)
+    communication_and_teamwork: float = Field(..., ge=0.0, le=100.0)
+    initiative_and_adaptability: float = Field(..., ge=0.0, le=100.0)
+    quality_of_work: float = Field(..., ge=0.0, le=100.0)
     remarks: Optional[str] = Field(default=None, max_length=500)
     evaluation_date: Optional[date] = Field(default=None)
 
@@ -559,12 +559,12 @@ class TrendPoint(BaseModel):
 class MonthlySummaryBase(BaseModel):
     employee_id: uuid.UUID
     month_number: int = Field(..., ge=1)
-    avg_task_completion: float = Field(..., ge=1.0, le=5.0)
-    avg_attendance: float = Field(..., ge=1.0, le=5.0)
-    avg_communication: float = Field(..., ge=1.0, le=5.0)
-    avg_initiative: float = Field(..., ge=1.0, le=5.0)
-    avg_quality: float = Field(..., ge=1.0, le=5.0)
-    overall_average: float = Field(..., ge=1.0, le=5.0)
+    avg_task_completion: float = Field(..., ge=0.0, le=100.0)
+    avg_attendance: float = Field(..., ge=0.0, le=100.0)
+    avg_communication: float = Field(..., ge=0.0, le=100.0)
+    avg_initiative: float = Field(..., ge=0.0, le=100.0)
+    avg_quality: float = Field(..., ge=0.0, le=100.0)
+    overall_average: float = Field(..., ge=0.0, le=100.0)
     status_classification: PerformanceRatingEnum
     performance_summary: Optional[str] = None
     # "gemini" or "rule_based"; None for rows written before the column existed.
@@ -577,12 +577,12 @@ class MonthlySummaryCreate(MonthlySummaryBase):
 
 class MonthlySummaryUpdate(BaseModel):
     month_number: Optional[int] = Field(default=None, ge=1)
-    avg_task_completion: Optional[float] = Field(default=None, ge=1.0, le=5.0)
-    avg_attendance: Optional[float] = Field(default=None, ge=1.0, le=5.0)
-    avg_communication: Optional[float] = Field(default=None, ge=1.0, le=5.0)
-    avg_initiative: Optional[float] = Field(default=None, ge=1.0, le=5.0)
-    avg_quality: Optional[float] = Field(default=None, ge=1.0, le=5.0)
-    overall_average: Optional[float] = Field(default=None, ge=1.0, le=5.0)
+    avg_task_completion: Optional[float] = Field(default=None, ge=0.0, le=100.0)
+    avg_attendance: Optional[float] = Field(default=None, ge=0.0, le=100.0)
+    avg_communication: Optional[float] = Field(default=None, ge=0.0, le=100.0)
+    avg_initiative: Optional[float] = Field(default=None, ge=0.0, le=100.0)
+    avg_quality: Optional[float] = Field(default=None, ge=0.0, le=100.0)
+    overall_average: Optional[float] = Field(default=None, ge=0.0, le=100.0)
     status_classification: Optional[PerformanceRatingEnum] = None
     performance_summary: Optional[str] = None
 

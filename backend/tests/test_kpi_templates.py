@@ -2,7 +2,7 @@
 
 `ARCHITECTURE.md` §2: a template is a named preset of the five statutory
 competencies, selected for an individual employee. An unassigned employee keeps the
-organization default (`KpiRubric`), so this feature can never lower the 4.0 floor —
+organization default (`KpiRubric`), so this feature can never lower the 80 floor —
 the schema rejects a target below it.
 """
 from __future__ import annotations
@@ -18,14 +18,14 @@ from backend.tests.helpers import (
 )
 
 
-def _items(target: float = 4.0) -> list[dict]:
+def _items(target: float = 80) -> list[dict]:
     return [
         {"competency": competency, "target_score": target, "weight": 0.20}
         for competency in COMPETENCIES
     ]
 
 
-def _payload(name: str = "Field Ops", target: float = 4.0) -> dict:
+def _payload(name: str = "Field Ops", target: float = 80) -> dict:
     return {"name": name, "items": _items(target)}
 
 
@@ -77,7 +77,7 @@ async def test_a_template_must_cover_the_five_and_respect_the_4_0_floor(client):
         await client.post("/api/kpi-templates", headers=employer, json=partial)
     ).status_code == 422
 
-    below_floor = {"name": "Too Low", "items": _items(target=3.5)}
+    below_floor = {"name": "Too Low", "items": _items(target=70)}
     assert (
         await client.post("/api/kpi-templates", headers=employer, json=below_floor)
     ).status_code == 422
@@ -92,19 +92,19 @@ async def test_an_assigned_template_changes_that_employees_target(client):
     await client.post(
         f"/api/evaluations/{carlos_id}/weekly",
         headers=employer,
-        json={competency: 4.2 for competency in COMPETENCIES},
+        json={competency: 84 for competency in COMPETENCIES},
     )
     await client.post(
         f"/api/evaluations/{maria_id}/weekly",
         headers=employer,
-        json={competency: 4.2 for competency in COMPETENCIES},
+        json={competency: 84 for competency in COMPETENCIES},
     )
 
-    assert await _scorecard_targets(client, employer, carlos_id) == {4.0}
+    assert await _scorecard_targets(client, employer, carlos_id) == {80}
 
     template = (
         await client.post(
-            "/api/kpi-templates", headers=employer, json=_payload("Higher", 4.5)
+            "/api/kpi-templates", headers=employer, json=_payload("Higher", 90)
         )
     ).json()
     assigned = await client.put(
@@ -114,9 +114,9 @@ async def test_an_assigned_template_changes_that_employees_target(client):
     )
     assert assigned.status_code == 200, assigned.text
 
-    assert await _scorecard_targets(client, employer, carlos_id) == {4.5}
+    assert await _scorecard_targets(client, employer, carlos_id) == {90}
     # The organization default is untouched for everyone else.
-    assert await _scorecard_targets(client, employer, maria_id) == {4.0}
+    assert await _scorecard_targets(client, employer, maria_id) == {80}
 
 
 @pytest.mark.asyncio
@@ -126,11 +126,11 @@ async def test_clearing_the_assignment_restores_the_org_default(client):
     await client.post(
         f"/api/evaluations/{carlos_id}/weekly",
         headers=employer,
-        json={competency: 4.2 for competency in COMPETENCIES},
+        json={competency: 84 for competency in COMPETENCIES},
     )
     template = (
         await client.post(
-            "/api/kpi-templates", headers=employer, json=_payload("Higher", 4.5)
+            "/api/kpi-templates", headers=employer, json=_payload("Higher", 90)
         )
     ).json()
     await client.put(
@@ -145,7 +145,7 @@ async def test_clearing_the_assignment_restores_the_org_default(client):
         json={"template_id": None},
     )
     assert cleared.status_code == 200, cleared.text
-    assert await _scorecard_targets(client, employer, carlos_id) == {4.0}
+    assert await _scorecard_targets(client, employer, carlos_id) == {80}
 
 
 @pytest.mark.asyncio

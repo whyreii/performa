@@ -71,12 +71,18 @@ def build_dataset(
     """Generate ``n_samples`` bounded feature rows and their cascade labels.
 
     Columns are assembled strictly in ``COMPETENCIES`` order and every value is
-    bounded to the rubric range ``[1.0, 5.0]``.
+    bounded to the rubric range ``[0, 100]``.
+
+    Half the rows are uniform over the whole range; the other half are drawn tight
+    around a high mean. A purely uniform draw almost never lands in the
+    "Meets Expectations" corner (mean >= 70, every competency >= 60, spread <= 20),
+    so the surrogate would never learn to reproduce the cascade there — and the
+    forest is supposed to reproduce the rule, not approximate it.
     """
     rng = np.random.default_rng(seed)
-    columns = {name: rng.uniform(1.0, 5.0, size=n_samples) for name in COMPETENCIES}
-    features = np.column_stack([columns[name] for name in COMPETENCIES])
-    features = np.clip(features, 1.0, 5.0)
+    uniform = rng.uniform(0.0, 100.0, size=(n_samples // 2, len(COMPETENCIES)))
+    tight = rng.normal(loc=85.0, scale=7.0, size=(n_samples - n_samples // 2, len(COMPETENCIES)))
+    features = np.clip(np.vstack([uniform, tight]), 0.0, 100.0)
     labels = np.asarray([_label_row(row) for row in features])
     return features, labels
 
@@ -84,7 +90,7 @@ def build_dataset(
 def load_dataset() -> tuple[np.ndarray, np.ndarray]:
     """Load a real CSV dataset when ``TRAINING_DATASET`` is set, else synthetic.
 
-    The CSV must contain one column per competency (values in [1.0, 5.0]).
+    The CSV must contain one column per competency (values in [0, 100]).
     Labels are derived with the same priority cascade.
     """
     if DATASET_PATH:

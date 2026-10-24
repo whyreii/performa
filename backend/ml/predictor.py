@@ -43,11 +43,11 @@ def _validate_scores(scores: dict) -> list[float]:
     for name in COMPETENCIES:
         raw = scores[name]
         if isinstance(raw, bool) or not isinstance(raw, (int, float)):
-            raise ValueError(f"Score for '{name}' must be a number between 1.0 and 5.0")
+            raise ValueError(f"Score for '{name}' must be a number between 0 and 100")
         value = float(raw)
-        if not 1.0 <= value <= 5.0:
+        if not 0.0 <= value <= 100.0:
             raise ValueError(
-                f"Score for '{name}' must be between 1.0 and 5.0 (got {value})"
+                f"Score for '{name}' must be between 0 and 100 (got {value})"
             )
         values.append(value)
     return values
@@ -63,7 +63,7 @@ def predict_employee_risk(scores: dict) -> dict:
 
     Args:
         scores: Mapping containing all five competency keys with values in
-            ``[1.0, 5.0]``.
+            ``[0, 100]``.
 
     Returns:
         A payload with ``predicted_tier``, ``confidence``, ``probabilities``,

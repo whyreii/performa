@@ -4,7 +4,7 @@ import { interventionApi, employeeApi, getApiErrorMessage } from '../../api';
 import { daysElapsed as getDaysElapsed, monthNumberFor } from '../../utils/datetime';
 import { PROBATION_MONTHS, PROBATION_MONTH_DAYS, COMPETENCIES, TARGET } from '../../config/domain';
 import { formatProbationDay } from '../../utils/status';
-import { toPercent } from '../../utils/format';
+import { displayScore } from '../../utils/format';
 import { Link } from 'react-router-dom';
 import { useToast } from '../../context/ToastContext';
 import { Button, Badge, Skeleton, Modal, EmptyState, Page, Label, GlideSelect, ConfirmDialog, SectionHead, StatBand, Th } from '../../components/ui';
@@ -241,9 +241,9 @@ export default function Rollups() {
               // competency is in the meta line).
               const monthTag = summary ? ` · Month ${summary.month_number}` : '';
               const evidence = Number.isFinite(rawScore)
-                ? `Avg ${rawScore.toFixed(2)} (${toPercent(rawScore)}%) · gap ${
+                ? `Avg ${displayScore(rawScore)} · gap ${
                     gap >= 0 ? '+' : '−'
-                  }${Math.abs(gap).toFixed(1)} vs ${TARGET.toFixed(1)}${monthTag}`
+                  }${Math.abs(gap).toFixed(1)} vs ${TARGET}${monthTag}`
                 : null;
               // The decision controls: defined once, rendered after the rationale
               // so the sign-off is informed (D8).
@@ -391,11 +391,7 @@ export default function Rollups() {
                         Month {summary.month_number}
                       </td>
                       <td className="py-3 pr-4 text-right text-14 font-semibold font-num text-ink">
-                        {Number(summary.overall_average).toFixed(2)}
-                        <span className="text-12 font-normal text-ink-3">
-                          {' '}
-                          ({toPercent(summary.overall_average)}%)
-                        </span>
+                        {displayScore(summary.overall_average)}
                       </td>
                       <td className="py-3 pr-4">
                         {cls ? <Badge variant={variant}>{cls}</Badge> : null}

@@ -36,7 +36,7 @@ answer `503 "AI risk model is unavailable"`. Guarded by `backend/tests/guardrail
   *(Written as "180-day cap" rather than the day-number form, because
   `test_docs_milestone_days_match_code` allows only the three review milestones in this section.)*
 - **Review milestones**: Day 150 (Performance Appraisal), Day 165 (15-Day Written Notice Buffer), Day 178 (Critical 48h to Automatic Regularization). Each triggers an automated alert.
-- **Regularizing standard**: 4.0 / 5.0 across the 5 core competencies.
+- **Regularizing standard**: **80 / 100** across the 5 core competencies.
 - **Competencies (exactly 5)**:
 
 | Identifier | Notes |
@@ -52,19 +52,15 @@ answer `503 "AI risk model is unavailable"`. Guarded by `backend/tests/guardrail
   default. An Employer may create named **rubric templates** (`kpi_templates` + `kpi_template_items`,
   `backend/routers/kpi_templates.py`) — one target and weight for each of the five competencies — and
   assign one to an individual employee (`probationary_employees.kpi_template_id`). A template can
-  **raise** a competency's target but never lower it below 4.0 (every target is `ge=4.0`), and it can
+  **raise** a competency's target but never lower it below 80 (every target is `ge=80`), and it can
   only re-target or re-weight the five: it can never add, remove, or rename a competency. A template
   assigned to any employee cannot be deleted (409), because that would silently move those employees
   back to the organization default and change the standard they are measured against. `scoring.py`
   resolves an employee's rubric as template-first, organization default otherwise.
-- **The 1–100 scale**: every score is stored, judged, classified, and audited on the **1.0–5.0** scale.
-  The 1–100 view is a projection of it (`score ÷ 5 × 100`), so 80 is the 4.0 standard. A supervisor
-  captures a weekly rating as a whole **1–100**, converted at the API boundary by `percentToScore`
-  (`frontend/src/utils/format.js`, `÷ 20` — lossless, because 1–5 in 0.05 steps is exactly 20–100).
-  Display helpers: `toPercent` (frontend) and `to_percent` (`backend/domain.py`, for the generated PDF).
-  **No threshold, classifier input, rollup, or audit record may hold a percentage**: the governing standard
-  stays **4.0**. The two read-only exports speak 1–100 to match the UI — the PDF report and the tenant
-  audit-trail CSV (`/api/evaluations/audit-trail.csv`); the CSV is display-only and nothing reads it back.
+- **Score scale**: every score is stored, judged, classified, audited, and displayed as a whole number
+  **0–100**. There is no second scale and no conversion: `80` is the regularizing standard and `60` is the
+  critical-gap floor. A supervisor types the score it stores, and every surface — rating page, scorecard,
+  rollups, audit trail, PDF, CSV — prints that same number.
 - **Regularization decision basis**: weekly ratings are aggregated into **monthly** scores for
   months 1–5 (`REGULARIZATION_REVIEW_MONTHS`, derived from the Day 150 milestone) — average within each
   month, then across months, exactly as the trend chart computes them — and that monthly profile is
@@ -116,9 +112,11 @@ Agents: do not guess on anything in this section.
 
 1. **Day-count convention**: the start date is **Day 0**; `days_elapsed = (manila_today() - start_date).days`.
    **Day 180** is the statutory cap (`day_180_date = start_date + 180`) and is still a valid probation day.
-2. **The 4.0 standard**: the **capstone's immutable regularizing benchmark** — a hard floor of **4.0 / 5.0
-   across all 5 competencies** (`default=4.0, ge=4.0, le=5.0` in `backend/schemas.py`). Employers may set
-   **higher** targets (e.g. 4.5) but never lower.
+2. **The 80 standard**: the **capstone's immutable regularizing benchmark** — a hard floor of **80 / 100
+   across all 5 competencies** (`default=80, ge=80, le=100` in `backend/schemas.py`). Employers may set
+   **higher** targets (e.g. 90) but never lower. The 0–100 scale replaced the earlier 1.0–5.0 scale on
+   2026-10-23 (owner decision, adviser-flagged); stored scores were multiplied by 20 and the audit hash
+   chain was recomputed in order, with the migration recorded in the system activity log.
 3. **Admin access to performance data**: **none** (Manuscript Scope of the Study, as amended). Admin has no
    access to probationary-employee records, scorecards, evaluations, interventions, or the Evidentiary
    Labor Score Audit Trail; those are Employer/Supervisor/Employee only. Admin retains system/IT oversight
@@ -128,7 +126,7 @@ Agents: do not guess on anything in this section.
    **not configurable**. `GET /api/admin/settings` (`backend/routers/admin.py`) exposes `DEADLINE_THRESHOLDS`
    to the Admin for **oversight only** (non-configurable cutoffs).
 5. **KPIs vs competencies**: exactly the **5 statutory competencies**. "KPI configuration" = setting the
-   **weight** and **target (≥ 4.0)** for those 5, plus industry **template presets** (`docs/DECISIONS.md` J2).
+   **weight** and **target (≥ 80)** for those 5, plus industry **template presets** (`docs/DECISIONS.md` J2).
    Arbitrary per-role KPIs are out of scope.
 6. **Score corrections / audit**: any score change appends an **immutable** `EvaluationAuditLog` record
    (one per changed competency; no edit/delete path); monthly rollups **lock (HTTP 409)** once dispatched

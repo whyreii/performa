@@ -13,14 +13,14 @@ const RUBRICS = [
   'attendance_and_punctuality',
   'communication_and_teamwork',
   'initiative_and_adaptability',
-].map((competency) => ({ competency, target_score: 4.4, weight: 0.2 }));
+].map((competency) => ({ competency, target_score: 88, weight: 0.2 }));
 
 const RETAIL_TEMPLATE = {
-  task_completion: { target_score: 4.5, weight: 0.3 },
-  quality_of_work: { target_score: 4.0, weight: 0.2 },
-  attendance_and_punctuality: { target_score: 4.0, weight: 0.2 },
-  communication_and_teamwork: { target_score: 4.0, weight: 0.15 },
-  initiative_and_adaptability: { target_score: 4.0, weight: 0.15 },
+  task_completion: { target_score: 90, weight: 0.3 },
+  quality_of_work: { target_score: 80, weight: 0.2 },
+  attendance_and_punctuality: { target_score: 80, weight: 0.2 },
+  communication_and_teamwork: { target_score: 80, weight: 0.15 },
+  initiative_and_adaptability: { target_score: 80, weight: 0.15 },
 };
 
 beforeEach(() => localStorage.clear());
@@ -37,7 +37,7 @@ describe('Rubrics', () => {
     // A rubric level descriptor renders in the matrix.
     expect(screen.getByText(/Exceeds output goals/)).toBeInTheDocument();
     // Target reflects the configured API value, not the 80% fallback.
-    expect(await screen.findAllByText(/88%/)).not.toHaveLength(0);
+    expect(await screen.findAllByText(/88/)).not.toHaveLength(0);
   });
 
   it('lets an employer apply an industry template and save the configuration atomically', async () => {
@@ -58,11 +58,11 @@ describe('Rubrics', () => {
     await waitFor(() => expect(kpiApi.saveAll).toHaveBeenCalledTimes(1));
     expect(kpiApi.update).not.toHaveBeenCalled();
     expect(kpiApi.saveAll).toHaveBeenCalledWith([
-      { competency: 'task_completion', target_score: 4.5, weight: 0.3 },
-      { competency: 'quality_of_work', target_score: 4.0, weight: 0.2 },
-      { competency: 'attendance_and_punctuality', target_score: 4.0, weight: 0.2 },
-      { competency: 'communication_and_teamwork', target_score: 4.0, weight: 0.15 },
-      { competency: 'initiative_and_adaptability', target_score: 4.0, weight: 0.15 },
+      { competency: 'task_completion', target_score: 90, weight: 0.3 },
+      { competency: 'quality_of_work', target_score: 80, weight: 0.2 },
+      { competency: 'attendance_and_punctuality', target_score: 80, weight: 0.2 },
+      { competency: 'communication_and_teamwork', target_score: 80, weight: 0.15 },
+      { competency: 'initiative_and_adaptability', target_score: 80, weight: 0.15 },
     ]);
   });
 

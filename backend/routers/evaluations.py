@@ -36,7 +36,6 @@ from ..domain import (
     TARGET_SCORE,
     month_number_for,
     month_window,
-    to_percent,
 )
 from ..gemini import generate_performance_rationales
 from ..ml.catalog import COMPETENCY_LABELS
@@ -646,12 +645,12 @@ async def _render_report_html(
     if latest is not None:
         rows = "".join(
             f"<tr><td>{label}</td>"
-            f"<td class='r'>{to_percent(getattr(latest, attribute))}%</td></tr>"
+            f"<td class='r'>{round(float(getattr(latest, attribute)))}%</td></tr>"
             for attribute, label in COMPETENCIES
         )
         overall_row = (
             "<tr class='total'><td>Overall Average</td>"
-            f"<td class='r'>{to_percent(latest.overall_score)}%</td></tr>"
+            f"<td class='r'>{round(float(latest.overall_score))}%</td></tr>"
         )
         latest_date = latest.evaluation_date.isoformat()
     else:
@@ -676,7 +675,7 @@ async def _render_report_html(
         "<th>Classification</th></tr></thead><tbody>"
         + "".join(
             f"<tr><td>Month {s.month_number}</td>"
-            f"<td class='r'>{to_percent(s.overall_average)}%</td>"
+            f"<td class='r'>{round(float(s.overall_average))}%</td>"
             f"<td>{html.escape(s.status_classification.value if s.status_classification else '—')}</td></tr>"
             for s in summaries
         )
@@ -727,7 +726,7 @@ async def _render_report_html(
         "<table><tbody>"
         f"<tr><td>Recommendation</td><td>{html.escape(reg.recommendation)}</td></tr>"
         f"<tr><td>Classification</td><td>{html.escape(reg.status_classification.value)}</td></tr>"
-        f"<tr><td>Overall average</td><td>{to_percent(reg.overall_average)}%</td></tr>"
+        f"<tr><td>Overall average</td><td>{round(float(reg.overall_average))}%</td></tr>"
         + (
             f"<tr><td>Rationale</td><td>{html.escape(reg.rationale)}</td></tr>"
             if reg.rationale
@@ -963,8 +962,8 @@ async def export_tenant_audit_trail_csv(
                 (log.employee.user.full_name if log.employee and log.employee.user else "Unknown"),
                 log.competency,
                 (log.evaluator.full_name if log.evaluator else "Unknown"),
-                "" if log.prior_score is None else str(to_percent(log.prior_score)),
-                str(to_percent(log.new_score)),
+                "" if log.prior_score is None else str(round(float(log.prior_score))),
+                str(round(float(log.new_score))),
             ]
         )
 

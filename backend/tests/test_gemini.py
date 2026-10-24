@@ -111,7 +111,7 @@ def test_build_prompt_requests_gender_neutral_language():
         employee_name="Ana",
         month_number=2,
         status_classification="Needs Improvement",
-        competency_scores={"task_completion": 2.5},
+        competency_scores={"task_completion": 50},
         recommended_courses=[
             {
                 "catalog_id": "TC-101",
@@ -133,7 +133,7 @@ def test_build_prompt_states_the_real_period_not_a_month():
         employee_name="Ana",
         month_number=6,
         status_classification="Needs Improvement",
-        competency_scores={"task_completion": 2.8},
+        competency_scores={"task_completion": 56},
         recommended_courses=[],
         period_label="2026-04-22 to 2026-10-18 (12 weekly ratings)",
     )
@@ -145,7 +145,7 @@ def test_rule_based_summary_uses_the_period_when_given():
     summary, _ = gemini.build_rule_based_rationales(
         "Ana",
         6,
-        {"task_completion": 2.8},
+        {"task_completion": 56},
         [],
         period_label="2026-04-22 to 2026-10-18 (12 weekly ratings)",
     )
@@ -155,7 +155,7 @@ def test_rule_based_summary_uses_the_period_when_given():
 
 def test_rule_based_summary_still_speaks_of_a_month_for_a_rollup():
     summary, _ = gemini.build_rule_based_rationales(
-        "Ana", 6, {"task_completion": 2.8}, []
+        "Ana", 6, {"task_completion": 56}, []
     )
     assert "in month 6" in summary
 
@@ -166,11 +166,11 @@ async def test_generate_without_client_falls_back_to_a_rule_based_summary(monkey
     monkeypatch.setattr(gemini, "_get_client", lambda: None)
     courses = [{"catalog_id": "TC-101", "competency": "task_completion"}]
     scores = {
-        "task_completion": 2.5,
-        "quality_of_work": 3.0,
-        "attendance_and_punctuality": 4.2,
-        "communication_and_teamwork": 3.8,
-        "initiative_and_adaptability": 3.6,
+        "task_completion": 50,
+        "quality_of_work": 60,
+        "attendance_and_punctuality": 84,
+        "communication_and_teamwork": 76,
+        "initiative_and_adaptability": 72,
     }
 
     summary, rationales, source = await gemini.generate_performance_rationales(
@@ -185,7 +185,7 @@ async def test_generate_without_client_falls_back_to_a_rule_based_summary(monkey
     assert summary != gemini.FALLBACK_SUMMARY
     assert "Ana" in summary
     assert "month 2" in summary
-    assert "below the" in summary  # 3.42 average is under the 4.0 standard
+    assert "below the" in summary  # 68.4 average is under the 80 standard
     assert "Task Completion" in summary  # the weakest competency is named
     assert rationales["TC-101"]
     assert "Task Completion" in rationales["TC-101"]
@@ -193,11 +193,11 @@ async def test_generate_without_client_falls_back_to_a_rule_based_summary(monkey
 
 def test_rule_based_summary_is_deterministic_and_states_the_scores():
     scores = {
-        "task_completion": 4.5,
-        "quality_of_work": 4.4,
-        "attendance_and_punctuality": 4.6,
-        "communication_and_teamwork": 4.1,
-        "initiative_and_adaptability": 4.3,
+        "task_completion": 90,
+        "quality_of_work": 88,
+        "attendance_and_punctuality": 92,
+        "communication_and_teamwork": 82,
+        "initiative_and_adaptability": 86,
     }
     courses = [{"catalog_id": "TC-101", "competency": "communication_and_teamwork"}]
 
@@ -207,8 +207,8 @@ def test_rule_based_summary_is_deterministic_and_states_the_scores():
     assert first == second, "the fallback must be deterministic"
     summary, rationales = first
     assert "meeting the" in summary
-    assert "Communication & Teamwork" in summary  # weakest at 4.10
-    assert "4.10" in rationales["TC-101"]
+    assert "Communication & Teamwork" in summary  # weakest at 82
+    assert "82" in rationales["TC-101"]
 
 
 @pytest.mark.asyncio
@@ -224,7 +224,7 @@ async def test_a_model_answer_is_labelled_as_gemini(monkeypatch):
         employee_name="Ana",
         month_number=1,
         status_classification="Meets Expectations",
-        competency_scores={"task_completion": 4.5},
+        competency_scores={"task_completion": 90},
         recommended_courses=[{"catalog_id": "TC-101"}],
     )
 
