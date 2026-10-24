@@ -23,6 +23,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import sys
+from datetime import datetime
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
@@ -30,6 +31,11 @@ from sqlalchemy.ext.asyncio import create_async_engine
 sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1]))
 
 from backend.audit_chain import audit_record_hash  # noqa: E402
+from backend.audit_immutability import (  # noqa: E402
+    AUDIT_TABLE,
+    AUDIT_TRIGGER_NO_UPDATE,
+    statements_for,
+)
 from backend.config import get_settings  # noqa: E402
 
 FACTOR = 20
@@ -77,46 +83,112 @@ async def _report(conn) -> list[str]:
     return out
 
 
-async def _apply(conn) -> None:
+async def _apply(conn, dialect: str) -> None:
+    """Scale every score, then rewrite the audit chain — trigger handled safely.
+
+    ``evaluation_audit_logs`` carries a BEFORE UPDATE trigger that rejects any
+    rewrite (ARCHITECTURE.md §5). Multiplying the stored scores invalidates every
+    hash by construction, so the migration has to disable that one trigger for the
+    duration. It is disabled inside this transaction and re-enabled in ``finally``,
+    then verified against ``pg_trigger`` before commit — a crash rolls the disable
+    back with everything else, so there is no path that leaves the table writable.
+    """
     for table, column in SCORE_COLUMNS:
+        if table == AUDIT_TABLE:
+            continue
         await conn.execute(
             text(f"UPDATE {table} SET {column} = {column} * :factor WHERE {column} IS NOT NULL")  # noqa: S608
             .bindparams(factor=FACTOR)
         )
 
-    # Recompute the evidentiary chain, per employee, in creation order.
-    rows = (
-        await conn.execute(
-            text(
-                "SELECT id, organization_id, employee_id, evaluator_id, competency, "
-                "prior_score, new_score, created_at, record_hash "
-                "FROM evaluation_audit_logs ORDER BY employee_id, created_at, id"
+    disabled = False
+    try:
+        if dialect == "postgresql":
+            await conn.execute(
+                text(
+                    f"ALTER TABLE {AUDIT_TABLE} DISABLE TRIGGER {AUDIT_TRIGGER_NO_UPDATE}"  # noqa: S608
+                )
             )
-        )
-    ).all()
+            disabled = True
+        elif dialect == "sqlite":
+            await conn.execute(
+                text(f"DROP TRIGGER IF EXISTS {AUDIT_TRIGGER_NO_UPDATE}")  # noqa: S608
+            )
+            disabled = True
 
-    previous_employee = None
-    prev_hash = None
-    for row in rows:
-        if row.employee_id != previous_employee:
-            previous_employee = row.employee_id
-            prev_hash = None
-        new_hash = audit_record_hash(
-            prev_hash,
-            row.organization_id,
-            row.employee_id,
-            row.evaluator_id,
-            row.competency,
-            row.prior_score,
-            row.new_score,
-            row.created_at,
-        )
-        await conn.execute(
-            text("UPDATE evaluation_audit_logs SET record_hash = :hash WHERE id = :id").bindparams(
-                hash=new_hash, id=row.id
+        for table, column in SCORE_COLUMNS:
+            if table != AUDIT_TABLE:
+                continue
+            await conn.execute(
+                text(f"UPDATE {table} SET {column} = {column} * :factor WHERE {column} IS NOT NULL")  # noqa: S608
+                .bindparams(factor=FACTOR)
             )
-        )
-        prev_hash = new_hash
+
+        # Recompute the evidentiary chain, per employee, in creation order.
+        rows = (
+            await conn.execute(
+                text(
+                    "SELECT id, organization_id, employee_id, evaluator_id, competency, "
+                    "prior_score, new_score, created_at, record_hash "
+                    "FROM evaluation_audit_logs ORDER BY employee_id, created_at, id"
+                )
+            )
+        ).all()
+
+        previous_employee = None
+        prev_hash = None
+        for row in rows:
+            if row.employee_id != previous_employee:
+                previous_employee = row.employee_id
+                prev_hash = None
+            # Raw SQL gives a str on SQLite and a datetime on PostgreSQL; the hash
+            # normalises to UTC either way.
+            created_at = row.created_at
+            if isinstance(created_at, str):
+                created_at = datetime.fromisoformat(created_at)
+            new_hash = audit_record_hash(
+                prev_hash,
+                row.organization_id,
+                row.employee_id,
+                row.evaluator_id,
+                row.competency,
+                row.prior_score,
+                row.new_score,
+                created_at,
+            )
+            await conn.execute(
+                text(
+                    "UPDATE evaluation_audit_logs SET record_hash = :hash WHERE id = :id"
+                ).bindparams(hash=new_hash, id=row.id)
+            )
+            prev_hash = new_hash
+    finally:
+        if disabled:
+            if dialect == "postgresql":
+                await conn.execute(
+                    text(
+                        f"ALTER TABLE {AUDIT_TABLE} ENABLE TRIGGER {AUDIT_TRIGGER_NO_UPDATE}"  # noqa: S608
+                    )
+                )
+            else:
+                # Re-create the SQLite triggers (CREATE IF NOT EXISTS, so re-running
+                # both is safe and cannot leave either guard missing).
+                for statement in statements_for("sqlite"):
+                    await conn.execute(text(statement))
+
+    if dialect == "postgresql":
+        state = (
+            await conn.execute(
+                text(
+                    "SELECT tgenabled FROM pg_trigger WHERE tgname = :name"
+                ).bindparams(name=AUDIT_TRIGGER_NO_UPDATE)
+            )
+        ).scalar_one_or_none()
+        if state != "O":
+            raise RuntimeError(
+                "the audit immutability trigger is not re-enabled "
+                f"(tgenabled={state!r}); aborting so the table is never left writable"
+            )
 
     await conn.execute(
         text(
@@ -153,7 +225,7 @@ async def main(apply: bool, allow_sqlite: bool) -> int:
         if not apply:
             print("\n--check only. Re-run with --apply inside a maintenance window.")
             return 0
-        await _apply(conn)
+        await _apply(conn, engine.dialect.name)
         print("\napplied.")
     await engine.dispose()
     return 0

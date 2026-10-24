@@ -22,6 +22,10 @@ _TRIGGER_NO_UPDATE = f"{AUDIT_TABLE}_no_update"
 _TRIGGER_NO_DELETE = f"{AUDIT_TABLE}_no_delete"
 _FUNCTION = "performa_block_audit_mutation"
 
+# Public alias: the score-scale migration has to disable exactly this trigger while
+# it rewrites the stored values, then put it back.
+AUDIT_TRIGGER_NO_UPDATE = _TRIGGER_NO_UPDATE
+
 _SQLITE_STATEMENTS: tuple[str, ...] = (
     f"CREATE TRIGGER IF NOT EXISTS {_TRIGGER_NO_UPDATE} "
     f"BEFORE UPDATE ON {AUDIT_TABLE} "
@@ -80,4 +84,10 @@ def create_audit_triggers(target, connection, **kw) -> None:
         connection.execute(text(statement))
 
 
-__all__ = ["AUDIT_TABLE", "statements_for", "drop_statements_for", "create_audit_triggers"]
+__all__ = [
+    "AUDIT_TABLE",
+    "AUDIT_TRIGGER_NO_UPDATE",
+    "statements_for",
+    "drop_statements_for",
+    "create_audit_triggers",
+]
