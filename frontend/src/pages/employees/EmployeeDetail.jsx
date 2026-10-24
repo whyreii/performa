@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { employeeApi, evaluationApi, kpiTemplateApi, getApiErrorMessage } from '../../api';
@@ -80,10 +80,36 @@ export default function EmployeeDetail() {
   const [isExpandingHistory, setIsExpandingHistory] = useState(false);
   const [remarksLimit, setRemarksLimit] = useState(3);
   const [showModelDetail, setShowModelDetail] = useState(false);
-  // The ML panel costs ~2s of server CPU, and it sits far below the fold. Fetch it
-  // only once it is about to be seen, so the record paints immediately.
+  // The ML panel costs ~2s of server CPU and sits far below the fold. A callback
+  // ref arms an observer when the node actually mounts, so the fetch starts only
+  // when the panel approaches the viewport — and it cannot miss the mount the way
+  // a mount-time effect can when `lens` resolves later.
   const [mlVisible, setMlVisible] = useState(false);
-  const mlRef = useRef(null);
+  const mlObserver = useRef(null);
+  const mlRef = useCallback(
+    (node) => {
+      mlObserver.current?.disconnect();
+      mlObserver.current = null;
+      if (!node || mlVisible) return;
+      if (typeof IntersectionObserver === 'undefined') {
+        setMlVisible(true);
+        return;
+      }
+      const observer = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) {
+            setMlVisible(true);
+            observer.disconnect();
+          }
+        },
+        { rootMargin: '200px' }
+      );
+      observer.observe(node);
+      mlObserver.current = observer;
+    },
+    [mlVisible]
+  );
+  useEffect(() => () => mlObserver.current?.disconnect(), []);
   const [verifyResult, setVerifyResult] = useState(null);
   const [verifiedAt, setVerifiedAt] = useState(null);
   const [verifyError, setVerifyError] = useState('');
@@ -249,27 +275,6 @@ export default function EmployeeDetail() {
     enabled: !!id && hasEvaluations && mlVisible,
     retry: false,
   });
-
-  // Arm the fetch when the panel approaches the viewport (200px early).
-  useEffect(() => {
-    if (mlVisible || !hasEvaluations) return;
-    const el = mlRef.current;
-    if (!el || typeof IntersectionObserver === 'undefined') {
-      setMlVisible(true);
-      return;
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setMlVisible(true);
-          observer.disconnect();
-        }
-      },
-      { rootMargin: '200px' }
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [mlVisible, hasEvaluations]);
 
   // Overall regularization target for the trend marker (max configured target,
   // floored at TARGET) — never a hardcoded 4.0 / 80%.
