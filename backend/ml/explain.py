@@ -108,7 +108,7 @@ def shapley_values(scores: dict, target_class: str | None = None) -> dict:
     """Exact Shapley values for one employee's competency vector.
 
     Args:
-        scores: Mapping with all five competency keys, values in ``[1.0, 5.0]``.
+        scores: Mapping with all five competency keys, values in ``[0, 100]``.
         target_class: Class to attribute. Defaults to the model's predicted tier.
 
     Returns:

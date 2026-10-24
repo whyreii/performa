@@ -84,7 +84,7 @@ const STATUTORY_ALERTS = [
     title: 'Day 165 · Milestone review',
     badge: 'Milestone',
     tone: 'warn',
-    body: 'Prompts a review of any employee still below the 4.0 standard, with 15 days left before the Day 180 cap.',
+    body: 'Prompts a review of any employee still below the 80 standard, with 15 days left before the Day 180 cap.',
   },
   {
     title: 'Day 178 · Final milestone',

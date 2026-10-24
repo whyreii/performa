@@ -170,8 +170,8 @@ export default function RateEmployee() {
   };
 
   const handleConfirmSubmit = () => {
-    // Converted here, at the boundary: the API, the model and the audit chain all
-    // work in 1.0–5.0 and must never receive a percentage.
+    // The API, the model and the audit chain all store the same 0-100 value the
+    // supervisor typed; nothing is converted here any more.
     const payload = { remarks: remarks.trim() };
     PCT_FIELDS.forEach((key) => {
       payload[key] = Number(ratings[key]);

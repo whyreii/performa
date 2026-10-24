@@ -381,7 +381,7 @@ export default function Rubrics() {
           />
           <p className="text-12 text-ink-3 mb-3 leading-relaxed">
             A template sets a target and weight for each competency and is assigned to one
-            employee. It can raise the 4.0 standard but never lower it. An employee without a
+            employee. It can raise the 80 standard but never lower it. An employee without a
             template uses the organization rubric above.
           </p>
 
@@ -430,7 +430,7 @@ export default function Rubrics() {
           >
             <h3 className="text-16 font-semibold text-ink">New rubric template</h3>
             <p className="text-12 text-ink-3 mt-1">
-              Assigned per employee. Targets cannot go below the 4.0 standard.
+              Assigned per employee. Targets cannot go below the 80 standard.
             </p>
 
             <div className="mt-4">

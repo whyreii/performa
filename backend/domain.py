@@ -2,7 +2,7 @@
 
 Single source of truth for the values fixed in ``ARCHITECTURE.md`` §2/§6a: the
 180-day probation term, the Day 150 / 165 / 178 milestones, the 30-day probation
-month, and the 4.0 regularizing standard. Routers and the timeline helpers import
+month, and the 80/100 regularizing standard. Routers and the timeline helpers import
 from here; they must not re-declare these as literals or re-implement the day
 arithmetic (enforced by ``tests/guardrails/test_no_magic_numbers.py``).
 """

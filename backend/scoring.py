@@ -1,6 +1,6 @@
 """Shared performance-scoring math.
 
-The single source for the tenant's *weighted regularizing target* — the 4.0
+The single source for the tenant's *weighted regularizing target* — the 80
 statutory standard adjusted by each KPI rubric's target and weight. The
 per-employee scorecard and the employee-list summary both read it from here so
 the two can never disagree (AGENTS.md §1.2, docs/LAYOUT_GRAMMAR.md "one source").
@@ -34,7 +34,7 @@ async def rubric_maps(
 
 
 def weighted_target(targets: dict[str, float], weights: dict[str, float]) -> float:
-    """The tenant's weighted regularizing target; the statutory 4.0 when unweighted."""
+    """The tenant's weighted regularizing target; the statutory 80 when unweighted."""
     total = sum(weights.values())
     if total <= 0:
         return TARGET_SCORE
