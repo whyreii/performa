@@ -25,7 +25,7 @@ async def test_org_can_never_end_up_with_zero_total_weight(client):
         resp = await client.put(
             f"/api/kpi-rubrics/{competency}",
             headers=employer,
-            json={"target_score": 4.0, "weight": 0.0},
+            json={"target_score": 80, "weight": 0.0},
         )
         assert resp.status_code in (200, 422), resp.text
 

@@ -72,11 +72,17 @@ def build_dataset(
 
     Columns are assembled strictly in ``COMPETENCIES`` order and every value is
     bounded to the rubric range ``[0, 100]``.
+
+    Half the rows are uniform over the whole range; the other half are drawn tight
+    around a high mean. A purely uniform draw almost never lands in the
+    "Meets Expectations" corner (mean >= 70, every competency >= 60, spread <= 20),
+    so the surrogate would never learn to reproduce the cascade there — and the
+    forest is supposed to reproduce the rule, not approximate it.
     """
     rng = np.random.default_rng(seed)
-    columns = {name: rng.uniform(0.0, 100.0, size=n_samples) for name in COMPETENCIES}
-    features = np.column_stack([columns[name] for name in COMPETENCIES])
-    features = np.clip(features, 0.0, 100.0)
+    uniform = rng.uniform(0.0, 100.0, size=(n_samples // 2, len(COMPETENCIES)))
+    tight = rng.normal(loc=85.0, scale=7.0, size=(n_samples - n_samples // 2, len(COMPETENCIES)))
+    features = np.clip(np.vstack([uniform, tight]), 0.0, 100.0)
     labels = np.asarray([_label_row(row) for row in features])
     return features, labels
 

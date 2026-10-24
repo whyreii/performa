@@ -1,6 +1,6 @@
 """Guardrail: Gemini writes only the summary + rationales; never the intervention set.
 
-The catalog mapping is deterministic (flagged competencies, score < 3.0). Gemini
+The catalog mapping is deterministic (flagged competencies, score < 60). Gemini
 output cannot add, drop, or reorder interventions.
 """
 from __future__ import annotations
@@ -39,7 +39,7 @@ async def test_gemini_unavailable_still_saves_catalog_items(client, monkeypatch)
 
     employer = await login_user(client, EMPLOYER_EMAIL)
     emp_id = await find_employee_id(client, employer, "Carlos Early")
-    resp = await _rollup(client, employer, emp_id, 2.0)
+    resp = await _rollup(client, employer, emp_id, 40)
     assert resp.status_code == 201, resp.text
     assert resp.json()["summary_source"] == gemini_module.RULE_BASED_SOURCE
 
@@ -61,7 +61,7 @@ async def test_adversarial_gemini_cannot_change_the_intervention_set(client, mon
 
     employer = await login_user(client, EMPLOYER_EMAIL)
     emp_id = await find_employee_id(client, employer, "Carlos Early")
-    resp = await _rollup(client, employer, emp_id, 2.0)
+    resp = await _rollup(client, employer, emp_id, 40)
     assert resp.status_code == 201, resp.text
 
     plans = (await client.get("/api/interventions/pending", headers=employer)).json()
@@ -74,7 +74,7 @@ async def test_adversarial_gemini_cannot_change_the_intervention_set(client, mon
 async def test_low_scores_map_deterministically_to_catalog(client):
     employer = await login_user(client, EMPLOYER_EMAIL)
     emp_id = await find_employee_id(client, employer, "Carlos Early")
-    resp = await _rollup(client, employer, emp_id, 2.0)
+    resp = await _rollup(client, employer, emp_id, 40)
     assert resp.status_code == 201, resp.text
 
     plans = (await client.get("/api/interventions/pending", headers=employer)).json()
@@ -85,7 +85,7 @@ async def test_low_scores_map_deterministically_to_catalog(client):
         for course in recommend_courses(competency)
     }
     assert expected, "the catalog must contain courses"
-    assert saved == expected, "all 5 competencies below 3.0 map to the full catalog set"
+    assert saved == expected, "all 5 competencies below 60 map to the full catalog set"
 
     catalog_competencies = {entry["competency"] for entry in get_catalog()}
     assert catalog_competencies <= set(COMPETENCIES)
@@ -96,7 +96,7 @@ async def test_no_flagged_competency_produces_no_interventions(client):
     employer = await login_user(client, EMPLOYER_EMAIL)
     emp_id = await find_employee_id(client, employer, "Carlos Early")
     before = (await client.get("/api/interventions/pending", headers=employer)).json()
-    resp = await _rollup(client, employer, emp_id, 5.0)
+    resp = await _rollup(client, employer, emp_id, 100.0)
     assert resp.status_code == 201, resp.text
     after = (await client.get("/api/interventions/pending", headers=employer)).json()
-    assert len(after) == len(before), "all scores >= 3.0 => no interventions"
+    assert len(after) == len(before), "all scores >= 60 => no interventions"

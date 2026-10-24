@@ -32,6 +32,7 @@ from math import factorial
 import numpy as np
 from sklearn.inspection import permutation_importance
 
+from .cascade import classify_competency_scores
 from .catalog import COMPETENCIES
 from .predictor import _load_model, _validate_scores
 from .train import CRITICAL_GAP, MEETS_EXPECTATIONS, NEEDS_IMPROVEMENT, load_dataset
@@ -159,12 +160,14 @@ def shapley_values(scores: dict, target_class: str | None = None) -> dict:
 def explain_prediction(scores: dict) -> dict:
     """Combine local (Shapley) and global (permutation) explanations.
 
-    The target class is the model's predicted tier, so the attribution explains
-    the classification actually shown to the user.
+    The target class is the **cascade's** tier — the authoritative verdict the user
+    is shown (ARCHITECTURE.md §4-3). The forest only supplies probabilities and
+    importances, so an explanation can never be attributed to a tier the employee
+    was not actually classified as.
     """
     values = _validate_scores(scores)
     model = _load_model()
-    predicted_tier = str(model.predict(np.asarray([values]))[0])
+    predicted_tier = classify_competency_scores(scores)
 
     local = shapley_values(scores, target_class=predicted_tier)
 

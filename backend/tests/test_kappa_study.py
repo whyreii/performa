@@ -23,7 +23,7 @@ def test_profiles_are_valid_and_span_all_tiers():
     rows = _rows()
     assert len(rows) >= 15, "need enough profiles to power the study"
     features = np.asarray([[float(row[c]) for c in COMPETENCIES] for row in rows])
-    assert features.min() >= 1.0 and features.max() <= 5.0
+    assert features.min() >= 0.0 and features.max() <= 100.0
     labels = [_label_row(row) for row in features]
     counts = Counter(labels)
     assert set(counts) == {

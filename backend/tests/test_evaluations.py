@@ -22,7 +22,7 @@ async def test_scorecard_contract(client):
     supervisor = await login_user(client, SUPERVISOR_EMAIL)
     emp_id = await find_employee_id(client, supervisor, "Carlos Early")
 
-    scores = {competency: 4.0 for competency in COMPETENCIES}
+    scores = {competency: 80 for competency in COMPETENCIES}
     created = await client.post(
         f"/api/evaluations/{emp_id}/weekly", headers=supervisor, json=scores
     )
@@ -40,7 +40,7 @@ async def test_scorecard_contract(client):
         assert "score" in comp
         assert "target" in comp
         assert "gap" in comp
-        assert comp["target"] == 4.0
+        assert comp["target"] == 80
 
 
 @pytest.mark.asyncio
@@ -64,7 +64,7 @@ async def test_audit_trail_contract(client):
     await client.post(
         f"/api/evaluations/{emp_id}/weekly",
         headers=supervisor,
-        json={competency: 3.5 for competency in COMPETENCIES},
+        json={competency: 70 for competency in COMPETENCIES},
     )
 
     response = await client.get(f"/api/evaluations/{emp_id}/audit-trail", headers=supervisor)
@@ -89,7 +89,7 @@ async def test_tenant_audit_trail_pagination(client):
     await client.post(
         f"/api/evaluations/{emp_id}/weekly",
         headers=employer,
-        json={competency: 4.0 for competency in COMPETENCIES},
+        json={competency: 80 for competency in COMPETENCIES},
     )
 
     limited = await client.get(
@@ -109,7 +109,7 @@ async def test_supervisor_cannot_rate_unassigned_employee(client):
     response = await client.post(
         f"/api/evaluations/{unassigned_id}/weekly",
         headers=supervisor,
-        json={competency: 3.5 for competency in COMPETENCIES},
+        json={competency: 70 for competency in COMPETENCIES},
     )
     assert response.status_code == 403
 
@@ -126,15 +126,15 @@ async def test_kpi_rubrics_defaults_and_update(client):
     update = await client.put(
         "/api/kpi-rubrics/task_completion",
         headers=employer,
-        json={"target_score": 4.5, "weight": 0.25},
+        json={"target_score": 90, "weight": 0.25},
     )
     assert update.status_code == 200, update.text
-    assert update.json()["target_score"] == 4.5
+    assert update.json()["target_score"] == 90
 
     reset = await client.post("/api/kpi-rubrics/reset", headers=employer)
     assert reset.status_code == 200, reset.text
     first = reset.json()[0]
-    assert first["target_score"] == 4.0
+    assert first["target_score"] == 80
 
 
 @pytest.mark.asyncio
@@ -146,7 +146,7 @@ async def test_kpi_rubrics_bulk_save_is_atomic(client):
     # Moving all weight onto one competency is a legal final state and must be
     # accepted as a single write (the per-row path could transiently hit 0).
     moved = [
-        {"competency": c, "target_score": 4.0, "weight": 1.0 if c == "quality_of_work" else 0.0}
+        {"competency": c, "target_score": 80, "weight": 1.0 if c == "quality_of_work" else 0.0}
         for c in COMPETENCIES
     ]
     ok = await client.put("/api/kpi-rubrics", headers=employer, json={"items": moved})
@@ -156,7 +156,7 @@ async def test_kpi_rubrics_bulk_save_is_atomic(client):
     assert sum(weights.values()) == 1.0
 
     # A payload that would zero the org is rejected and nothing changes.
-    zeroed = [{"competency": c, "target_score": 4.0, "weight": 0.0} for c in COMPETENCIES]
+    zeroed = [{"competency": c, "target_score": 80, "weight": 0.0} for c in COMPETENCIES]
     bad = await client.put("/api/kpi-rubrics", headers=employer, json={"items": zeroed})
     assert bad.status_code == 422, bad.text
     after = await client.get("/api/kpi-rubrics", headers=employer)
@@ -171,7 +171,7 @@ async def test_kpi_trend(client):
     await client.post(
         f"/api/evaluations/{carlos_id}/weekly",
         headers=supervisor,
-        json={competency: 4.0 for competency in COMPETENCIES},
+        json={competency: 80 for competency in COMPETENCIES},
     )
 
     response = await client.get(
@@ -191,7 +191,7 @@ async def test_weekly_rating_rejects_future_date(client):
     emp_id = await find_employee_id(client, supervisor, "Carlos Early")
 
     future = (date.today() + timedelta(days=5)).isoformat()
-    payload = {competency: 4.0 for competency in COMPETENCIES}
+    payload = {competency: 80 for competency in COMPETENCIES}
     payload["evaluation_date"] = future
 
     response = await client.post(
@@ -207,7 +207,7 @@ async def test_weekly_remarks_are_returned(client):
     supervisor = await login_user(client, SUPERVISOR_EMAIL)
     emp_id = await find_employee_id(client, supervisor, "Carlos Early")
 
-    payload = {competency: 4.0 for competency in COMPETENCIES}
+    payload = {competency: 80 for competency in COMPETENCIES}
     payload["remarks"] = "Strong week; delivered the Q3 reconciliation ahead of schedule."
     created = await client.post(
         f"/api/evaluations/{emp_id}/weekly", headers=supervisor, json=payload
@@ -270,9 +270,9 @@ def test_verify_audit_chain_detects_a_tampered_row():
     emp = uuid.uuid4()
     ev = uuid.uuid4()
     t0 = datetime(2026, 1, 1, tzinfo=timezone.utc)
-    first_hash = audit_record_hash(None, "acme-ph", emp, ev, "task_completion", None, 4.0, t0)
+    first_hash = audit_record_hash(None, "acme-ph", emp, ev, "task_completion", None, 80, t0)
     second_hash = audit_record_hash(
-        first_hash, "acme-ph", emp, ev, "quality_of_work", None, 4.0, t0
+        first_hash, "acme-ph", emp, ev, "quality_of_work", None, 80, t0
     )
     rows = [
         SimpleNamespace(
@@ -282,7 +282,7 @@ def test_verify_audit_chain_detects_a_tampered_row():
             evaluator_id=ev,
             competency="task_completion",
             prior_score=None,
-            new_score=4.0,
+            new_score=80,
             created_at=t0,
             prev_hash=None,
             record_hash=first_hash,
@@ -294,7 +294,7 @@ def test_verify_audit_chain_detects_a_tampered_row():
             evaluator_id=ev,
             competency="quality_of_work",
             prior_score=None,
-            new_score=2.0,  # tampered: the hash was computed with 4.0
+            new_score=40,  # tampered: the hash was computed with 80
             created_at=t0,
             prev_hash=first_hash,
             record_hash=second_hash,
@@ -314,7 +314,7 @@ async def test_kpi_config_changes_are_audited_and_listed(client):
     update = await client.put(
         "/api/kpi-rubrics/task_completion",
         headers=employer,
-        json={"target_score": 4.5, "weight": 0.25},
+        json={"target_score": 90, "weight": 0.25},
     )
     assert update.status_code == 200, update.text
 
@@ -335,7 +335,7 @@ async def test_audit_trail_csv_export(client):
     created = await client.post(
         f"/api/evaluations/{emp_id}/weekly",
         headers=supervisor,
-        json={c: 4.0 for c in COMPETENCIES},
+        json={c: 80 for c in COMPETENCIES},
     )
     assert created.status_code == 201, created.text
 
@@ -351,6 +351,6 @@ async def test_audit_trail_csv_export(client):
     )
     assert len(lines) >= 2, "a submitted rating must appear in the export"
     assert "Carlos Early" in resp.text
-    # The export speaks the same 1-100 scale as the UI: 4.0 is written as 80.
+    # The export speaks the same 1-100 scale as the UI: 80 is written as 80.
     assert ",80" in resp.text
     assert ",4.00" not in resp.text

@@ -1,7 +1,7 @@
 """KPI rubric configuration (targets and weights) per tenant.
 
 Employers configure the target score and weight for each of the five fixed
-competencies; employers and supervisors may view them. Defaults (target 4.0,
+competencies; employers and supervisors may view them. Defaults (target 80,
 weight 0.20) are provisioned lazily per organization and can be reset.
 """
 from __future__ import annotations
@@ -24,45 +24,45 @@ from ..schemas import (
 
 router = APIRouter(prefix="/api/kpi-rubrics", tags=["KPI Rubrics"])
 
-DEFAULT_TARGET = 4.0
+DEFAULT_TARGET = 80.0
 DEFAULT_WEIGHT = 0.20
 
 # Industry KPI template library (weights sum to 1.0 per template).
 INDUSTRY_TEMPLATES: dict[str, dict[str, dict[str, float]]] = {
     "retail": {
-        "task_completion": {"target_score": 4.0, "weight": 0.25},
-        "attendance_and_punctuality": {"target_score": 4.0, "weight": 0.25},
-        "communication_and_teamwork": {"target_score": 4.0, "weight": 0.20},
-        "initiative_and_adaptability": {"target_score": 4.0, "weight": 0.10},
-        "quality_of_work": {"target_score": 4.0, "weight": 0.20},
+        "task_completion": {"target_score": 80, "weight": 0.25},
+        "attendance_and_punctuality": {"target_score": 80, "weight": 0.25},
+        "communication_and_teamwork": {"target_score": 80, "weight": 0.20},
+        "initiative_and_adaptability": {"target_score": 80, "weight": 0.10},
+        "quality_of_work": {"target_score": 80, "weight": 0.20},
     },
     "bpo": {
-        "task_completion": {"target_score": 4.0, "weight": 0.25},
-        "attendance_and_punctuality": {"target_score": 4.0, "weight": 0.20},
-        "communication_and_teamwork": {"target_score": 4.5, "weight": 0.25},
-        "initiative_and_adaptability": {"target_score": 4.0, "weight": 0.10},
-        "quality_of_work": {"target_score": 4.5, "weight": 0.20},
+        "task_completion": {"target_score": 80, "weight": 0.25},
+        "attendance_and_punctuality": {"target_score": 80, "weight": 0.20},
+        "communication_and_teamwork": {"target_score": 90, "weight": 0.25},
+        "initiative_and_adaptability": {"target_score": 80, "weight": 0.10},
+        "quality_of_work": {"target_score": 90, "weight": 0.20},
     },
     "food_service": {
-        "task_completion": {"target_score": 4.0, "weight": 0.20},
-        "attendance_and_punctuality": {"target_score": 4.0, "weight": 0.25},
-        "communication_and_teamwork": {"target_score": 4.0, "weight": 0.20},
-        "initiative_and_adaptability": {"target_score": 4.0, "weight": 0.15},
-        "quality_of_work": {"target_score": 4.0, "weight": 0.20},
+        "task_completion": {"target_score": 80, "weight": 0.20},
+        "attendance_and_punctuality": {"target_score": 80, "weight": 0.25},
+        "communication_and_teamwork": {"target_score": 80, "weight": 0.20},
+        "initiative_and_adaptability": {"target_score": 80, "weight": 0.15},
+        "quality_of_work": {"target_score": 80, "weight": 0.20},
     },
     "logistics": {
-        "task_completion": {"target_score": 4.0, "weight": 0.30},
-        "attendance_and_punctuality": {"target_score": 4.0, "weight": 0.25},
-        "communication_and_teamwork": {"target_score": 4.0, "weight": 0.15},
-        "initiative_and_adaptability": {"target_score": 4.0, "weight": 0.10},
-        "quality_of_work": {"target_score": 4.0, "weight": 0.20},
+        "task_completion": {"target_score": 80, "weight": 0.30},
+        "attendance_and_punctuality": {"target_score": 80, "weight": 0.25},
+        "communication_and_teamwork": {"target_score": 80, "weight": 0.15},
+        "initiative_and_adaptability": {"target_score": 80, "weight": 0.10},
+        "quality_of_work": {"target_score": 80, "weight": 0.20},
     },
     "construction": {
-        "task_completion": {"target_score": 4.0, "weight": 0.25},
-        "attendance_and_punctuality": {"target_score": 4.0, "weight": 0.25},
-        "communication_and_teamwork": {"target_score": 4.0, "weight": 0.15},
-        "initiative_and_adaptability": {"target_score": 4.0, "weight": 0.15},
-        "quality_of_work": {"target_score": 4.5, "weight": 0.20},
+        "task_completion": {"target_score": 80, "weight": 0.25},
+        "attendance_and_punctuality": {"target_score": 80, "weight": 0.25},
+        "communication_and_teamwork": {"target_score": 80, "weight": 0.15},
+        "initiative_and_adaptability": {"target_score": 80, "weight": 0.15},
+        "quality_of_work": {"target_score": 90, "weight": 0.20},
     },
 }
 

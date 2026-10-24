@@ -19,11 +19,11 @@ from backend.ml.explain import (
 from backend.ml.predictor import _load_model, predict_employee_risk
 
 SCORES = {
-    "task_completion": 2.1,
-    "attendance_and_punctuality": 4.8,
-    "communication_and_teamwork": 4.0,
-    "initiative_and_adaptability": 3.9,
-    "quality_of_work": 2.2,
+    "task_completion": 42,
+    "attendance_and_punctuality": 96,
+    "communication_and_teamwork": 80,
+    "initiative_and_adaptability": 78,
+    "quality_of_work": 44,
 }
 
 
@@ -80,7 +80,7 @@ def test_explain_prediction_reports_consistent_polarity():
 
 
 def test_high_scores_are_safe_polarity():
-    strong = {name: 5.0 for name in COMPETENCIES}
+    strong = {name: 100.0 for name in COMPETENCIES}
     explanation = explain_prediction(strong)
     assert explanation["shap_target_class"] == "Meets Expectations"
     assert explanation["shap_risk_polarity"] == "safe"
@@ -95,7 +95,7 @@ def test_missing_competency_rejected():
 
 def test_out_of_range_score_rejected():
     invalid = dict(SCORES)
-    invalid["quality_of_work"] = 9.0
+    invalid["quality_of_work"] = 101.0
     with pytest.raises(ValueError):
         shapley_values(invalid)
 
@@ -149,9 +149,9 @@ def test_shapley_matches_permutation_reference():
     "scores",
     [
         SCORES,
-        {name: 3.0 for name in COMPETENCIES},
-        {name: 5.0 for name in COMPETENCIES},
-        {name: 1.0 for name in COMPETENCIES},
+        {name: 60.0 for name in COMPETENCIES},
+        {name: 100.0 for name in COMPETENCIES},
+        {name: 20.0 for name in COMPETENCIES},
     ],
 )
 def test_shapley_efficiency_holds_for_every_class(scores):

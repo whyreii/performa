@@ -57,11 +57,11 @@ async def test_rollup_month_filter_and_idempotency(client):
     carlos_id = await find_employee_id(client, employer, "Carlos Early")
 
     low = {
-        "task_completion": 2.0,
-        "attendance_and_punctuality": 2.0,
-        "communication_and_teamwork": 3.0,
-        "initiative_and_adaptability": 3.0,
-        "quality_of_work": 2.0,
+        "task_completion": 40,
+        "attendance_and_punctuality": 40,
+        "communication_and_teamwork": 60,
+        "initiative_and_adaptability": 60,
+        "quality_of_work": 40,
     }
     created = await client.post(
         f"/api/evaluations/{carlos_id}/weekly", headers=employer, json=low
@@ -106,7 +106,7 @@ async def test_rollup_regeneration_preserves_evidentiary_state(client):
     await client.post(
         f"/api/evaluations/{carlos_id}/weekly",
         headers=employer,
-        json={competency: 3.0 for competency in COMPETENCIES},
+        json={competency: 60 for competency in COMPETENCIES},
     )
     rollup = await client.post(
         f"/api/interventions/{carlos_id}/monthly-rollup?month_number=2", headers=employer
@@ -144,7 +144,7 @@ async def test_risk_explanation_includes_feature_importances(client):
     await client.post(
         f"/api/evaluations/{carlos_id}/weekly",
         headers=employer,
-        json={competency: 3.5 for competency in COMPETENCIES},
+        json={competency: 70 for competency in COMPETENCIES},
     )
 
     response = await client.get(
@@ -166,15 +166,15 @@ async def test_regularization_recommendation(client):
     maria = next(e for e in employees if e["user"]["full_name"] == "Maria Midterm")
     start = date.fromisoformat(maria["start_date"])
 
-    # One rating per month for the first five months, every score 4.0, so the
-    # monthly basis is unambiguous: the decision must land on 4.0 and not be
+    # One rating per month for the first five months, every score 80, so the
+    # monthly basis is unambiguous: the decision must land on 80 and not be
     # dragged by any ratings outside the window.
     for month in range(1, REGULARIZATION_REVIEW_MONTHS + 1):
         rating = await client.post(
             f"/api/evaluations/{maria['id']}/weekly",
             headers=employer,
             json={
-                **{competency: 4.0 for competency in COMPETENCIES},
+                **{competency: 80 for competency in COMPETENCIES},
                 "evaluation_date": (start + timedelta(days=(month - 1) * 30 + 1)).isoformat(),
             },
         )
@@ -191,7 +191,7 @@ async def test_regularization_recommendation(client):
     assert created.status_code == 201, created.text
     body = created.json()
     assert body["month_number"] == REGULARIZATION_REVIEW_MONTHS
-    assert body["overall_average"] == pytest.approx(4.0)
+    assert body["overall_average"] == pytest.approx(80)
     assert body["recommendation"] in ("Regularize", "Do Not Regularize")
 
     fetched = await client.get(
@@ -215,7 +215,7 @@ async def test_regularization_recommendation_ignores_months_after_the_fifth(clie
             headers=employer,
             json={
                 # Month 6 fails hard; months 1-5 are perfect.
-                **{competency: (1.0 if month > REGULARIZATION_REVIEW_MONTHS else 4.0)
+                **{competency: (1.0 if month > REGULARIZATION_REVIEW_MONTHS else 80)
                    for competency in COMPETENCIES},
                 "evaluation_date": (start + timedelta(days=(month - 1) * 30 + 1)).isoformat(),
             },
@@ -229,8 +229,8 @@ async def test_regularization_recommendation_ignores_months_after_the_fifth(clie
         f"/api/evaluations/{maria['id']}/regularization-recommendation", headers=employer
     )
     assert created.status_code == 201, created.text
-    # If month 6 leaked in, this would be well below 4.0.
-    assert created.json()["overall_average"] == pytest.approx(4.0)
+    # If month 6 leaked in, this would be well below 80.
+    assert created.json()["overall_average"] == pytest.approx(80)
 
 
 @pytest.mark.asyncio
@@ -241,7 +241,7 @@ async def test_regularization_recommendation_requires_day_150(client):
     await client.post(
         f"/api/evaluations/{carlos_id}/weekly",
         headers=employer,
-        json={competency: 4.5 for competency in COMPETENCIES},
+        json={competency: 90 for competency in COMPETENCIES},
     )
 
     response = await client.post(
@@ -292,7 +292,7 @@ async def test_monthly_summary_dispatch_and_acknowledge(client):
     await client.post(
         f"/api/evaluations/{carlos_id}/weekly",
         headers=employer,
-        json={competency: 3.5 for competency in COMPETENCIES},
+        json={competency: 70 for competency in COMPETENCIES},
     )
     rollup = await client.post(
         f"/api/interventions/{carlos_id}/monthly-rollup?month_number=2", headers=employer
@@ -328,7 +328,7 @@ async def test_notifications_created_on_dispatch(client):
     await client.post(
         f"/api/evaluations/{carlos_id}/weekly",
         headers=employer,
-        json={competency: 3.5 for competency in COMPETENCIES},
+        json={competency: 70 for competency in COMPETENCIES},
     )
     rollup = await client.post(
         f"/api/interventions/{carlos_id}/monthly-rollup?month_number=2", headers=employer
@@ -360,7 +360,7 @@ async def test_printable_report(client):
     await client.post(
         f"/api/evaluations/{carlos_id}/weekly",
         headers=supervisor,
-        json={competency: 4.0 for competency in COMPETENCIES},
+        json={competency: 80 for competency in COMPETENCIES},
     )
     response = await client.get(f"/api/evaluations/{carlos_id}/report", headers=supervisor)
     assert response.status_code == 200, response.text
@@ -385,17 +385,6 @@ async def test_report_pdf_download(client):
     assert len(response.content) > 500
 
 
-def test_to_percent_maps_the_scale_with_the_standard_at_80():
-    """The PDF's percentage is a projection of the stored 1.0-5.0 score."""
-    from backend.domain import to_percent
-
-    assert to_percent(1.0) == 20
-    assert to_percent(3.0) == 60
-    assert to_percent(4.0) == 80
-    assert to_percent(4.25) == 85
-    assert to_percent(5.0) == 100
-
-
 @pytest.mark.asyncio
 async def test_reports_library_generate_list_and_delete(client):
     """The report library records a generated report and removes it on delete."""
@@ -404,7 +393,7 @@ async def test_reports_library_generate_list_and_delete(client):
     await client.post(
         f"/api/evaluations/{carlos_id}/weekly",
         headers=employer,
-        json={competency: 4.0 for competency in COMPETENCIES},
+        json={competency: 80 for competency in COMPETENCIES},
     )
 
     created = await client.post(
@@ -480,11 +469,11 @@ async def test_employee_can_complete_approved_training(client):
         f"/api/evaluations/{carlos_id}/weekly",
         headers=employer,
         json={
-            "task_completion": 2.0,
-            "attendance_and_punctuality": 2.0,
-            "communication_and_teamwork": 3.0,
-            "initiative_and_adaptability": 3.0,
-            "quality_of_work": 2.0,
+            "task_completion": 40,
+            "attendance_and_punctuality": 40,
+            "communication_and_teamwork": 60,
+            "initiative_and_adaptability": 60,
+            "quality_of_work": 40,
         },
     )
     rollup = await client.post(

@@ -71,7 +71,7 @@ async def test_admin_cannot_access_kpi_rubrics(client):
     upsert = await client.put(
         "/api/kpi-rubrics/task_completion",
         headers=admin,
-        json={"target_score": 4.5, "weight": 0.25},
+        json={"target_score": 90, "weight": 0.25},
     )
     assert upsert.status_code == 403, upsert.text
 
@@ -110,7 +110,7 @@ async def test_employer_retains_write_access(client):
     upsert = await client.put(
         "/api/kpi-rubrics/task_completion",
         headers=employer,
-        json={"target_score": 4.0, "weight": 0.25},
+        json={"target_score": 80, "weight": 0.25},
     )
     assert upsert.status_code == 200, upsert.text
 
