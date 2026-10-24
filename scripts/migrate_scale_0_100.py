@@ -133,8 +133,17 @@ async def _apply(conn) -> None:
     )
 
 
-async def main(apply: bool) -> int:
-    engine = create_async_engine(get_settings().database_url)
+async def main(apply: bool, allow_sqlite: bool) -> int:
+    url = get_settings().database_url
+    if apply and not allow_sqlite and url.startswith("sqlite"):
+        print(
+            "REFUSING: --apply resolved to a SQLite database "
+            f"({url}).\nSet DATABASE_URL to the target database, or pass "
+            "--allow-sqlite if you really mean this local file.",
+            file=sys.stderr,
+        )
+        return 2
+    engine = create_async_engine(url)
     async with engine.begin() as conn:
         if await _already_done(conn):
             print("already migrated (marker present) - nothing to do")
@@ -156,5 +165,10 @@ if __name__ == "__main__":
     parser.add_argument(
         "--check", action="store_true", help="report only (the default)"
     )
+    parser.add_argument(
+        "--allow-sqlite",
+        action="store_true",
+        help="permit --apply against a SQLite file (local testing only)",
+    )
     args = parser.parse_args()
-    raise SystemExit(asyncio.run(main(args.apply)))
+    raise SystemExit(asyncio.run(main(args.apply, args.allow_sqlite)))
