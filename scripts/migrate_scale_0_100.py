@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import getpass
 import sys
 from datetime import datetime
 
@@ -36,7 +37,7 @@ from backend.audit_immutability import (  # noqa: E402
     AUDIT_TRIGGER_NO_UPDATE,
     statements_for,
 )
-from backend.config import get_settings  # noqa: E402
+from backend.config import Settings, get_settings  # noqa: E402
 
 FACTOR = 20
 MARKER = "scale_migration_0_100"
@@ -208,8 +209,36 @@ async def _apply(conn, dialect: str) -> None:
     )
 
 
+def _resolve_url() -> str:
+    """Return a usable connection URL, asking for one if the env var is missing.
+
+    The common failure is leaving ``DATABASE_URL`` as a placeholder or unset, which
+    otherwise surfaces as an opaque SQLAlchemy parse error. Prompting keeps the
+    value out of shell history and never echoes it.
+    """
+    configured = get_settings().database_url.strip()
+    if configured.startswith(("postgresql", "postgres", "sqlite")):
+        return configured
+
+    print(
+        "DATABASE_URL is not set in this terminal.\n"
+        "Paste the full connection string (it starts with postgresql:// or postgres://)\n"
+        "and press Enter. Nothing will be echoed."
+    )
+    entered = getpass.getpass("Connection string: ").strip().strip("'\"")
+    return Settings(database_url=entered).database_url
+
+
 async def main(apply: bool, allow_sqlite: bool) -> int:
-    url = get_settings().database_url
+    url = _resolve_url()
+    if not url.startswith(("postgresql", "sqlite")):
+        print(
+            "That does not look like a connection string. It should start with "
+            "postgresql:// (copy it from Render -> Environment -> DATABASE_URL, "
+            "or Neon -> Connect).",
+            file=sys.stderr,
+        )
+        return 2
     if apply and not allow_sqlite and url.startswith("sqlite"):
         print(
             "REFUSING: --apply resolved to a SQLite database "
