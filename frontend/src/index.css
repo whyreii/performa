@@ -189,7 +189,14 @@ html {
   position: relative;
   height: 4px;
   border-radius: 999px;
-  background: var(--line);
+  /* Three bands, so the fill's position reads against the scale rather than as a
+     progress bar. The 60 / 80 edges are injected from config/domain. */
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--bad) 20%, transparent) 0 var(--band-warn, 60%),
+    color-mix(in srgb, var(--warn) 20%, transparent) var(--band-warn, 60%) var(--band-good, 80%),
+    color-mix(in srgb, var(--good) 20%, transparent) var(--band-good, 80%) 100%
+  );
   margin-top: 9px;
 }
 .sc-ledger__track i {
@@ -212,6 +219,18 @@ html {
   font-size: var(--t-22);
   font-weight: 600;
   line-height: 1;
+  text-align: right;
+}
+/* The status word under the numeral: the non-colour cue for the tone. */
+.sc-ledger__s {
+  display: block;
+  margin-top: 3px;
+  font-family: var(--font);
+  font-size: var(--t-12);
+  font-weight: 400;
+  line-height: 1.2;
+  color: var(--ink-3);
+  white-space: nowrap;
 }
 
 /* GlideSelect as an app control — the single dropdown style. `--control` is the

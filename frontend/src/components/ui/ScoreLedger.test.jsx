@@ -38,6 +38,21 @@ describe('ScoreLedger', () => {
     expect(screen.getByText(/Deliverables completed on schedule/)).toBeInTheDocument();
   });
 
+  it('states each row status in words, not by colour alone', () => {
+    // WCAG 1.4.1: the tone must not be the only cue. 90 clears the 80 standard,
+    // 42 sits below the 60 gap floor.
+    render(<ScoreLedger competencies={COMPETENCIES} />);
+    expect(screen.getByText('meets')).toBeInTheDocument();
+    expect(screen.getByText('critical gap')).toBeInTheDocument();
+  });
+
+  it('draws the band edges from the shared thresholds', () => {
+    const { container } = render(<ScoreLedger competencies={COMPETENCIES} />);
+    const track = container.querySelector('.sc-ledger__track');
+    expect(track.style.getPropertyValue('--band-warn')).toBe('60%');
+    expect(track.style.getPropertyValue('--band-good')).toBe('80%');
+  });
+
   it('renders nothing extra for an empty competency list', () => {
     const { container } = render(<ScoreLedger competencies={[]} />);
     expect(container.querySelectorAll('.sc-ledger__row')).toHaveLength(0);
