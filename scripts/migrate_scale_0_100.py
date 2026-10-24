@@ -184,6 +184,9 @@ async def _apply(conn, dialect: str) -> None:
                 ).bindparams(name=AUDIT_TRIGGER_NO_UPDATE)
             )
         ).scalar_one_or_none()
+        # pg_trigger.tgenabled is "char"; asyncpg returns it as bytes, psycopg as str.
+        if isinstance(state, (bytes, bytearray)):
+            state = state.decode()
         if state != "O":
             raise RuntimeError(
                 "the audit immutability trigger is not re-enabled "
