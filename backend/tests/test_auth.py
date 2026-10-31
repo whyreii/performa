@@ -287,6 +287,35 @@ def test_login_throttle_blocks_after_max_failures():
         store.clear()
 
 
+@pytest.mark.asyncio
+async def test_login_allows_five_attempts_before_the_lockout_message(client):
+    """A user gets 5 failed sign-ins; "try again later" starts on the 6th request."""
+    from backend.routers import auth as auth_routes
+
+    assert auth_routes._MAX_FAILED_ATTEMPTS == 5
+
+    key = EMPLOYER_EMAIL.lower()
+    store = auth_routes._FAILED_ATTEMPTS
+    store.pop(key, None)
+    try:
+        for _ in range(auth_routes._MAX_FAILED_ATTEMPTS):
+            response = await client.post(
+                "/api/auth/login",
+                data={"username": EMPLOYER_EMAIL, "password": "NotThePassword1!"},
+            )
+            assert response.status_code == 401, response.text
+            assert response.json()["detail"] == "Incorrect email or password"
+
+        blocked = await client.post(
+            "/api/auth/login",
+            data={"username": EMPLOYER_EMAIL, "password": "NotThePassword1!"},
+        )
+        assert blocked.status_code == 429, blocked.text
+        assert "try again later" in blocked.json()["detail"]
+    finally:
+        store.pop(key, None)
+
+
 def test_login_throttle_evicts_oldest_not_all(monkeypatch):
     """At capacity, a new failure evicts only the oldest key.
 
