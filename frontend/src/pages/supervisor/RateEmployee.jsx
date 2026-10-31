@@ -88,7 +88,7 @@ export default function RateEmployee() {
   }, [employeeRubric]);
   const thresholdTarget = useMemo(() => {
     const values = Object.values(targetByKey).filter((v) => Number.isFinite(v));
-    return values.length ? Math.max(TARGET, ...values) : TARGET;
+    return values.length ? Math.max(...values) : TARGET;
   }, [targetByKey]);
 
   // Ratings are captured as whole percentages (1–100) and converted to the stored

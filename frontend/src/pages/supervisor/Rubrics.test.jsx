@@ -89,6 +89,68 @@ describe('Rubrics', () => {
     expect(payload.items.every((item) => item.target_score >= TARGET)).toBe(true);
   });
 
+  it('blocks saving when the organization weights exceed 100%', async () => {
+    kpiApi.list.mockResolvedValue(RUBRICS);
+    renderWithProviders(<Rubrics />, { route: '/rubrics', user: testUser('employer') });
+
+    expect(await screen.findByRole('heading', { name: 'KPI Configuration' })).toBeInTheDocument();
+
+    // 20% each = 100%; raising one row to 60% takes the total to 140%.
+    fireEvent.change(document.getElementById('weight-task_completion'), {
+      target: { value: '60' },
+    });
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('maximum is 100%');
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+
+    fireEvent.change(document.getElementById('weight-task_completion'), {
+      target: { value: '10' },
+    });
+    expect(screen.queryByText(/maximum is 100%/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeEnabled();
+  });
+
+  it('blocks creating a template whose weights exceed 100%', async () => {
+    kpiApi.list.mockResolvedValue(RUBRICS);
+    kpiTemplateApi.list.mockResolvedValue([]);
+
+    renderWithProviders(<Rubrics />, { route: '/rubrics', user: testUser('employer') });
+    fireEvent.click(await screen.findByRole('button', { name: 'New template' }));
+    fireEvent.change(screen.getByLabelText('Template name'), {
+      target: { value: 'Overweight' },
+    });
+
+    // 80 -> 110 total.
+    fireEvent.change(document.getElementById('tpl-weight-task_completion'), {
+      target: { value: '30' },
+    });
+
+    expect(await screen.findByText(/maximum is 100%/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Create template' })).toBeDisabled();
+    expect(kpiTemplateApi.create).not.toHaveBeenCalled();
+  });
+
+  it('accepts a target below 80 (owner decision: targets are 0-100)', async () => {
+    kpiApi.list.mockResolvedValue(RUBRICS);
+    kpiApi.saveAll.mockResolvedValue([]);
+
+    renderWithProviders(<Rubrics />, { route: '/rubrics', user: testUser('employer') });
+    await screen.findByRole('heading', { name: 'KPI Configuration' });
+
+    fireEvent.change(document.getElementById('target-task_completion'), {
+      target: { value: '70' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() =>
+      expect(kpiApi.saveAll).toHaveBeenCalledWith(
+        expect.arrayContaining([
+          { competency: 'task_completion', target_score: 70, weight: 0.2 },
+        ])
+      )
+    );
+  });
+
   it('keeps the industry presets after a template is created (no shared cache key)', async () => {
     kpiApi.list.mockResolvedValue(RUBRICS);
     kpiApi.templates.mockResolvedValue({ retail: RETAIL_TEMPLATE });

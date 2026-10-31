@@ -340,7 +340,7 @@ class MilestoneReport(BaseModel):
 class KpiRubricBase(BaseModel):
     organization_id: str = Field(..., max_length=100)
     competency: CompetencyEnum
-    target_score: float = Field(default=80.0, ge=80.0, le=100.0)
+    target_score: float = Field(default=80.0, ge=0.0, le=100.0)
     weight: float = Field(default=0.20, ge=0.0, le=1.0)
 
 
@@ -351,14 +351,14 @@ class KpiRubricCreate(KpiRubricBase):
 class KpiRubricUpdate(BaseModel):
     organization_id: Optional[str] = Field(default=None, max_length=100)
     competency: Optional[CompetencyEnum] = None
-    target_score: Optional[float] = Field(default=None, ge=80.0, le=100.0)
+    target_score: Optional[float] = Field(default=None, ge=0.0, le=100.0)
     weight: Optional[float] = Field(default=None, ge=0.0, le=1.0)
 
 
 class KpiRubricUpsert(BaseModel):
     """Employer-configurable target and weight for a single competency."""
 
-    target_score: float = Field(default=80.0, ge=80.0, le=100.0)
+    target_score: float = Field(default=80.0, ge=0.0, le=100.0)
     weight: float = Field(default=0.20, ge=0.0, le=1.0)
 
 
@@ -366,7 +366,7 @@ class KpiRubricBulkItem(BaseModel):
     """One competency's target and weight within a bulk save."""
 
     competency: CompetencyEnum
-    target_score: float = Field(..., ge=80.0, le=100.0)
+    target_score: float = Field(..., ge=0.0, le=100.0)
     weight: float = Field(..., ge=0.0, le=1.0)
 
 
@@ -397,7 +397,7 @@ class KpiTemplateItemIn(BaseModel):
     """One competency's target and weight inside a template."""
 
     competency: CompetencyEnum
-    target_score: float = Field(..., ge=80.0, le=100.0)
+    target_score: float = Field(..., ge=0.0, le=100.0)
     weight: float = Field(..., ge=0.0, le=1.0)
 
 
@@ -424,8 +424,17 @@ class KpiTemplateCreate(BaseModel):
             raise ValueError("Duplicate competency in a template")
         if len(competencies) != 5:
             raise ValueError("A template must set exactly the five competencies")
-        if sum(item.weight for item in value) <= 0:
+        total = sum(item.weight for item in value)
+        if total <= 0:
             raise ValueError("Total weight must be greater than 0")
+        # Weights are percentages: the set may sum to less than 100%, never more.
+        # The tiny epsilon keeps a legitimate 100.00% (five 20% shares) from being
+        # rejected by binary float rounding.
+        if total > 1.0 + 1e-9:
+            raise ValueError(
+                "Total weight cannot exceed 100% — reduce the weights so they "
+                "add up to 100% or less."
+            )
         return value
 
 

@@ -124,6 +124,8 @@ export default function Rubrics() {
   );
 
   const weightTotal = form.reduce((sum, row) => sum + (Number(row.weightPct) || 0), 0);
+  // Weights are percentages of one whole: the five together cap at 100%.
+  const weightOverLimit = weightTotal > 100 + 1e-6;
 
   // "Save changes" is a no-op until something actually differs from the saved rubrics.
   const isDirty = useMemo(() => {
@@ -189,6 +191,12 @@ export default function Rubrics() {
     setTemplateRows((rows) =>
       rows.map((row) => (row.key === key ? { ...row, [field]: value } : row))
     );
+
+  const templateWeightTotal = templateRows.reduce(
+    (sum, row) => sum + (Number(row.weightPct) || 0),
+    0
+  );
+  const templateWeightOverLimit = templateWeightTotal > 100 + 1e-6;
 
   const createTemplateMutation = useMutation({
     mutationFn: () =>
@@ -278,9 +286,16 @@ export default function Rubrics() {
         <section aria-label="KPI configuration">
           <SectionHead
             title="KPI Configuration"
-            subtitle={`Targets floored at the ${Math.round(TARGET)} regularizing standard · weights are relative`}
-            note={<Badge variant="neutral">Weights {weightTotal}%</Badge>}
+            subtitle="Targets 0–100 · weights total at most 100%"
+            note={<Badge variant={weightOverLimit ? 'bad' : 'neutral'}>Weights {weightTotal}%</Badge>}
           />
+
+          {weightOverLimit && (
+            <p role="alert" className="pb-2 text-12 text-bad">
+              Total weight is {weightTotal}% — the maximum is 100%. Lower a weight
+              before saving.
+            </p>
+          )}
 
           <div>
             {form.map((row) => (
@@ -298,8 +313,8 @@ export default function Rubrics() {
                     id={`target-${row.competency}`}
                     type="number"
                     inputMode="decimal"
-                    min={TARGET}
-                    max={TARGET + 1}
+                    min="0"
+                    max="100"
                     step={0.1}
                     value={row.target}
                     onChange={(e) => updateRow(row.competency, { target: e.target.value })}
@@ -362,7 +377,7 @@ export default function Rubrics() {
               </Button>
               <Button
                 variant="primary"
-                disabled={!isDirty}
+                disabled={!isDirty || weightOverLimit}
                 isLoading={saveMutation.isPending}
                 onClick={() => saveMutation.mutate()}
               >
@@ -383,8 +398,8 @@ export default function Rubrics() {
           />
           <p className="text-12 text-ink-3 mb-3 leading-relaxed">
             A template sets a target and weight for each competency and is assigned to one
-            employee. It can raise the 80 standard but never lower it. An employee without a
-            template uses the organization rubric above.
+            employee. Targets are 0–100 and the five weights total at most 100%. An employee
+            without a template uses the organization rubric above.
           </p>
 
           {rubricTemplates.length === 0 ? (
@@ -432,7 +447,7 @@ export default function Rubrics() {
           >
             <h3 className="text-16 font-semibold text-ink">New rubric template</h3>
             <p className="text-12 text-ink-3 mt-1">
-              Assigned per employee. Targets cannot go below the 80 standard.
+              Assigned per employee. Targets can be any value from 0 to 100.
             </p>
 
             <div className="mt-4">
@@ -457,7 +472,7 @@ export default function Rubrics() {
                       id={`tpl-target-${row.key}`}
                       className={inputClass}
                       type="number"
-                      min={TARGET}
+                      min="0"
                       max="100"
                       step="0.1"
                       value={row.target}
@@ -481,6 +496,19 @@ export default function Rubrics() {
               ))}
             </div>
 
+            <div className="mt-3 flex items-center justify-between text-12">
+              <span className="text-ink-3">Total weight</span>
+              <span className={`font-num ${templateWeightOverLimit ? 'text-bad' : 'text-ink-2'}`}>
+                {templateWeightTotal}% / 100%
+              </span>
+            </div>
+            {templateWeightOverLimit && (
+              <p role="alert" className="mt-1 text-12 text-bad">
+                Total weight is {templateWeightTotal}% — the maximum is 100%. Lower a
+                weight to create the template.
+              </p>
+            )}
+
             <div className="flex justify-end gap-3 pt-4 mt-4 border-t border-line">
               <Button type="button" variant="ghost" onClick={() => setIsTemplateModalOpen(false)}>
                 Cancel
@@ -488,7 +516,7 @@ export default function Rubrics() {
               <Button
                 type="button"
                 variant="primary"
-                disabled={!templateName.trim()}
+                disabled={!templateName.trim() || templateWeightOverLimit}
                 isLoading={createTemplateMutation.isPending}
                 onClick={() => createTemplateMutation.mutate()}
               >

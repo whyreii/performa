@@ -176,6 +176,14 @@ async def upsert_rubric(
                 "must keep a non-zero weight."
             ),
         )
+    if float(other_total) + float(payload.weight) > 1.0 + 1e-9:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=(
+                "Total weight cannot exceed 100% — reduce this weight so the "
+                "five competencies add up to 100% or less."
+            ),
+        )
 
     rubric = (
         await db.execute(
@@ -243,6 +251,16 @@ async def bulk_upsert_rubrics(
             detail=(
                 "Total weight must be greater than 0 — at least one competency "
                 "must keep a non-zero weight."
+            ),
+        )
+    # Weights are percentages of one whole: the five together may not exceed
+    # 100%. The epsilon absorbs binary float rounding on a legitimate 100.00%.
+    if sum(proposed.values()) > 1.0 + 1e-9:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=(
+                "Total weight cannot exceed 100% — reduce the weights so they "
+                "add up to 100% or less."
             ),
         )
 

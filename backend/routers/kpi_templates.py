@@ -5,8 +5,8 @@ is one of several named presets of the five statutory competencies, selected for
 individual employee through ``probationary_employees.kpi_template_id``
 (ARCHITECTURE.md §2).
 
-Targets stay bounded by the 80/100 statutory floor in the schema, so a template can
-raise the standard but never lower it.
+Targets are employer-set on the 0–100 scale and weights are relative, capped at
+100% in total (owner decision 2026-10-31: the previous 80 floor was removed).
 """
 from __future__ import annotations
 

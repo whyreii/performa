@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { Routes, Route } from 'react-router-dom';
 import EmployeeDetail from './EmployeeDetail';
-import { employeeApi, evaluationApi } from '../../api';
+import { employeeApi, evaluationApi, kpiTemplateApi } from '../../api';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import { employee, auditRows, scorecard, testUser } from '../../test/apiMock';
 
@@ -51,6 +51,7 @@ function primeHappyPath() {
 beforeEach(() => {
   localStorage.clear();
   vi.clearAllMocks();
+  kpiTemplateApi.list.mockResolvedValue([]);
 });
 
 describe('EmployeeDetail', () => {
@@ -75,6 +76,31 @@ describe('EmployeeDetail', () => {
     expect(
       await screen.findByText(/Feature importance for legal defensibility/)
     ).toBeInTheDocument();
+  });
+
+  it('shows the newly assigned rubric template without a manual reload', async () => {
+    primeHappyPath();
+    employeeApi.getById
+      .mockResolvedValueOnce(employee())
+      .mockResolvedValue(employee({ kpi_template_id: 't-1' }));
+    kpiTemplateApi.list.mockResolvedValue([{ id: 't-1', name: 'Field Ops', items: [] }]);
+    kpiTemplateApi.assign.mockResolvedValue({ employee_id: 'e-1', kpi_template_id: 't-1' });
+
+    renderDetail();
+    const picker = await screen.findByRole('combobox', { name: 'Rubric template' });
+    expect(picker).toHaveTextContent('Organization default');
+
+    fireEvent.keyDown(picker, { key: 'ArrowDown' }); // open
+    fireEvent.keyDown(picker, { key: 'ArrowDown' }); // move to Field Ops
+    fireEvent.keyDown(picker, { key: 'Enter' }); // pick
+
+    await waitFor(() => expect(kpiTemplateApi.assign).toHaveBeenCalledWith('e-1', 't-1'));
+    // The employee query is invalidated on success, so the selector updates.
+    await waitFor(() =>
+      expect(screen.getByRole('combobox', { name: 'Rubric template' })).toHaveTextContent(
+        'Field Ops'
+      )
+    );
   });
 
   it('opens the status transition dialog', async () => {

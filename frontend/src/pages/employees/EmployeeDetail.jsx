@@ -197,7 +197,13 @@ export default function EmployeeDetail() {
   const assignTemplateMutation = useMutation({
     mutationFn: (templateId) => kpiTemplateApi.assign(id, templateId || null),
     onSuccess: () => {
+      // The selector's value and the scorecard targets both come from queries
+      // keyed on this employee; without these, the dropdown snaps back to the
+      // previous template and the targets stay stale.
+      queryClient.invalidateQueries({ queryKey: ['employee', id] });
       queryClient.invalidateQueries({ queryKey: ['employees'] });
+      queryClient.invalidateQueries({ queryKey: ['scorecard', id] });
+      queryClient.invalidateQueries({ queryKey: ['employee-rubric', id] });
       toast.success('Rubric template updated.');
     },
     onError: (err) => toast.error(getApiErrorMessage(err, 'Failed to update the template.')),
@@ -276,13 +282,14 @@ export default function EmployeeDetail() {
     retry: false,
   });
 
-  // Overall regularization target for the trend marker (max configured target,
-  // floored at TARGET) — never a hardcoded 4.0 / 80%.
+  // Overall regularization target for the trend marker: the highest configured
+  // competency target (targets are employer-set 0-100; the 80 standard is only
+  // the fallback when the scorecard carries none).
   const overallTarget = useMemo(() => {
     const targets = (scorecard?.competencies || [])
       .map((c) => Number(c.target))
       .filter((v) => Number.isFinite(v));
-    return targets.length ? Math.max(TARGET, ...targets) : TARGET;
+    return targets.length ? Math.max(...targets) : TARGET;
   }, [scorecard]);
 
   // Feature importance for the ML Risk Explanation: rank each competency by how

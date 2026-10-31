@@ -8,8 +8,9 @@ export const PROBATION_MONTH_DAYS = 30;
 // Whole 30-day probation months in the 180-day term (mirrors the backend).
 export const PROBATION_MONTHS = PROBATION_DAYS / PROBATION_MONTH_DAYS;
 
-// Article 296 regularizing standard: an immutable 80/100 floor. Employers may
-// set higher per-competency targets via /api/kpi-rubrics, but never lower.
+// Article 296 regularizing standard (80/100). It is the benchmark for a score's
+// band and for regularization, but it is not a floor on employer-set rubric
+// targets: those are configurable 0-100 (owner decision 2026-10-31).
 export const TARGET = 80;
 
 // Score-key floor: a competency below this is a "critical gap" (the single 3.0

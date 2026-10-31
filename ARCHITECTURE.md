@@ -51,9 +51,10 @@ answer `503 "AI risk model is unavailable"`. Guarded by `backend/tests/guardrail
 - **Rubric templates (Employer-defined, per employee)**: `KpiRubric` remains the organization-wide
   default. An Employer may create named **rubric templates** (`kpi_templates` + `kpi_template_items`,
   `backend/routers/kpi_templates.py`) — one target and weight for each of the five competencies — and
-  assign one to an individual employee (`probationary_employees.kpi_template_id`). A template can
-  **raise** a competency's target but never lower it below 80 (every target is `ge=80`), and it can
-  only re-target or re-weight the five: it can never add, remove, or rename a competency. A template
+  assign one to an individual employee (`probationary_employees.kpi_template_id`). A template sets
+  each competency's target (0–100, `ge=0, le=100`) and weight (the five total at most 100%): owner
+  decision 2026-10-31 removed the former 80 floor on targets. It can only re-target or re-weight the
+  five: it can never add, remove, or rename a competency. A template
   assigned to any employee cannot be deleted (409), because that would silently move those employees
   back to the organization default and change the standard they are measured against. `scoring.py`
   resolves an employee's rubric as template-first, organization default otherwise.
@@ -112,9 +113,11 @@ Agents: do not guess on anything in this section.
 
 1. **Day-count convention**: the start date is **Day 0**; `days_elapsed = (manila_today() - start_date).days`.
    **Day 180** is the statutory cap (`day_180_date = start_date + 180`) and is still a valid probation day.
-2. **The 80 standard**: the **capstone's immutable regularizing benchmark** — a hard floor of **80 / 100
-   across all 5 competencies** (`default=80, ge=80, le=100` in `backend/schemas.py`). Employers may set
-   **higher** targets (e.g. 90) but never lower. The 0–100 scale replaced the earlier 1.0–5.0 scale on
+2. **The 80 standard**: the **capstone's immutable regularizing benchmark** — **80 / 100 across all 5
+   competencies** defines the score bands, classification, and regularization basis (`default=80` in
+   `backend/schemas.py`). Rubric **targets** are separate employer configuration: 0–100 per competency
+   (`ge=0, le=100`), with the five weights totaling at most 100% (owner decision 2026-10-31 removed the
+   former 80 floor on targets). The 0–100 scale replaced the earlier 1.0–5.0 scale on
    2026-10-23 (owner decision, adviser-flagged); stored scores were multiplied by 20 and the audit hash
    chain was recomputed in order, with the migration recorded in the system activity log.
 3. **Admin access to performance data**: **none** (Manuscript Scope of the Study, as amended). Admin has no
@@ -126,7 +129,7 @@ Agents: do not guess on anything in this section.
    **not configurable**. `GET /api/admin/settings` (`backend/routers/admin.py`) exposes `DEADLINE_THRESHOLDS`
    to the Admin for **oversight only** (non-configurable cutoffs).
 5. **KPIs vs competencies**: exactly the **5 statutory competencies**. "KPI configuration" = setting the
-   **weight** and **target (≥ 80)** for those 5, plus industry **template presets** (`docs/DECISIONS.md` J2).
+   **weight** and **target (0–100)** for those 5, plus industry **template presets** (`docs/DECISIONS.md` J2).
    Arbitrary per-role KPIs are out of scope.
 6. **Score corrections / audit**: any score change appends an **immutable** `EvaluationAuditLog` record
    (one per changed competency; no edit/delete path); monthly rollups **lock (HTTP 409)** once dispatched

@@ -1,9 +1,10 @@
 """Employer-defined KPI rubric templates, applied **per employee**.
 
 `ARCHITECTURE.md` §2: a template is a named preset of the five statutory
-competencies, selected for an individual employee. An unassigned employee keeps the
-organization default (`KpiRubric`), so this feature can never lower the 80 floor —
-the schema rejects a target below it.
+competencies, selected for an individual employee. Targets are employer-set on
+the 0–100 scale (owner decision 2026-10-31 removed the former 80 floor) and the
+five weights may total at most 100%. An unassigned employee keeps the
+organization default (`KpiRubric`).
 """
 from __future__ import annotations
 
@@ -76,7 +77,7 @@ async def test_duplicate_template_name_is_rejected(client):
 
 
 @pytest.mark.asyncio
-async def test_a_template_must_cover_the_five_and_respect_the_4_0_floor(client):
+async def test_a_template_must_cover_the_five_and_stay_within_0_to_100(client):
     employer = await login_user(client, EMPLOYER_EMAIL)
 
     partial = {"name": "Partial", "items": _items()[:4]}
@@ -84,10 +85,41 @@ async def test_a_template_must_cover_the_five_and_respect_the_4_0_floor(client):
         await client.post("/api/kpi-templates", headers=employer, json=partial)
     ).status_code == 422
 
-    below_floor = {"name": "Too Low", "items": _items(target=70)}
+    above_max = {"name": "Too High", "items": _items(target=101)}
     assert (
-        await client.post("/api/kpi-templates", headers=employer, json=below_floor)
+        await client.post("/api/kpi-templates", headers=employer, json=above_max)
     ).status_code == 422
+
+    # Owner decision 2026-10-31: targets are 0-100, so a below-80 target is valid.
+    below_standard = {"name": "Below standard", "items": _items(target=70)}
+    accepted = await client.post(
+        "/api/kpi-templates", headers=employer, json=below_standard
+    )
+    assert accepted.status_code == 201, accepted.text
+    assert {item["target_score"] for item in accepted.json()["items"]} == {70}
+
+
+@pytest.mark.asyncio
+async def test_template_weights_cannot_exceed_one_hundred_percent(client):
+    """A template's five weights may add up to 100%, never more."""
+    employer = await login_user(client, EMPLOYER_EMAIL)
+
+    overweight = {
+        "name": "Overweight",
+        "items": [
+            {"competency": competency, "target_score": 80, "weight": 0.30}
+            for competency in COMPETENCIES
+        ],
+    }
+    rejected = await client.post("/api/kpi-templates", headers=employer, json=overweight)
+    assert rejected.status_code == 422, rejected.text
+    assert "100%" in rejected.text
+
+    # Exactly 100% (five 20% shares) is still accepted.
+    accepted = await client.post(
+        "/api/kpi-templates", headers=employer, json=_payload("Exact")
+    )
+    assert accepted.status_code == 201, accepted.text
 
 
 @pytest.mark.asyncio

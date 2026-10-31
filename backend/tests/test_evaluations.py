@@ -126,7 +126,7 @@ async def test_kpi_rubrics_defaults_and_update(client):
     update = await client.put(
         "/api/kpi-rubrics/task_completion",
         headers=employer,
-        json={"target_score": 90, "weight": 0.25},
+        json={"target_score": 90, "weight": 0.15},
     )
     assert update.status_code == 200, update.text
     assert update.json()["target_score"] == 90
@@ -161,6 +161,40 @@ async def test_kpi_rubrics_bulk_save_is_atomic(client):
     assert bad.status_code == 422, bad.text
     after = await client.get("/api/kpi-rubrics", headers=employer)
     assert {r["competency"]: float(r["weight"]) for r in after.json()} == weights
+
+
+@pytest.mark.asyncio
+async def test_weights_cannot_exceed_one_hundred_percent(client):
+    """The five weights are percentages of one whole; together they cap at 100%."""
+    employer = await login_user(client, EMPLOYER_EMAIL)
+    await client.get("/api/kpi-rubrics", headers=employer)  # provision defaults
+
+    overweight = [
+        {"competency": competency, "target_score": 80, "weight": 0.30}
+        for competency in COMPETENCIES
+    ]
+    bulk = await client.put(
+        "/api/kpi-rubrics", headers=employer, json={"items": overweight}
+    )
+    assert bulk.status_code == 422, bulk.text
+    assert "100%" in bulk.json()["detail"]
+
+    # A single-competency write that would push the total over 100% is refused too.
+    single = await client.put(
+        "/api/kpi-rubrics/task_completion",
+        headers=employer,
+        json={"target_score": 80, "weight": 1.0},
+    )
+    assert single.status_code == 422, single.text
+
+    # Exactly 100% remains valid.
+    exact = [
+        {"competency": competency, "target_score": 80, "weight": 0.20}
+        for competency in COMPETENCIES
+    ]
+    ok = await client.put("/api/kpi-rubrics", headers=employer, json={"items": exact})
+    assert ok.status_code == 200, ok.text
+    assert sum(float(row["weight"]) for row in ok.json()) == 1.0
 
 
 @pytest.mark.asyncio
@@ -314,7 +348,7 @@ async def test_kpi_config_changes_are_audited_and_listed(client):
     update = await client.put(
         "/api/kpi-rubrics/task_completion",
         headers=employer,
-        json={"target_score": 90, "weight": 0.25},
+        json={"target_score": 90, "weight": 0.15},
     )
     assert update.status_code == 200, update.text
 
