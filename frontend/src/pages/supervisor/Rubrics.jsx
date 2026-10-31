@@ -375,13 +375,16 @@ export default function Rubrics() {
                   setSelectedTemplate('');
                 }}
               >
-                <option value="">Choose a template…</option>
+                <option value="" disabled>Load a preset…</option>
                 {Object.keys(templates).map((key) => (
                   <option key={key} value={key}>
                     {prettyTemplate(key)}
                   </option>
                 ))}
               </select>
+              <p className="mt-1 text-12 text-ink-3">
+                Loads the preset into the fields · Save changes persists it
+              </p>
             </div>
             <div className="flex items-center gap-2 lg:ml-auto">
               {isDirty && <span className="text-12 text-ink-3">Unsaved changes</span>}
