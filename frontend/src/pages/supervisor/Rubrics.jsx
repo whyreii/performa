@@ -366,7 +366,13 @@ export default function Rubrics() {
                 id="kpi-template"
                 className={inputClass}
                 value={selectedTemplate}
-                onChange={(e) => setSelectedTemplate(e.target.value)}
+                onChange={(e) => {
+                  // Selecting a preset loads it into the fields straight away;
+                  // nothing is persisted until Save changes.
+                  const name = e.target.value;
+                  setSelectedTemplate(name);
+                  if (name) applyTemplate(name);
+                }}
               >
                 <option value="">Choose a template…</option>
                 {Object.keys(templates).map((key) => (
@@ -376,13 +382,6 @@ export default function Rubrics() {
                 ))}
               </select>
             </div>
-            <Button
-              variant="secondary"
-              disabled={!selectedTemplate}
-              onClick={() => applyTemplate(selectedTemplate)}
-            >
-              Apply template
-            </Button>
             <div className="flex items-center gap-2 lg:ml-auto">
               {isDirty && <span className="text-12 text-ink-3">Unsaved changes</span>}
               <Button

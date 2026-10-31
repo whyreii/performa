@@ -52,7 +52,8 @@ describe('Rubrics', () => {
     ).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText('Industry template'), { target: { value: 'retail' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Apply template' }));
+    // Selecting the preset loads it immediately — no separate Apply click.
+    expect(document.getElementById('target-task_completion').value).toBe('90');
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
 
     // One atomic save carrying all five competencies (was five parallel PUTs).
@@ -214,7 +215,6 @@ describe('Rubrics', () => {
       within(screen.getByLabelText('Industry template')).getByRole('option', { name: 'Retail' })
     ).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Industry template'), { target: { value: 'retail' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Apply template' }));
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
 
     await waitFor(() =>
