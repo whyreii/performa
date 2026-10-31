@@ -216,6 +216,48 @@ async def test_a_target_can_be_set_below_the_80_standard(client):
 
 
 @pytest.mark.asyncio
+async def test_industry_preset_edits_are_saved_per_tenant(client):
+    """Saving a loaded preset stores the tenant's copy; the shared library is untouched."""
+    employer = await login_user(client, EMPLOYER_EMAIL)
+    library = (await client.get("/api/kpi-rubrics/templates", headers=employer)).json()
+    assert library["retail"]["task_completion"]["target_score"] == 80
+
+    edited = [
+        {
+            "competency": competency,
+            "target_score": 85 if competency == "task_completion" else 80,
+            "weight": library["retail"][competency]["weight"],
+        }
+        for competency in COMPETENCIES
+    ]
+    saved = await client.put(
+        "/api/kpi-rubrics/templates/retail", headers=employer, json={"items": edited}
+    )
+    assert saved.status_code == 200, saved.text
+
+    merged = (await client.get("/api/kpi-rubrics/templates", headers=employer)).json()
+    assert merged["retail"]["task_completion"]["target_score"] == 85
+    # Other presets and the library defaults are untouched.
+    assert merged["bpo"]["task_completion"]["target_score"] == 80
+
+    # Unknown presets are 404; over-100% weights are rejected.
+    assert (
+        await client.put(
+            "/api/kpi-rubrics/templates/nope", headers=employer, json={"items": edited}
+        )
+    ).status_code == 404
+    heavy = [
+        {"competency": competency, "target_score": 80, "weight": 0.30}
+        for competency in COMPETENCIES
+    ]
+    assert (
+        await client.put(
+            "/api/kpi-rubrics/templates/retail", headers=employer, json={"items": heavy}
+        )
+    ).status_code == 422
+
+
+@pytest.mark.asyncio
 async def test_kpi_trend(client):
     """The trend endpoint returns chronological monthly competency averages."""
     supervisor = await login_user(client, SUPERVISOR_EMAIL)

@@ -6,6 +6,8 @@ weight 0.20) are provisioned lazily per organization and can be reset.
 """
 from __future__ import annotations
 
+import json
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -14,9 +16,10 @@ from ..audit import record_activity
 from ..auth import get_current_user, require_role
 from ..database import get_db
 from ..ml.catalog import COMPETENCIES
-from ..models import ActivityLog, CompetencyEnum, KpiRubric, User, UserRole
+from ..models import ActivityLog, CompetencyEnum, KpiPresetOverride, KpiRubric, User, UserRole
 from ..schemas import (
     ActivityLogResponse,
+    KpiIndustryPresetUpdate,
     KpiRubricBulkUpsert,
     KpiRubricResponse,
     KpiRubricUpsert,
@@ -97,6 +100,43 @@ async def _ensure_defaults(db: AsyncSession, organization_id: str) -> list[KpiRu
     return rows
 
 
+async def _preset_overrides(
+    db: AsyncSession, organization_id: str
+) -> dict[str, dict[str, dict[str, float]]]:
+    """This tenant's edited copies of the built-in industry presets."""
+    rows = (
+        await db.execute(
+            select(KpiPresetOverride).where(
+                KpiPresetOverride.organization_id == organization_id
+            )
+        )
+    ).scalars().all()
+    overrides: dict[str, dict[str, dict[str, float]]] = {}
+    for row in rows:
+        try:
+            parsed = json.loads(row.items)
+        except (TypeError, ValueError):
+            # A corrupt override must never break the picker: fall back to defaults.
+            continue
+        if isinstance(parsed, dict):
+            overrides[row.preset_key] = parsed
+    return overrides
+
+
+def _merge_presets(
+    overrides: dict[str, dict[str, dict[str, float]]],
+) -> dict[str, dict[str, dict[str, float]]]:
+    """The shared library with the tenant's edited presets swapped in."""
+    merged: dict[str, dict[str, dict[str, float]]] = {
+        key: {competency: dict(values) for competency, values in preset.items()}
+        for key, preset in INDUSTRY_TEMPLATES.items()
+    }
+    for key, items in overrides.items():
+        if key in merged:
+            merged[key] = items
+    return merged
+
+
 @router.get("", response_model=list[KpiRubricResponse], summary="List KPI rubrics")
 async def list_rubrics(
     db: AsyncSession = Depends(get_db),
@@ -134,10 +174,69 @@ async def rubric_history(
 
 @router.get("/templates", summary="Industry KPI template library")
 async def list_templates(
+    db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> dict:
-    """Return the pre-built KPI templates by industry."""
-    return INDUSTRY_TEMPLATES
+    """Return the built-in presets with this tenant's edits applied."""
+    return _merge_presets(await _preset_overrides(db, current_user.organization_id))
+
+
+@router.put(
+    "/templates/{preset_key}",
+    summary="Save this tenant's copy of an industry preset (Employer)",
+)
+async def update_industry_preset(
+    preset_key: str,
+    payload: KpiIndustryPresetUpdate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_role(UserRole.EMPLOYER)),
+) -> dict:
+    """Persist the employer's edits to one built-in industry preset.
+
+    The library itself is shared and never mutated: the edited five targets and
+    weights are stored per tenant, so re-selecting the preset returns their copy.
+    """
+    if preset_key not in INDUSTRY_TEMPLATES:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Preset not found"
+        )
+
+    items = {
+        item.competency.value: {
+            "target_score": float(item.target_score),
+            "weight": float(item.weight),
+        }
+        for item in payload.items
+    }
+    row = (
+        await db.execute(
+            select(KpiPresetOverride).where(
+                KpiPresetOverride.organization_id == current_user.organization_id,
+                KpiPresetOverride.preset_key == preset_key,
+            )
+        )
+    ).scalar_one_or_none()
+    if row is None:
+        db.add(
+            KpiPresetOverride(
+                organization_id=current_user.organization_id,
+                preset_key=preset_key,
+                items=json.dumps(items),
+            )
+        )
+    else:
+        row.items = json.dumps(items)
+
+    record_activity(
+        db,
+        organization_id=current_user.organization_id,
+        actor=current_user,
+        action="kpi.preset_update",
+        entity_type="kpi_preset",
+        detail=f"{preset_key}: {len(items)} competencies",
+    )
+    await db.commit()
+    return items
 
 
 @router.put(

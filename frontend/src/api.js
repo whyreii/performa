@@ -200,6 +200,12 @@ export const kpiApi = {
     const response = await apiClient.put('/api/kpi-rubrics', { items });
     return response.data;
   },
+  savePreset: async (presetKey, items) => {
+    const response = await apiClient.put(`/api/kpi-rubrics/templates/${presetKey}`, {
+      items,
+    });
+    return response.data;
+  },
   history: async () => {
     const response = await apiClient.get('/api/kpi-rubrics/history');
     return response.data;

@@ -93,6 +93,7 @@ MATRIX = {
     ("PUT", "/api/kpi-rubrics/{competency}"): {"employer"},
     ("PUT", "/api/kpi-rubrics"): {"employer"},
     ("POST", "/api/kpi-rubrics/reset"): {"employer"},
+    ("PUT", "/api/kpi-rubrics/templates/{preset_key}"): {"employer"},
     ("GET", "/api/kpi-templates"): {"employer", "supervisor"},
     ("POST", "/api/kpi-templates"): {"employer"},
     ("PUT", "/api/kpi-templates/{template_id}"): {"employer"},
@@ -140,6 +141,7 @@ def _url(path: str, real_emp_id: str) -> str:
         "{kpi_id}": FAKE_ID,
         "{template_id}": FAKE_ID,
         "{competency}": "task_completion",
+        "{preset_key}": "retail",
     }.items():
         path = path.replace(token, value)
     return path

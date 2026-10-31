@@ -142,19 +142,26 @@ export default function Rubrics() {
   const saveMutation = useMutation({
     // One atomic request: the server applies the whole set in a single
     // transaction, so a failure never leaves a half-applied configuration.
-    mutationFn: () =>
-      kpiApi.saveAll(
-        form.map((row) => ({
-          competency: row.competency,
-          target_score: Number(row.target),
-          weight: (Number(row.weightPct) || 0) / 100,
-        }))
-      ),
+    mutationFn: async () => {
+      const items = form.map((row) => ({
+        competency: row.competency,
+        target_score: Number(row.target),
+        weight: (Number(row.weightPct) || 0) / 100,
+      }));
+      const saved = await kpiApi.saveAll(items);
+      // When a preset is loaded, saving also stores this tenant's edited copy of
+      // it, so selecting that preset later returns these values, not the defaults.
+      if (selectedTemplate) {
+        await kpiApi.savePreset(selectedTemplate, items);
+      }
+      return saved;
+    },
     onMutate: () => setSaveError(''),
     onSuccess: () => {
       setSaveError('');
       queryClient.invalidateQueries({ queryKey: ['kpi-rubrics'] });
       queryClient.invalidateQueries({ queryKey: ['kpi-history'] });
+      queryClient.invalidateQueries({ queryKey: ['kpi-industry-templates'] });
       toast.success('KPI configuration saved.');
     },
     onError: (err) => {
@@ -195,6 +202,35 @@ export default function Rubrics() {
       weightPct: '20',
     }))
   );
+
+  // A saved rubric that matches a preset (including this tenant's edited copy)
+  // is shown as that preset, so the choice is visible after a reload.
+  useEffect(() => {
+    if (selectedTemplate) return;
+    if (!dbRubrics.length || !Object.keys(templates).length) return;
+    const savedMap = Object.fromEntries(
+      dbRubrics.map((row) => [
+        row.competency,
+        {
+          target: Math.round(Number(row.target_score)),
+          weight: Math.round(Number(row.weight) * 100),
+        },
+      ])
+    );
+    if (COMPETENCIES.some((competency) => !savedMap[competency.key])) return;
+    const match = Object.keys(templates).find((key) => {
+      const preset = templates[key];
+      return COMPETENCIES.every((competency) => {
+        const item = preset[competency.key];
+        return (
+          item &&
+          Math.round(Number(item.target_score)) === savedMap[competency.key].target &&
+          Math.round(Number(item.weight) * 100) === savedMap[competency.key].weight
+        );
+      });
+    });
+    if (match) setSelectedTemplate(match);
+  }, [dbRubrics, templates, selectedTemplate]);
 
   const setTemplateRow = (key, field, value) =>
     setTemplateRows((rows) =>
@@ -383,8 +419,8 @@ export default function Rubrics() {
                 ))}
               </select>
               <p className="mt-1 text-12 text-ink-3">
-                Presets are read-only · loading one fills the fields · Save changes
-                updates your rubric
+                Presets can be customized · Save changes updates this preset and your
+                rubric
               </p>
             </div>
             <div className="flex items-center gap-2 lg:ml-auto">

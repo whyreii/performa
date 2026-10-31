@@ -24,7 +24,10 @@ const RETAIL_TEMPLATE = {
   initiative_and_adaptability: { target_score: 80, weight: 0.15 },
 };
 
-beforeEach(() => localStorage.clear());
+beforeEach(() => {
+  localStorage.clear();
+  vi.clearAllMocks();
+});
 
 describe('Rubrics', () => {
   it('renders the five competency rubrics with targets from the API', async () => {
@@ -70,6 +73,11 @@ describe('Rubrics', () => {
       { competency: 'communication_and_teamwork', target_score: 80, weight: 0.15 },
       { competency: 'initiative_and_adaptability', target_score: 80, weight: 0.15 },
     ]);
+    // Saving while a preset is loaded also stores this tenant's edited copy.
+    expect(kpiApi.savePreset).toHaveBeenCalledWith(
+      'retail',
+      expect.arrayContaining([{ competency: 'task_completion', target_score: 90, weight: 0.3 }])
+    );
   });
 
   it('creates a rubric template covering all five competencies', async () => {

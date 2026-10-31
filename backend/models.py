@@ -323,6 +323,35 @@ class KpiTemplateItem(Base):
     )
 
 
+class KpiPresetOverride(Base):
+    """A tenant's customized copy of one industry KPI preset.
+
+    The built-in presets live in ``routers/kpi.py`` (``INDUSTRY_TEMPLATES``) and
+    are shared by every tenant. When an Employer edits a loaded preset and saves,
+    the five target/weight pairs are stored here for that tenant only, so
+    selecting the preset again returns their values, not the platform defaults.
+    """
+
+    __tablename__ = "kpi_preset_overrides"
+    __table_args__ = (
+        UniqueConstraint(
+            "organization_id", "preset_key", name="uq_kpi_preset_override"
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    organization_id: Mapped[str] = mapped_column(String(100), index=True, nullable=False)
+    preset_key: Mapped[str] = mapped_column(String(50), nullable=False)
+    # JSON: {"task_completion": {"target_score": 85.0, "weight": 0.25}, ...}
+    items: Mapped[str] = mapped_column(Text, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )
+
+
 class WeeklyEvaluation(Base):
     """A weekly rating of an employee across the five fixed competencies."""
 

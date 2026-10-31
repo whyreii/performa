@@ -85,6 +85,18 @@ Unique constraints: (custom_kpi_id, employee_id)
 | prior_score | FLOAT | yes | no | no |  |  |
 | record_hash | VARCHAR(64) | yes | no | no |  |  |
 
+### `kpi_preset_overrides`
+
+| Column | Type | Nullable | PK | Unique | Default | Foreign key |
+|---|---|---|---|---|---|---|
+| id | CHAR(32) | no | yes | no | uuid.uuid4 |  |
+| items | TEXT | no | no | no |  |  |
+| organization_id | VARCHAR(100) | no | no | no |  |  |
+| preset_key | VARCHAR(50) | no | no | no |  |  |
+| updated_at | DATETIME | no | no | no | now() |  |
+
+Unique constraints: (organization_id, preset_key)
+
 ### `kpi_rubrics`
 
 | Column | Type | Nullable | PK | Unique | Default | Foreign key |
@@ -345,6 +357,7 @@ Auth column is read from the FastAPI dependency graph.
 | GET | `/api/kpi-rubrics/history` | roles: employer | rubric_history |
 | POST | `/api/kpi-rubrics/reset` | roles: employer | reset_rubrics |
 | GET | `/api/kpi-rubrics/templates` | authenticated (any role) | list_templates |
+| PUT | `/api/kpi-rubrics/templates/{preset_key}` | roles: employer | update_industry_preset |
 | PUT | `/api/kpi-rubrics/{competency}` | roles: employer | upsert_rubric |
 | GET | `/api/kpi-templates` | roles: employer, supervisor | list_templates |
 | POST | `/api/kpi-templates` | roles: employer | create_template |

@@ -409,6 +409,29 @@ class KpiTemplateItemResponse(KpiTemplateItemIn):
     id: uuid.UUID
 
 
+def _validate_preset_items(
+    value: list["KpiTemplateItemIn"],
+) -> list["KpiTemplateItemIn"]:
+    """Shared rule for any five-item preset: unique, all five, weight in (0, 1]."""
+    competencies = {item.competency for item in value}
+    if len(competencies) != len(value):
+        raise ValueError("Duplicate competency in a template")
+    if len(competencies) != 5:
+        raise ValueError("A template must set exactly the five competencies")
+    total = sum(item.weight for item in value)
+    if total <= 0:
+        raise ValueError("Total weight must be greater than 0")
+    # Weights are percentages: the set may sum to less than 100%, never more.
+    # The tiny epsilon keeps a legitimate 100.00% (five 20% shares) from being
+    # rejected by binary float rounding.
+    if total > 1.0 + 1e-9:
+        raise ValueError(
+            "Total weight cannot exceed 100% — reduce the weights so they "
+            "add up to 100% or less."
+        )
+    return value
+
+
 class KpiTemplateCreate(BaseModel):
     """A named preset covering all five competencies."""
 
@@ -421,23 +444,20 @@ class KpiTemplateCreate(BaseModel):
         cls, value: list[KpiTemplateItemIn]
     ) -> list[KpiTemplateItemIn]:
         """A template must set each statutory competency once, with weight > 0 total."""
-        competencies = {item.competency for item in value}
-        if len(competencies) != len(value):
-            raise ValueError("Duplicate competency in a template")
-        if len(competencies) != 5:
-            raise ValueError("A template must set exactly the five competencies")
-        total = sum(item.weight for item in value)
-        if total <= 0:
-            raise ValueError("Total weight must be greater than 0")
-        # Weights are percentages: the set may sum to less than 100%, never more.
-        # The tiny epsilon keeps a legitimate 100.00% (five 20% shares) from being
-        # rejected by binary float rounding.
-        if total > 1.0 + 1e-9:
-            raise ValueError(
-                "Total weight cannot exceed 100% — reduce the weights so they "
-                "add up to 100% or less."
-            )
-        return value
+        return _validate_preset_items(value)
+
+
+class KpiIndustryPresetUpdate(BaseModel):
+    """A tenant's edited copy of one built-in industry preset."""
+
+    items: list[KpiTemplateItemIn] = Field(..., min_length=5, max_length=5)
+
+    @field_validator("items")
+    @classmethod
+    def _exactly_the_five(
+        cls, value: list[KpiTemplateItemIn]
+    ) -> list[KpiTemplateItemIn]:
+        return _validate_preset_items(value)
 
 
 class KpiTemplateUpdate(KpiTemplateCreate):
