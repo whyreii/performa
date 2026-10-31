@@ -51,15 +51,13 @@ describe('Rubrics', () => {
       await screen.findByRole('heading', { name: 'KPI Configuration' })
     ).toBeInTheDocument();
 
-    const picker = screen.getByLabelText('Industry template');
-    // Open the preset menu (keyboard mirrors a click) and take the first preset.
-    fireEvent.keyDown(picker, { key: 'ArrowDown' });
-    fireEvent.keyDown(picker, { key: 'Enter' });
+    fireEvent.change(screen.getByLabelText('Industry template'), {
+      target: { value: 'retail' },
+    });
     // Selecting the preset loads it immediately — no separate Apply click.
     expect(document.getElementById('target-task_completion').value).toBe('90');
-    // ...and the control returns to the placeholder so it never looks like the
-    // saved configuration is "Retail".
-    expect(picker).toHaveTextContent('Load a preset…');
+    // ...and it stays selected so the choice is visible.
+    expect(screen.getByLabelText('Industry template').value).toBe('retail');
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
 
     // One atomic save carrying all five competencies (was five parallel PUTs).
@@ -203,9 +201,9 @@ describe('Rubrics', () => {
     renderWithProviders(<Rubrics />, { route: '/rubrics', user: testUser('employer') });
 
     const industryPicker = await screen.findByLabelText('Industry template');
-    fireEvent.keyDown(industryPicker, { key: 'ArrowDown' });
-    expect(await screen.findByRole('option', { name: 'Retail' })).toBeInTheDocument();
-    fireEvent.keyDown(industryPicker, { key: 'Escape' });
+    expect(
+      within(industryPicker).getByRole('option', { name: 'Retail' })
+    ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'New template' }));
     fireEvent.change(screen.getByLabelText('Template name'), {
@@ -217,9 +215,9 @@ describe('Rubrics', () => {
     // The saved row now shows the target AND the weight that were set.
     expect(await screen.findByText(/Task Completion 90 · 30%/)).toBeInTheDocument();
     // The industry presets survive the refetch and still apply.
-    fireEvent.keyDown(industryPicker, { key: 'ArrowDown' });
-    expect(screen.getByRole('option', { name: 'Retail' })).toBeInTheDocument();
-    fireEvent.keyDown(industryPicker, { key: 'Enter' });
+    fireEvent.change(screen.getByLabelText('Industry template'), {
+      target: { value: 'retail' },
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
 
     await waitFor(() =>

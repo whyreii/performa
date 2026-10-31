@@ -7,7 +7,7 @@ import { TARGET, CRITICAL_GAP_FLOOR, COMPETENCIES, COMPETENCY_DESCRIPTIONS } fro
 import { formatDate } from '../../utils/datetime';
 import { displayScore } from '../../utils/format';
 import { AlertCircle } from '../../components/icons';
-import { Page, Button, Badge, Label, inputClass, SectionHead, Modal, GlideSelect } from '../../components/ui';
+import { Page, Button, Badge, Label, inputClass, SectionHead, Modal } from '../../components/ui';
 
 // Fallback weight used only when the API has not provisioned a tenant default yet.
 const DEFAULT_WEIGHT = 0.2;
@@ -362,24 +362,26 @@ export default function Rubrics() {
           <div className="flex flex-col lg:flex-row lg:items-end gap-3 pt-3 mt-2 border-t border-line">
             <div className="w-full lg:w-64">
               <Label htmlFor="kpi-template">Industry template</Label>
-              <GlideSelect
+              <select
                 id="kpi-template"
-                className="glide-select--field"
-                ariaLabel="Industry template"
+                className={inputClass}
                 value={selectedTemplate}
-                onChange={(name) => {
-                  // A preset is a one-shot loader, not the saved state: apply it
-                  // and return the control to the placeholder, so re-selecting
-                  // the same name cannot silently re-apply defaults over edits.
+                onChange={(e) => {
+                  // The chosen preset stays visible as the current selection and
+                  // loads its targets/weights into the fields; Save changes is
+                  // what persists them.
+                  const name = e.target.value;
+                  setSelectedTemplate(name);
                   if (name) applyTemplate(name);
-                  setSelectedTemplate('');
                 }}
-                options={Object.keys(templates).map((key) => ({
-                  value: key,
-                  label: prettyTemplate(key),
-                }))}
-                placeholder="Load a preset…"
-              />
+              >
+                <option value="" disabled>Load a preset…</option>
+                {Object.keys(templates).map((key) => (
+                  <option key={key} value={key}>
+                    {prettyTemplate(key)}
+                  </option>
+                ))}
+              </select>
               <p className="mt-1 text-12 text-ink-3">
                 Loads the preset into the fields · Save changes persists it
               </p>
