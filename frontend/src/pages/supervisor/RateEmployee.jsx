@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { employeeApi, evaluationApi, kpiApi, getApiErrorMessage } from '../../api';
+import { employeeApi, evaluationApi, getApiErrorMessage } from '../../api';
 import { useToast } from '../../context/ToastContext';
 import { Button, Badge, Skeleton, Modal, Page, EmptyState, Label, GlideSelect, SectionHead, StatBand, textareaClass, inputClass } from '../../components/ui';
 import { daysElapsed as getDaysElapsed, formatDate } from '../../utils/datetime';
@@ -50,24 +50,6 @@ export default function RateEmployee() {
     return employees.filter((e) => e.status === 'active');
   }, [employees]);
 
-  // Employer-configured per-competency targets (floor: TARGET). Pass/fail and
-  // the "Target" marker evaluate against these, never a hardcoded 4.0.
-  const { data: rubrics = [] } = useQuery({
-    queryKey: ['kpi-rubrics'],
-    queryFn: () => kpiApi.list(),
-  });
-  const targetByKey = useMemo(() => {
-    const map = {};
-    rubrics.forEach((r) => {
-      map[r.competency] = Number(r.target_score);
-    });
-    return map;
-  }, [rubrics]);
-  const thresholdTarget = useMemo(() => {
-    const values = Object.values(targetByKey).filter((v) => Number.isFinite(v));
-    return values.length ? Math.max(TARGET, ...values) : TARGET;
-  }, [targetByKey]);
-
   // Selected employee ID state
   const [selectedId, setSelectedId] = useState(preselectedEmpId || '');
 
@@ -88,6 +70,26 @@ export default function RateEmployee() {
   }, [activeProbationers]);
 
   const selectedEmployee = activeProbationers.find((e) => e.id === selectedId);
+
+  // The targets that actually apply to THIS employee: an assigned rubric template
+  // wins over the organization default. The server owns the math
+  // (scoring.employee_rubric_maps), so this and the scorecard cannot disagree.
+  const { data: employeeRubric } = useQuery({
+    queryKey: ['employee-rubric', selectedId],
+    queryFn: () => employeeApi.getRubric(selectedId),
+    enabled: Boolean(selectedId),
+  });
+  const targetByKey = useMemo(() => {
+    const targets = employeeRubric?.targets;
+    if (!targets) return {};
+    return Object.fromEntries(
+      Object.entries(targets).map(([key, value]) => [key, Number(value)])
+    );
+  }, [employeeRubric]);
+  const thresholdTarget = useMemo(() => {
+    const values = Object.values(targetByKey).filter((v) => Number.isFinite(v));
+    return values.length ? Math.max(TARGET, ...values) : TARGET;
+  }, [targetByKey]);
 
   // Ratings are captured as whole percentages (1–100) and converted to the stored
   // 1.00–5.00 score on submit, so what the supervisor types and what the record

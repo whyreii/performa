@@ -294,6 +294,20 @@ class ProbationaryEmployeeAssignRequest(BaseModel):
     supervisor_id: Optional[uuid.UUID] = None
 
 
+class EmployeeRubricResponse(BaseModel):
+    """The targets and weights that actually apply to one employee (§2).
+
+    An assigned template wins over the organization default, so the rating screen
+    and the scorecard can never disagree about the standard a score is measured
+    against. Keys are competency values.
+    """
+
+    employee_id: uuid.UUID
+    kpi_template_id: Optional[uuid.UUID] = None
+    targets: dict[str, float] = Field(default_factory=dict)
+    weights: dict[str, float] = Field(default_factory=dict)
+
+
 class MilestoneEmployee(BaseModel):
     """An active employee positioned relative to the statutory milestones."""
 

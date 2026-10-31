@@ -2,19 +2,27 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen, fireEvent, within } from '@testing-library/react';
 import { Routes, Route } from 'react-router-dom';
 import RateEmployee from './RateEmployee';
-import { employeeApi, evaluationApi, kpiApi } from '../../api';
+import { employeeApi, evaluationApi } from '../../api';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import { employee, testUser } from '../../test/apiMock';
 
 vi.mock('../../api', async () => (await import('../../test/apiMock')).createApiMock());
 
-const RUBRICS = [
+const COMPETENCY_KEYS = [
   'task_completion',
   'quality_of_work',
   'attendance_and_punctuality',
   'communication_and_teamwork',
   'initiative_and_adaptability',
-].map((competency) => ({ competency, target_score: 4.0, weight: 0.2 }));
+];
+
+// The organization default every employee starts on (target 80, equal weights).
+const DEFAULT_RUBRIC = {
+  employee_id: 'e-1',
+  kpi_template_id: null,
+  targets: Object.fromEntries(COMPETENCY_KEYS.map((key) => [key, 80])),
+  weights: Object.fromEntries(COMPETENCY_KEYS.map((key) => [key, 0.2])),
+};
 
 function renderRate() {
   return renderWithProviders(
@@ -28,8 +36,9 @@ function renderRate() {
 beforeEach(() => {
   localStorage.clear();
   employeeApi.list.mockReset();
+  employeeApi.getRubric.mockReset();
+  employeeApi.getRubric.mockResolvedValue(DEFAULT_RUBRIC);
   evaluationApi.submitWeeklyRating.mockReset();
-  kpiApi.list.mockResolvedValue(RUBRICS);
 });
 
 describe('RateEmployee', () => {
@@ -139,6 +148,20 @@ describe('RateEmployee', () => {
       'Enter a score from 1 to 100 for each of the five competencies.'
     );
     expect(evaluationApi.submitWeeklyRating).not.toHaveBeenCalled();
+  });
+
+  it('renders the target from the employee\u2019s assigned template, not the org default', async () => {
+    employeeApi.list.mockResolvedValue([employee()]);
+    employeeApi.getRubric.mockResolvedValue({
+      ...DEFAULT_RUBRIC,
+      kpi_template_id: 't-1',
+      targets: { ...DEFAULT_RUBRIC.targets, task_completion: 90 },
+    });
+    renderRate();
+
+    expect((await screen.findAllByText(/· target 90/)).length).toBeGreaterThan(0);
+    // The other four competencies stay on the organization default.
+    expect(screen.getAllByText(/· target 80/).length).toBeGreaterThan(0);
   });
 
   it('surfaces a submission error', async () => {

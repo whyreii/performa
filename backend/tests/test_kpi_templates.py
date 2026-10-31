@@ -11,6 +11,7 @@ import pytest
 
 from backend.ml.catalog import COMPETENCIES
 from backend.tests.helpers import (
+    ADMIN_EMAIL,
     EMPLOYER_EMAIL,
     SUPERVISOR_EMAIL,
     find_employee_id,
@@ -35,6 +36,12 @@ async def _scorecard_targets(client, headers, employee_id: str) -> set[float]:
     )
     assert response.status_code == 200, response.text
     return {item["target"] for item in response.json()["competencies"]}
+
+
+async def _employee_rubric(client, headers, employee_id: str) -> dict:
+    response = await client.get(f"/api/employees/{employee_id}/rubric", headers=headers)
+    assert response.status_code == 200, response.text
+    return response.json()
 
 
 @pytest.mark.asyncio
@@ -117,6 +124,42 @@ async def test_an_assigned_template_changes_that_employees_target(client):
     assert await _scorecard_targets(client, employer, carlos_id) == {90}
     # The organization default is untouched for everyone else.
     assert await _scorecard_targets(client, employer, maria_id) == {80}
+
+
+@pytest.mark.asyncio
+async def test_employee_rubric_reports_the_assigned_template(client):
+    """The rating screen can read the same effective rubric the scorecard uses."""
+    employer = await login_user(client, EMPLOYER_EMAIL)
+    carlos_id = await find_employee_id(client, employer, "Carlos Early")
+
+    default = await _employee_rubric(client, employer, carlos_id)
+    assert default["kpi_template_id"] is None
+    assert set(default["targets"]) == set(COMPETENCIES)
+    assert set(default["targets"].values()) == {80}
+
+    template = (
+        await client.post(
+            "/api/kpi-templates", headers=employer, json=_payload("Higher", 90)
+        )
+    ).json()
+    await client.put(
+        f"/api/employees/{carlos_id}/kpi-template",
+        headers=employer,
+        json={"template_id": template["id"]},
+    )
+
+    assigned = await _employee_rubric(client, employer, carlos_id)
+    assert assigned["kpi_template_id"] == template["id"]
+    assert set(assigned["targets"].values()) == {90}
+
+    # The assigned supervisor reads the same effective rubric; the Admin cannot.
+    supervisor = await login_user(client, SUPERVISOR_EMAIL)
+    assert set(
+        (await _employee_rubric(client, supervisor, carlos_id))["targets"].values()
+    ) == {90}
+    admin = await login_user(client, ADMIN_EMAIL)
+    denied = await client.get(f"/api/employees/{carlos_id}/rubric", headers=admin)
+    assert denied.status_code == 403, denied.text
 
 
 @pytest.mark.asyncio

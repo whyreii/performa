@@ -259,6 +259,11 @@ export const employeeApi = {
     const response = await apiClient.get(`/api/employees/${id}`);
     return response.data;
   },
+  getRubric: async (id) => {
+    // Effective targets/weights for this employee (assigned template or org default).
+    const response = await apiClient.get(`/api/employees/${id}/rubric`);
+    return response.data;
+  },
   create: async (data) => {
     const response = await apiClient.post('/api/employees/', data);
     return response.data;

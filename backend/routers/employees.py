@@ -45,6 +45,7 @@ from ..notifications import create_notification
 from ..passwords import generate_password
 from ..schemas import (
     EmployeeKpiTemplateAssignment,
+    EmployeeRubricResponse,
     MilestoneEmployee,
     MilestoneReport,
     ProbationaryEmployeeAssignRequest,
@@ -53,8 +54,9 @@ from ..schemas import (
     ProbationaryEmployeeStatusUpdate,
     UserResponse,
 )
-from ..scoring import rubric_maps, weighted_target
+from ..scoring import employee_rubric_maps, rubric_maps, weighted_target
 from ..timeutils import manila_today
+from .kpi import _ensure_defaults
 
 router = APIRouter(tags=["Employees"])
 
@@ -104,6 +106,39 @@ async def _fetch_employee(
             detail="Probationary employee not found",
         )
     return employee
+
+
+async def _readable_employee(
+    db: AsyncSession,
+    employee_id: uuid.UUID,
+    current_user: User,
+) -> ProbationaryEmployee:
+    """Load an employee the caller may read: employer, assigned supervisor, or self.
+
+    The Admin is refused outright (AGENTS.md §2: no probationary-employee data),
+    and a missing or out-of-tenant row is a 404 so existence never leaks.
+    """
+    if current_user.role == UserRole.ADMIN:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Operation not permitted for current role",
+        )
+    employee = await _fetch_employee(db, employee_id, current_user.organization_id)
+
+    if current_user.role == UserRole.EMPLOYER:
+        return employee
+    if current_user.role == UserRole.SUPERVISOR and employee.supervisor_id == current_user.id:
+        return employee
+    if (
+        current_user.role == UserRole.PROBATIONARY_EMPLOYEE
+        and employee.user_id == current_user.id
+    ):
+        return employee
+
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="Operation not permitted for current role",
+    )
 
 
 async def _latest_overall_by_employee(
@@ -572,26 +607,35 @@ async def get_employee(
     current_user: User = Depends(get_current_user),
 ) -> ProbationaryEmployee:
     """Return a full profile for an employer, assigned supervisor, or self."""
-    if current_user.role == UserRole.ADMIN:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Operation not permitted for current role",
-        )
-    employee = await _fetch_employee(db, employee_id, current_user.organization_id)
+    return await _readable_employee(db, employee_id, current_user)
 
-    if current_user.role == UserRole.EMPLOYER:
-        return employee
-    if current_user.role == UserRole.SUPERVISOR and employee.supervisor_id == current_user.id:
-        return employee
-    if (
-        current_user.role == UserRole.PROBATIONARY_EMPLOYEE
-        and employee.user_id == current_user.id
-    ):
-        return employee
 
-    raise HTTPException(
-        status_code=status.HTTP_403_FORBIDDEN,
-        detail="Operation not permitted for current role",
+@router.get(
+    "/{employee_id}/rubric",
+    response_model=EmployeeRubricResponse,
+    summary="Effective KPI targets and weights for one employee",
+)
+async def get_employee_rubric(
+    employee_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> EmployeeRubricResponse:
+    """Return the targets/weights this employee is measured against.
+
+    An assigned rubric template wins over the organization default; the math lives
+    in ``scoring.employee_rubric_maps`` so this and the scorecard cannot drift.
+    """
+    employee = await _readable_employee(db, employee_id, current_user)
+    # Provision the tenant default rubrics on first read (same as GET /api/kpi-rubrics),
+    # so a fresh tenant never reports an empty rubric just because the KPI
+    # configuration page has not been opened yet.
+    await _ensure_defaults(db, current_user.organization_id)
+    targets, weights = await employee_rubric_maps(db, employee)
+    return EmployeeRubricResponse(
+        employee_id=employee.id,
+        kpi_template_id=employee.kpi_template_id,
+        targets=targets,
+        weights=weights,
     )
 
 

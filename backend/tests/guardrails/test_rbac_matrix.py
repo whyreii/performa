@@ -60,6 +60,7 @@ MATRIX = {
     ("POST", "/api/employees/milestones/scan"): {"employer"},
     ("GET", "/api/employees/supervisors"): {"employer"},
     ("GET", "/api/employees/{employee_id}"): PERFORMANCE_READERS,
+    ("GET", "/api/employees/{employee_id}/rubric"): PERFORMANCE_READERS,
     ("POST", "/api/employees/{employee_id}/acknowledge-standards"): {"probationary_employee"},
     ("PATCH", "/api/employees/{employee_id}/status"): {"employer"},
     ("PATCH", "/api/employees/{employee_id}/assign"): {"employer"},

@@ -316,6 +316,7 @@ Auth column is read from the FastAPI dependency graph.
 | POST | `/api/employees/{employee_id}/acknowledge-standards` | authenticated (any role) | acknowledge_standards |
 | PATCH | `/api/employees/{employee_id}/assign` | roles: employer | assign_employee |
 | PUT | `/api/employees/{employee_id}/kpi-template` | roles: employer | assign_kpi_template |
+| GET | `/api/employees/{employee_id}/rubric` | authenticated (any role) | get_employee_rubric |
 | PATCH | `/api/employees/{employee_id}/status` | roles: employer | update_status |
 | GET | `/api/evaluations/audit-trail` | roles: employer | get_tenant_audit_trail |
 | GET | `/api/evaluations/audit-trail.csv` | roles: employer | export_tenant_audit_trail_csv |
