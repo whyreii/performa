@@ -101,6 +101,7 @@ export default function Rubrics() {
 
   const [form, setForm] = useState([]);
   const [selectedTemplate, setSelectedTemplate] = useState('');
+  const [saveError, setSaveError] = useState('');
 
   useEffect(() => {
     if (!dbRubrics.length) return;
@@ -149,12 +150,20 @@ export default function Rubrics() {
           weight: (Number(row.weightPct) || 0) / 100,
         }))
       ),
+    onMutate: () => setSaveError(''),
     onSuccess: () => {
+      setSaveError('');
       queryClient.invalidateQueries({ queryKey: ['kpi-rubrics'] });
       queryClient.invalidateQueries({ queryKey: ['kpi-history'] });
       toast.success('KPI configuration saved.');
     },
-    onError: (err) => toast.error(getApiErrorMessage(err, 'Failed to save KPI configuration.')),
+    onError: (err) => {
+      // Keep the unsaved form and show the server's reason where the save
+      // happened — a toast alone is too easy to miss.
+      const message = getApiErrorMessage(err, 'Failed to save KPI configuration.');
+      setSaveError(message);
+      toast.error(message);
+    },
   });
 
   const resetMutation = useMutation({
@@ -237,6 +246,7 @@ export default function Rubrics() {
     COMPETENCIES.find((competency) => competency.key === key)?.label || key;
 
   function updateRow(competency, patch) {
+    setSaveError('');
     setForm((prev) =>
       prev.map((row) => (row.competency === competency ? { ...row, ...patch } : row))
     );
@@ -245,6 +255,7 @@ export default function Rubrics() {
   function applyTemplate(name) {
     const tpl = templates[name];
     if (!tpl) return;
+    setSaveError('');
     setForm((prev) =>
       prev.map((row) => {
         const t = tpl[row.competency];
@@ -341,6 +352,12 @@ export default function Rubrics() {
               </div>
             ))}
           </div>
+
+          {saveError && (
+            <p role="alert" className="pt-2 text-12 text-bad">
+              Not saved — {saveError}
+            </p>
+          )}
 
           <div className="flex flex-col lg:flex-row lg:items-end gap-3 pt-3 mt-2 border-t border-line">
             <div className="w-full lg:w-64">

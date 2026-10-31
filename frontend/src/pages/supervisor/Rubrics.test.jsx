@@ -130,6 +130,30 @@ describe('Rubrics', () => {
     expect(kpiTemplateApi.create).not.toHaveBeenCalled();
   });
 
+  it('keeps the form and shows the server reason when a save is rejected', async () => {
+    kpiApi.list.mockResolvedValue(RUBRICS);
+    kpiApi.saveAll.mockRejectedValue({
+      response: {
+        data: {
+          detail: 'Total weight cannot exceed 100% — reduce the weights so they add up to 100% or less.',
+        },
+      },
+    });
+
+    renderWithProviders(<Rubrics />, { route: '/rubrics', user: testUser('employer') });
+    await screen.findByRole('heading', { name: 'KPI Configuration' });
+
+    fireEvent.change(document.getElementById('target-task_completion'), {
+      target: { value: '1' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    const alert = await screen.findByText(/Not saved —/);
+    expect(alert).toHaveTextContent('Total weight cannot exceed 100%');
+    // The typed value survives a rejected save; nothing silently reverts.
+    expect(document.getElementById('target-task_completion').value).toBe('1');
+  });
+
   it('accepts a target below 80 (owner decision: targets are 0-100)', async () => {
     kpiApi.list.mockResolvedValue(RUBRICS);
     kpiApi.saveAll.mockResolvedValue([]);

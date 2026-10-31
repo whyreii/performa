@@ -198,6 +198,24 @@ async def test_weights_cannot_exceed_one_hundred_percent(client):
 
 
 @pytest.mark.asyncio
+async def test_a_target_can_be_set_below_the_80_standard(client):
+    """Owner decision 2026-10-31: targets are employer-set 0-100, not floored at 80."""
+    employer = await login_user(client, EMPLOYER_EMAIL)
+    await client.get("/api/kpi-rubrics", headers=employer)  # provision defaults
+
+    items = [
+        {"competency": competency, "target_score": 1, "weight": 0.20}
+        for competency in COMPETENCIES
+    ]
+    saved = await client.put("/api/kpi-rubrics", headers=employer, json={"items": items})
+    assert saved.status_code == 200, saved.text
+
+    rows = await client.get("/api/kpi-rubrics", headers=employer)
+    assert rows.status_code == 200, rows.text
+    assert {float(row["target_score"]) for row in rows.json()} == {1.0}
+
+
+@pytest.mark.asyncio
 async def test_kpi_trend(client):
     """The trend endpoint returns chronological monthly competency averages."""
     supervisor = await login_user(client, SUPERVISOR_EMAIL)
