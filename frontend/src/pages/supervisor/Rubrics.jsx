@@ -383,7 +383,8 @@ export default function Rubrics() {
                 ))}
               </select>
               <p className="mt-1 text-12 text-ink-3">
-                Loads the preset into the fields · Save changes persists it
+                Presets are read-only · loading one fills the fields · Save changes
+                updates your rubric
               </p>
             </div>
             <div className="flex items-center gap-2 lg:ml-auto">
