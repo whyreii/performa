@@ -54,6 +54,9 @@ describe('Rubrics', () => {
     fireEvent.change(screen.getByLabelText('Industry template'), { target: { value: 'retail' } });
     // Selecting the preset loads it immediately — no separate Apply click.
     expect(document.getElementById('target-task_completion').value).toBe('90');
+    // ...and the select returns to the placeholder so it never looks like the
+    // saved configuration is "Retail".
+    expect(screen.getByLabelText('Industry template').value).toBe('');
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
 
     // One atomic save carrying all five competencies (was five parallel PUTs).

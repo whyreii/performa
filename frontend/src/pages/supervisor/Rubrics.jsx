@@ -367,11 +367,12 @@ export default function Rubrics() {
                 className={inputClass}
                 value={selectedTemplate}
                 onChange={(e) => {
-                  // Selecting a preset loads it into the fields straight away;
-                  // nothing is persisted until Save changes.
+                  // A preset is a one-shot loader, not the saved state: apply it
+                  // and return the select to the placeholder, so re-selecting the
+                  // same name cannot silently re-apply defaults over edits.
                   const name = e.target.value;
-                  setSelectedTemplate(name);
                   if (name) applyTemplate(name);
+                  setSelectedTemplate('');
                 }}
               >
                 <option value="">Choose a template…</option>
