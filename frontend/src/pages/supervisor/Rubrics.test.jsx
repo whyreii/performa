@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, fireEvent, waitFor } from '@testing-library/react';
+import { screen, fireEvent, waitFor, within } from '@testing-library/react';
 import Rubrics from './Rubrics';
 import { kpiApi, kpiTemplateApi } from '../../api';
+import { TARGET } from '../../config/domain';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import { testUser } from '../../test/apiMock';
 
@@ -85,7 +86,56 @@ describe('Rubrics', () => {
     expect(payload.name).toBe('Field Ops');
     expect(payload.items).toHaveLength(5);
     // The statutory floor is never lowered by a template.
-    expect(payload.items.every((item) => item.target_score >= 4.0)).toBe(true);
+    expect(payload.items.every((item) => item.target_score >= TARGET)).toBe(true);
+  });
+
+  it('keeps the industry presets after a template is created (no shared cache key)', async () => {
+    kpiApi.list.mockResolvedValue(RUBRICS);
+    kpiApi.templates.mockResolvedValue({ retail: RETAIL_TEMPLATE });
+    kpiApi.saveAll.mockResolvedValue([]);
+    const created = {
+      id: 't-1',
+      name: 'Field Ops',
+      items: [
+        { competency: 'task_completion', target_score: 90, weight: 0.3 },
+        { competency: 'quality_of_work', target_score: 80, weight: 0.2 },
+        { competency: 'attendance_and_punctuality', target_score: 80, weight: 0.2 },
+        { competency: 'communication_and_teamwork', target_score: 80, weight: 0.15 },
+        { competency: 'initiative_and_adaptability', target_score: 80, weight: 0.15 },
+      ],
+    };
+    kpiTemplateApi.list.mockResolvedValueOnce([]).mockResolvedValue([created]);
+    kpiTemplateApi.create.mockResolvedValue(created);
+
+    renderWithProviders(<Rubrics />, { route: '/rubrics', user: testUser('employer') });
+
+    const industrySelect = await screen.findByLabelText('Industry template');
+    await waitFor(() =>
+      expect(within(industrySelect).getByRole('option', { name: 'Retail' })).toBeInTheDocument()
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'New template' }));
+    fireEvent.change(screen.getByLabelText('Template name'), {
+      target: { value: 'Field Ops' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Create template' }));
+
+    await waitFor(() => expect(kpiTemplateApi.create).toHaveBeenCalled());
+    // The saved row now shows the target AND the weight that were set.
+    expect(await screen.findByText(/Task Completion 90 · 30%/)).toBeInTheDocument();
+    // The industry presets survive the refetch and still apply.
+    expect(
+      within(screen.getByLabelText('Industry template')).getByRole('option', { name: 'Retail' })
+    ).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Industry template'), { target: { value: 'retail' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Apply template' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() =>
+      expect(kpiApi.saveAll).toHaveBeenCalledWith(
+        expect.arrayContaining([{ competency: 'task_completion', target_score: 90, weight: 0.3 }])
+      )
+    );
   });
 
   it('shows the rubrics read-only for a supervisor (no configuration controls)', async () => {    kpiApi.list.mockResolvedValue(RUBRICS);

@@ -84,8 +84,10 @@ export default function Rubrics() {
   });
 
   // Industry template presets are only needed by the role that can apply them.
+  // Distinct key from the tenant's saved templates below: they are different
+  // datasets (object vs array), and sharing a key made one clobber the other.
   const { data: templates = {} } = useQuery({
-    queryKey: ['kpi-templates'],
+    queryKey: ['kpi-industry-templates'],
     queryFn: () => kpiApi.templates(),
     enabled: canEdit,
   });
@@ -395,12 +397,12 @@ export default function Rubrics() {
                     <div className="text-14 text-ink break-words">{template.name}</div>
                     <div className="text-12 text-ink-3">
                       {(template.items || [])
-                        .map(
-                          (item) =>
-                            `${competencyLabel(item.competency)} ${Number(
-                              item.target_score
-                            ).toFixed(1)}`
-                        )
+                        .map((item) => {
+                          const target = displayScore(item.target_score);
+                          const weightPct = Math.round(Number(item.weight) * 100);
+                          const weight = Number.isFinite(weightPct) ? `${weightPct}%` : '—';
+                          return `${competencyLabel(item.competency)} ${target ?? '—'} · ${weight}`;
+                        })
                         .join(' · ')}
                     </div>
                   </div>
@@ -448,15 +450,15 @@ export default function Rubrics() {
             <div className="mt-4 space-y-3">
               {templateRows.map((row) => (
                 <div key={row.key} className="grid grid-cols-[1fr_88px_88px] items-end gap-2">
-                  <Label htmlFor={`tpl-target-${row.key}`}>{competencyLabel(row.key)}</Label>
+                  <Label>{competencyLabel(row.key)}</Label>
                   <div>
                     <Label htmlFor={`tpl-target-${row.key}`}>Target</Label>
                     <input
                       id={`tpl-target-${row.key}`}
                       className={inputClass}
                       type="number"
-                      min="4"
-                      max="5"
+                      min={TARGET}
+                      max="100"
                       step="0.1"
                       value={row.target}
                       onChange={(e) => setTemplateRow(row.key, 'target', e.target.value)}
