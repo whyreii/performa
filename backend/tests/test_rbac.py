@@ -110,7 +110,7 @@ async def test_employer_retains_write_access(client):
     upsert = await client.put(
         "/api/kpi-rubrics/task_completion",
         headers=employer,
-        json={"target_score": 80, "weight": 0.25},
+        json={"target_score": 80, "weight": 0.15},
     )
     assert upsert.status_code == 200, upsert.text
 
