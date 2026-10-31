@@ -143,10 +143,6 @@ class AdminUpdateStatusRequest(BaseModel):
     is_active: bool
 
 
-class AdminResetPasswordRequest(BaseModel):
-    password: PasswordStr = Field(..., min_length=8, max_length=128)
-
-
 @router.get(
     "/users",
     response_model=list[UserResponse],
@@ -376,38 +372,6 @@ async def update_user_status(
     await db.commit()
     await db.refresh(target_user)
     return target_user
-
-
-@router.post(
-    "/users/{user_id}/reset-password",
-    summary="Reset a user's password (Admin only)",
-)
-async def reset_user_password(
-    user_id: uuid.UUID,
-    payload: AdminResetPasswordRequest,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_role(UserRole.ADMIN)),
-) -> dict[str, str]:
-    """Admin resets the password of an account."""
-    target_user = await db.get(User, user_id)
-    if target_user is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="User not found.",
-        )
-
-    target_user.hashed_password = get_password_hash(payload.password)
-    record_activity(
-        db,
-        organization_id=current_user.organization_id,
-        actor=current_user,
-        action="user.reset_password",
-        entity_type="user",
-        entity_id=target_user.id,
-        detail=target_user.email,
-    )
-    await db.commit()
-    return {"status": "success", "message": f"Password reset successfully for {target_user.email}."}
 
 
 @router.get(

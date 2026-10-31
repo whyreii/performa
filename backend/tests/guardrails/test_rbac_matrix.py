@@ -51,7 +51,6 @@ MATRIX = {
     ("GET", "/api/admin/organizations"): {"admin"},
     ("POST", "/api/admin/users"): {"admin"},
     ("PATCH", "/api/admin/users/{user_id}/status"): {"admin"},
-    ("POST", "/api/admin/users/{user_id}/reset-password"): {"admin"},
     ("GET", "/api/admin/activity"): {"admin"},
     ("GET", "/api/admin/settings"): {"admin"},
     ("GET", "/api/admin/reports/overview"): {"admin"},

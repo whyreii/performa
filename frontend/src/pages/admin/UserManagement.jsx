@@ -4,7 +4,6 @@ import { adminApi, getApiErrorMessage } from '../../api';
 import { useAuth } from '../../context/AuthContext';
 import { formatDate } from '../../utils/datetime';
 import { getInitials } from '../../utils/format';
-import { generatePassword } from '../../utils/password';
 import Button from '../../components/ui/Button';
 import Badge from '../../components/ui/Badge';
 import Skeleton from '../../components/ui/Skeleton';
@@ -21,7 +20,6 @@ import { inputClass } from '../../components/ui/Field';
 import {
   Users,
   UserPlus,
-  KeyRound,
   UserX,
   UserCheck,
   Search,
@@ -30,7 +28,6 @@ import {
   AlertCircle,
   Building2,
   Lock,
-  Sparkles,
 } from '../../components/icons';
 
 export default function UserManagement() {
@@ -42,7 +39,6 @@ export default function UserManagement() {
   const [sortKey, setSortKey] = useState('name');
   const [sortDir, setSortDir] = useState('asc');
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-  const [resetPasswordUser, setResetPasswordUser] = useState(null);
   const [confirmAction, setConfirmAction] = useState(null);
   const [actionFeedback, setActionFeedback] = useState(null);
 
@@ -272,18 +268,6 @@ export default function UserManagement() {
                     </div>
 
                     <div className="flex items-center gap-1.5 shrink-0">
-                      {u.role !== 'admin' && (
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          leftIcon={KeyRound}
-                          onClick={() => setConfirmAction({ kind: 'reset', user: u })}
-                          className="h-7 px-2 text-12"
-                          title="Reset password"
-                        >
-                          Reset
-                        </Button>
-                      )}
                       {!isCurrent && (
                         <Button
                           variant={u.is_active ? 'ghost' : 'secondary'}
@@ -404,19 +388,6 @@ export default function UserManagement() {
                       {/* Actions */}
                       <td className="py-3 px-4 text-right">
                         <div className="inline-flex items-center gap-1.5">
-                          {u.role !== 'admin' && (
-                            <Button
-                              variant="secondary"
-                              size="sm"
-                              leftIcon={KeyRound}
-                              onClick={() => setConfirmAction({ kind: 'reset', user: u })}
-                              className="h-7 px-2 text-12"
-                              title="Reset password"
-                            >
-                              Reset
-                            </Button>
-                          )}
-
                           {!isCurrent && (
                             <Button
                               variant={u.is_active ? 'ghost' : 'secondary'}
@@ -461,59 +432,26 @@ export default function UserManagement() {
         />
       )}
 
-      {/* Modal 2: Reset Password Modal */}
-      {resetPasswordUser && (
-        <ResetPasswordModal
-          user={resetPasswordUser}
-          onClose={() => setResetPasswordUser(null)}
-          onSuccess={() => {
-            setResetPasswordUser(null);
-            setActionFeedback({
-              type: 'success',
-              message: `Password reset successfully for ${resetPasswordUser.email}.`,
-            });
-            setTimeout(() => setActionFeedback(null), 4000);
-          }}
-        />
-      )}
       {/* Confirmation for consequential row actions */}
       <ConfirmDialog
         isOpen={!!confirmAction}
         onClose={() => setConfirmAction(null)}
         onConfirm={() => {
           if (!confirmAction) return;
-          if (confirmAction.kind === 'status') {
-            statusMutation.mutate({
-              userId: confirmAction.user.id,
-              isActive: !confirmAction.user.is_active,
-            });
-          } else {
-            setResetPasswordUser(confirmAction.user);
-          }
+          statusMutation.mutate({
+            userId: confirmAction.user.id,
+            isActive: !confirmAction.user.is_active,
+          });
           setConfirmAction(null);
         }}
         title={
-          confirmAction?.kind === 'status'
-            ? confirmAction.user.is_active
-              ? 'Deactivate account?'
-              : 'Reactivate account?'
-            : 'Reset password?'
+          confirmAction?.user.is_active ? 'Deactivate account?' : 'Reactivate account?'
         }
-        confirmLabel={
-          confirmAction?.kind === 'status'
-            ? confirmAction.user.is_active
-              ? 'Deactivate'
-              : 'Reactivate'
-            : 'Continue'
-        }
-        variant={
-          confirmAction?.kind === 'status' && confirmAction.user.is_active
-            ? 'danger'
-            : 'primary'
-        }
+        confirmLabel={confirmAction?.user.is_active ? 'Deactivate' : 'Reactivate'}
+        variant={confirmAction?.user.is_active ? 'danger' : 'primary'}
         isLoading={statusMutation.isPending}
       >
-        {confirmAction?.kind === 'status' ? (
+        {confirmAction ? (
           confirmAction.user.is_active ? (
             <p>
               Deactivating <b className="text-ink">{confirmAction.user.full_name}</b> blocks
@@ -525,63 +463,9 @@ export default function UserManagement() {
               their sign-in access.
             </p>
           )
-        ) : confirmAction ? (
-          <p>
-            You are resetting the password for{' '}
-            <b className="text-ink">{confirmAction.user.full_name}</b>. You will set or generate
-            a new password in the next step.
-          </p>
         ) : null}
       </ConfirmDialog>
     </Page>
-  );
-}
-
-// -----------------------------------------------------------------------------
-// Generate-password helper (create + reset forms; never shown for an admin target)
-// -----------------------------------------------------------------------------
-function GeneratedPasswordHelp({ value, show, onGenerate }) {
-  const [copied, setCopied] = useState(false);
-
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // Clipboard unavailable — the value stays visible for manual copy.
-    }
-  };
-
-  return (
-    <div className="mt-1.5">
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        leftIcon={Sparkles}
-        onClick={onGenerate}
-      >
-        Generate strong password
-      </Button>
-      {show && value && (
-        <div
-          role="status"
-          className="mt-2 flex items-center gap-2 p-2.5 rounded-ctl bg-hover border border-line"
-        >
-          <code className="flex-1 font-num text-12 text-ink break-all">{value}</code>
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            leftIcon={copied ? Check : undefined}
-            onClick={handleCopy}
-          >
-            {copied ? 'Copied' : 'Copy'}
-          </Button>
-        </div>
-      )}
-    </div>
   );
 }
 
@@ -826,101 +710,6 @@ function CreateUserModal({ organizations = [], defaultOrganizationId, onClose, o
             </Button>
           </div>
         </form>
-    </Modal>
-  );
-}
-
-// -----------------------------------------------------------------------------
-// Reset Password Modal Component
-// -----------------------------------------------------------------------------
-function ResetPasswordModal({ user, onClose, onSuccess }) {
-  const [password, setPassword] = useState('');
-  const [generatedPassword, setGeneratedPassword] = useState(false);
-  const [error, setError] = useState(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!password || password.length < 8) {
-      setError('Password must be at least 8 characters.');
-      return;
-    }
-
-    try {
-      setIsSubmitting(true);
-      setError(null);
-      await adminApi.resetPassword(user.id, password);
-      onSuccess();
-    } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to reset password.'));
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  return (
-    <Modal isOpen onClose={onClose} labelledBy="reset-pass-title" maxWidth="max-w-sm">
-        <div className="flex items-center justify-between pb-3 border-b border-line">
-          <div>
-            <h2 id="reset-pass-title" className="text-16 font-semibold text-ink">Reset Password</h2>
-            <p className="text-12 text-ink-3 font-num truncate">{user.email}</p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1 rounded-ctl text-ink-3 hover:text-ink hover:bg-hover transition-colors"
-            aria-label="Close"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        {error && (
-          <div className="p-3 rounded-ctl bg-bad/8 border border-line text-bad text-12 flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0" />
-            <span>{error}</span>
-          </div>
-        )}
-
-        {user.role === 'admin' ? (
-              <p className="text-14 text-ink-2">Administrator accounts are excluded from password resets.</p>
-        ) : (
-                <form onSubmit={handleSubmit} className="space-y-4 text-14">
-          <div>
-            <TextField
-              id="r_pass"
-                    label="New Password * (8+ chars, upper + lower + digit)"
-              type="password"
-              required
-              minLength={8}
-              placeholder="Enter new secure password"
-              value={password}
-              onChange={(e) => {
-                setPassword(e.target.value);
-                setGeneratedPassword(false);
-              }}
-              className="[&_input]:font-num"
-            />
-            <GeneratedPasswordHelp
-              value={password}
-              show={generatedPassword}
-              onGenerate={() => {
-                setPassword(generatePassword());
-                setGeneratedPassword(true);
-              }}
-            />
-          </div>
-
-          <div className="pt-3 border-t border-line flex justify-end gap-2">
-            <Button variant="ghost" onClick={onClose} disabled={isSubmitting}>
-              Cancel
-            </Button>
-            <Button variant="primary" type="submit" isLoading={isSubmitting}>
-              Update Password
-            </Button>
-          </div>
-        </form>
-        )}
     </Modal>
   );
 }

@@ -296,7 +296,6 @@ Auth column is read from the FastAPI dependency graph.
 | GET | `/api/admin/settings` | roles: admin | get_system_settings |
 | GET | `/api/admin/users` | roles: admin | list_users |
 | POST | `/api/admin/users` | roles: admin | create_user |
-| POST | `/api/admin/users/{user_id}/reset-password` | roles: admin | reset_user_password |
 | PATCH | `/api/admin/users/{user_id}/status` | roles: admin | update_user_status |
 | POST | `/api/auth/change-password` | authenticated (any role) | change_password |
 | POST | `/api/auth/forgot-password` | not detected | forgot_password |

@@ -447,10 +447,6 @@ export const adminApi = {
     const response = await apiClient.patch(`/api/admin/users/${userId}/status`, { is_active: isActive });
     return response.data;
   },
-  resetPassword: async (userId, password) => {
-    const response = await apiClient.post(`/api/admin/users/${userId}/reset-password`, { password });
-    return response.data;
-  },
   listActivity: async (params = {}) => {
     const response = await apiClient.get('/api/admin/activity', { params });
     return response.data;

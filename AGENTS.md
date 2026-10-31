@@ -41,7 +41,7 @@ The pipeline rules in `ARCHITECTURE.md` §4-5 (Gemini scope, human approval, aud
 Enforced server-side on every endpoint. Hiding something in the UI is not access control.
 
 - **System Administrator** (`admin@acme.com`): system/IT-level access for platform oversight (Manuscript Scope of the Study). Own routes: `/admin/*`, `/settings`, `/notifications`.
-  - MAY: manage user accounts (create/deactivate/reset); view KPIs system-wide (view-only, via `/admin/reports/overview`); manage global system settings (deadline thresholds, KPI template library); view the system-wide IT activity log (`/admin/activity`).
+  - MAY: manage user accounts (create/deactivate; never set or reset a password — only the account owner can change their own password); view KPIs system-wide (view-only, via `/admin/reports/overview`); manage global system settings (deadline thresholds, KPI template library); view the system-wide IT activity log (`/admin/activity`).
   - MUST NOT: view probationary employee records, scorecards, evaluations, interventions, or the Evidentiary Labor Score Audit Trail; add/edit employee records; create/edit KPI definitions; enter ratings; or take regularization/termination actions.
 - **Employer** (`employer@acme.com`): full operational oversight of employee performance, weekly ratings, and monthly rollups. Exclusive regularization/termination sign-offs and intervention approvals.
 - **Supervisor** (`supervisor@acme.com`): weekly ratings and scorecards for assigned direct reports only.
