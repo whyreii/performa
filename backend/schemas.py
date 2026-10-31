@@ -219,6 +219,8 @@ class ProbationaryEmployeeBase(BaseModel):
     start_date: Optional[date] = None
     day_180_date: Optional[date] = None
     status: ProbationStatus = ProbationStatus.ACTIVE
+    # Assigned rubric template; None means the organization default applies.
+    kpi_template_id: Optional[uuid.UUID] = None
 
 
 class ProbationaryEmployeeUpdate(BaseModel):

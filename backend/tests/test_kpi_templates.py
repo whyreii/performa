@@ -195,6 +195,32 @@ async def test_employee_rubric_reports_the_assigned_template(client):
 
 
 @pytest.mark.asyncio
+async def test_employee_detail_reports_the_assigned_template_id(client):
+    """The UI reads kpi_template_id from the employee payload to show the assignment."""
+    employer = await login_user(client, EMPLOYER_EMAIL)
+    carlos_id = await find_employee_id(client, employer, "Carlos Early")
+
+    before = await client.get(f"/api/employees/{carlos_id}", headers=employer)
+    assert before.status_code == 200, before.text
+    assert before.json()["kpi_template_id"] is None
+
+    template = (
+        await client.post(
+            "/api/kpi-templates", headers=employer, json=_payload("Field Ops")
+        )
+    ).json()
+    await client.put(
+        f"/api/employees/{carlos_id}/kpi-template",
+        headers=employer,
+        json={"template_id": template["id"]},
+    )
+
+    after = await client.get(f"/api/employees/{carlos_id}", headers=employer)
+    assert after.status_code == 200, after.text
+    assert after.json()["kpi_template_id"] == template["id"]
+
+
+@pytest.mark.asyncio
 async def test_clearing_the_assignment_restores_the_org_default(client):
     employer = await login_user(client, EMPLOYER_EMAIL)
     carlos_id = await find_employee_id(client, employer, "Carlos Early")
