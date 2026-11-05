@@ -31,8 +31,14 @@ target_metadata = Base.metadata
 # Prefer an explicit DATABASE_URL; otherwise fall back to the application's
 # configured default (the SQLite dev URL) rather than the placeholder value in
 # alembic.ini, so `alembic current` / `upgrade` work out of the box.
-DATABASE_URL = os.getenv("DATABASE_URL") or get_settings().database_url
-config.set_main_option("sqlalchemy.url", DATABASE_URL)
+#
+# Read it through Settings, not os.getenv: Settings is what rewrites a
+# driver-less `postgresql://` onto `postgresql+asyncpg://` and translates
+# libpq's `sslmode` to asyncpg's `ssl`. Reading the raw environment variable
+# bypassed that, so a URL pasted verbatim from Neon made SQLAlchemy load
+# psycopg2 (not a dependency) and fail with ModuleNotFoundError.
+DATABASE_URL = get_settings().database_url
+config.set_main_option("sqlalchemy.url", DATABASE_URL.replace("%", "%%"))
 
 
 def run_migrations_offline() -> None:

@@ -30,7 +30,11 @@ export default function CountUp({
     // settles to the final text even if frames are sparse (de-flakes tests).
     const settle = setTimeout(() => setText(finalText), duration + 150);
     const tick = (now) => {
-      const p = Math.min(1, (now - start) / duration);
+      // Clamp to [0, 1]: the frame timestamp and performance.now() do not share
+      // an origin in every environment (jsdom's rAF clock starts at 0 while
+      // Node's performance.now() is process uptime), which produced a negative
+      // progress and rendered a negative number mid-animation.
+      const p = Math.min(1, Math.max(0, (now - start) / duration));
       const eased = 1 - Math.pow(1 - p, 3);
       if (p < 1) {
         setText((target * eased).toFixed(decimals));
