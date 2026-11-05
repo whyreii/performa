@@ -14,6 +14,7 @@ import {
   GlideSelect,
 } from '../../components/ui';
 import { History, AlertCircle, Search } from '../../components/icons';
+import { actionLabel } from '../../config/audit';
 
 const PAGE_SIZE = 25;
 const SEARCH_FIELDS = ['organization_name', 'actor_name', 'action', 'entity_type', 'detail'];
@@ -57,6 +58,7 @@ export default function ActivityLog() {
     return entries.filter((e) => {
       if (actionFilter !== 'all' && e.action !== actionFilter) return false;
       if (!q) return true;
+      if (actionLabel(e.action).toLowerCase().includes(q)) return true;
       return SEARCH_FIELDS.some((k) => String(e[k] || '').toLowerCase().includes(q));
     });
   }, [entries, searchQuery, actionFilter]);
@@ -65,7 +67,7 @@ export default function ActivityLog() {
     const valueOf = (e) => {
       if (sortKey === 'org') return (e.organization_name || e.organization_id || '').toLowerCase();
       if (sortKey === 'actor') return (e.actor_name || '').toLowerCase();
-      if (sortKey === 'action') return (e.action || '').toLowerCase();
+      if (sortKey === 'action') return actionLabel(e.action).toLowerCase();
       if (sortKey === 'entity') return (e.entity_type || '').toLowerCase();
       if (sortKey === 'detail') return (e.detail || '').toLowerCase();
       return e.created_at || '';
@@ -122,7 +124,7 @@ export default function ActivityLog() {
             onChange={(value) => setActionFilter(value)}
             options={[
               { value: 'all', label: 'All actions' },
-              ...actionOptions.map((a) => ({ value: a, label: a })),
+              ...actionOptions.map((a) => ({ value: a, label: actionLabel(a) })),
             ]}
             showTags={false}
             accentColor="var(--accent)"
@@ -165,8 +167,8 @@ export default function ActivityLog() {
                 <col className="w-[14%]" />
                 <col className="w-[17%]" />
                 <col className="w-[14%]" />
-                <col className="w-[14%]" />
-                <col className="w-[12%]" />
+                <col className="w-[16%]" />
+                <col className="w-[10%]" />
                 <col />
               </colgroup>
               <thead>
@@ -204,7 +206,9 @@ export default function ActivityLog() {
                       {entry.actor_name || '—'}
                     </td>
                     <td className="py-3 pr-3">
-                      <Badge variant="accent">{entry.action}</Badge>
+                      <Badge variant="accent" title={entry.action}>
+                        {actionLabel(entry.action)}
+                      </Badge>
                     </td>
                     <td className="py-3 pr-3 text-ink-2 font-num break-all">
                       {entry.entity_type || '—'}

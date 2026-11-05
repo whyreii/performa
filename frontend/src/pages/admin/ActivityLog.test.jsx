@@ -41,6 +41,9 @@ describe('ActivityLog', () => {
     ).toBeInTheDocument();
     expect(await screen.findByText('Admin User')).toBeInTheDocument();
     expect(screen.getByText('Acme Philippines Corp.')).toBeInTheDocument();
+    // Action codes render as plain English; the raw code stays in the title.
+    expect(screen.getByText('User account created')).toBeInTheDocument();
+    expect(screen.getByText('User account created')).toHaveAttribute('title', 'user.create');
   });
 
   it('narrows the rows by the search query', async () => {
