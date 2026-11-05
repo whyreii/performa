@@ -158,60 +158,59 @@ export default function ActivityLog() {
               : 'Logins and record changes will appear here.'}
           </EmptyState>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-14">
+          <div className="overflow-x-auto md:overflow-x-visible">
+            <table className="w-full min-w-[720px] table-fixed text-left border-collapse text-14 md:min-w-0">
               <caption className="sr-only">Audit log</caption>
+              <colgroup>
+                <col className="w-[14%]" />
+                <col className="w-[17%]" />
+                <col className="w-[14%]" />
+                <col className="w-[14%]" />
+                <col className="w-[12%]" />
+                <col />
+              </colgroup>
               <thead>
                 <tr className="border-b border-line">
-                  <Th sortKey="ts" activeKey={sortKey} dir={sortDir} onSort={onSort} className="py-3 px-3">
+                  <Th sortKey="ts" activeKey={sortKey} dir={sortDir} onSort={onSort} className="py-3 pr-3">
                     Timestamp (Asia/Manila)
                   </Th>
-                  <Th sortKey="org" activeKey={sortKey} dir={sortDir} onSort={onSort} className="py-3 px-3">
+                  <Th sortKey="org" activeKey={sortKey} dir={sortDir} onSort={onSort} className="py-3 pr-3">
                     Organization
                   </Th>
-                  <Th sortKey="actor" activeKey={sortKey} dir={sortDir} onSort={onSort} className="py-3 px-3">
+                  <Th sortKey="actor" activeKey={sortKey} dir={sortDir} onSort={onSort} className="py-3 pr-3">
                     User
                   </Th>
-                  <Th sortKey="action" activeKey={sortKey} dir={sortDir} onSort={onSort} className="py-3 px-3">
+                  <Th sortKey="action" activeKey={sortKey} dir={sortDir} onSort={onSort} className="py-3 pr-3">
                     Action
                   </Th>
-                  <Th sortKey="entity" activeKey={sortKey} dir={sortDir} onSort={onSort} className="py-3 px-3">
+                  <Th sortKey="entity" activeKey={sortKey} dir={sortDir} onSort={onSort} className="py-3 pr-3">
                     Entity
                   </Th>
-                  <Th sortKey="detail" activeKey={sortKey} dir={sortDir} onSort={onSort} className="py-3 px-3">
+                  <Th sortKey="detail" activeKey={sortKey} dir={sortDir} onSort={onSort} className="py-3">
                     Detail
                   </Th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
                 {pageRows.map((entry) => (
-                  <tr key={entry.id} className="hover:bg-hover transition-colors">
-                    <td className="py-3 px-3 text-ink-2 font-num whitespace-nowrap">
+                  <tr key={entry.id} className="hover:bg-hover transition-colors align-top">
+                    <td className="py-3 pr-3 text-ink-2 font-num break-words">
                       {entry.created_at ? formatDate(entry.created_at, { withTime: true }) : ''}
                     </td>
-                    <td className="py-3 px-3 text-ink-2">
-                      <span
-                        className="block truncate max-w-[160px]"
-                        title={entry.organization_name || entry.organization_id || ''}
-                      >
-                        {entry.organization_name || entry.organization_id || '—'}
-                      </span>
+                    <td className="py-3 pr-3 text-ink-2 break-words">
+                      {entry.organization_name || entry.organization_id || '—'}
                     </td>
-                    <td className="py-3 px-3 font-medium text-ink">
-                      <span className="block truncate max-w-[150px]" title={entry.actor_name || ''}>
-                        {entry.actor_name || '—'}
-                      </span>
+                    <td className="py-3 pr-3 font-medium text-ink break-words">
+                      {entry.actor_name || '—'}
                     </td>
-                    <td className="py-3 px-3">
+                    <td className="py-3 pr-3">
                       <Badge variant="accent">{entry.action}</Badge>
                     </td>
-                    <td className="py-3 px-3 text-ink-2 font-num">
+                    <td className="py-3 pr-3 text-ink-2 font-num break-all">
                       {entry.entity_type || '—'}
                     </td>
-                    <td className="py-3 px-3 text-ink-3 font-num">
-                      <span className="block truncate max-w-[190px]" title={entry.detail || ''}>
-                        {entry.detail || '—'}
-                      </span>
+                    <td className="py-3 text-ink-3 font-num break-words">
+                      {entry.detail || '—'}
                     </td>
                   </tr>
                 ))}

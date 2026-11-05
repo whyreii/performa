@@ -100,9 +100,16 @@
 
 .glide-select__menu {
   position: absolute;
-  z-index: 20;
+  /* Above the sticky app toolbar (z-30) and sidebar (z-20): a menu that flips
+     upward must not slide under the toolbar and look clipped. */
+  z-index: 50;
   width: var(--gs-menu-w);
   min-width: 100%;
+  /* Cap the height so a long option list (e.g. 30 audit actions) neither flips
+     the menu upward for lack of viewport space nor runs off-screen. */
+  max-height: min(340px, calc(100vh - 96px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 4px;
   border-radius: var(--gs-radius);
   background: var(--gs-surface);
