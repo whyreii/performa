@@ -2,17 +2,19 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 import uuid
 from typing import Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..auth import get_password_hash, require_role
 from ..audit import record_activity
+from ..config import get_settings
 from ..database import get_db
 from ..domain import (
     MILESTONE_CRITICAL_DAY,
@@ -53,8 +55,17 @@ DEADLINE_THRESHOLDS = {
 
 
 class AdminCreateUserRequest(BaseModel):
-    email: str = Field(..., max_length=255)
-    full_name: str = Field(..., max_length=255)
+    # Name parts, collected by the Administrator's create-account form. When any
+    # part is supplied, all three are required (middle name included) and the
+    # address is generated server-side; a caller may not choose it.
+    first_name: Optional[str] = Field(default=None, max_length=100)
+    middle_name: Optional[str] = Field(default=None, max_length=100)
+    last_name: Optional[str] = Field(default=None, max_length=100)
+
+    # Back-compat: a single full name plus a caller-supplied email, still used by
+    # the API tests and by clients that never split the name.
+    full_name: Optional[str] = Field(default=None, max_length=255)
+    email: Optional[str] = Field(default=None, max_length=255)
     # Optional: when omitted, a strong password is generated and emailed to the
     # account. Supplying one is kept for API/back-compat and tests.
     password: Optional[PasswordStr] = Field(default=None, min_length=8, max_length=128)
@@ -74,8 +85,80 @@ class AdminCreateUserRequest(BaseModel):
 
     @field_validator("email")
     @classmethod
-    def _check_email(cls, value: str) -> str:
+    def _check_email(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return value
         return validate_email(value)
+
+    @model_validator(mode="after")
+    def _resolve_name_and_email(self) -> "AdminCreateUserRequest":
+        """Join the name parts, and decide whether the email is generated."""
+        parts = [self.first_name, self.middle_name, self.last_name]
+        if any(part is not None for part in parts):
+            if any(not (part or "").strip() for part in parts):
+                raise ValueError(
+                    "first_name, middle_name and last_name are all required"
+                )
+            cleaned = [part.strip() for part in parts if part is not None]
+            self.first_name, self.middle_name, self.last_name = cleaned
+            joined = " ".join(cleaned)
+            if len(joined) > 255:
+                raise ValueError("The full name is too long")
+            self.full_name = joined
+            # A generated address replaces any client-supplied one: the form has
+            # no email field, and the Admin must not pick someone's login identity.
+            self.email = None
+        elif not (self.full_name or "").strip():
+            raise ValueError(
+                "Provide first_name, middle_name and last_name (or a full_name)"
+            )
+        else:
+            self.full_name = self.full_name.strip()
+            if not self.email:
+                raise ValueError("email is required when name parts are not supplied")
+        return self
+
+
+def _email_local_part(first_name: str, last_name: str) -> str:
+    """``Maria Santos`` -> ``maria.santos``; diacritics folded, punctuation dotted."""
+    raw = f"{first_name}.{last_name}"
+    ascii_text = (
+        unicodedata.normalize("NFKD", raw)
+        .encode("ascii", "ignore")
+        .decode("ascii")
+        .lower()
+    )
+    slug = re.sub(r"[^a-z0-9]+", ".", ascii_text).strip(".")
+    return slug or "user"
+
+
+async def _generate_account_email(
+    db: AsyncSession, first_name: str, last_name: str
+) -> str:
+    """A unique ``first.last@<ACCOUNT_EMAIL_DOMAIN>`` address for a new account.
+
+    Collisions get a numeric suffix (``maria.santos2``, ``maria.santos3``, …).
+    ``users.email`` is globally unique, so this loop is the single source of the
+    suffix rule; concurrent inserts are still caught by ``IntegrityError``.
+    """
+    domain = (get_settings().account_email_domain or "").strip().lstrip("@")
+    if not domain:
+        domain = "performa.quest"
+    local_part = _email_local_part(first_name, last_name)
+
+    candidate = f"{local_part}@{domain}"
+    suffix = 2
+    while (
+        await db.execute(select(User.id).where(User.email == candidate))
+    ).scalar_one_or_none() is not None:
+        if suffix > 999:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Could not generate a unique email address for this name.",
+            )
+        candidate = f"{local_part}{suffix}@{domain}"
+        suffix += 1
+    return candidate
 
 
 async def _org_employer_id(db: AsyncSession, organization_id: str) -> Optional[uuid.UUID]:
@@ -198,12 +281,21 @@ async def create_user(
     When ``organization_name`` names a new tenant, that Organization is
     provisioned so the account starts with an empty workspace.
     """
+    # A name-parts request always gets a generated address (the form has no email
+    # field); a back-compat request keeps the caller-supplied one.
+    if payload.first_name and payload.last_name:
+        email = await _generate_account_email(
+            db, payload.first_name, payload.last_name
+        )
+    else:
+        email = payload.email or ""
+
     # Email is globally unique across the platform (see User model)
-    existing = await db.execute(select(User.id).where(User.email == payload.email))
+    existing = await db.execute(select(User.id).where(User.email == email))
     if existing.scalar_one_or_none() is not None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail=f"An account with email '{payload.email}' already exists.",
+            detail=f"An account with email '{email}' already exists.",
         )
 
     organization_id = (
@@ -253,8 +345,11 @@ async def create_user(
     raw_password = payload.password or generate_password()
 
     new_user = User(
-        email=payload.email,
-        full_name=payload.full_name,
+        email=email,
+        full_name=payload.full_name or "",
+        first_name=payload.first_name,
+        middle_name=payload.middle_name,
+        last_name=payload.last_name,
         hashed_password=get_password_hash(raw_password),
         role=payload.role,
         organization_id=organization_id,
@@ -293,7 +388,7 @@ async def create_user(
         await db.rollback()
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail=f"An account with email '{payload.email}' already exists.",
+            detail=f"An account with email '{email}' already exists.",
         )
     await db.refresh(new_user)
 

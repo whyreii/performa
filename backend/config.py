@@ -42,6 +42,10 @@ class Settings(BaseSettings):
     app_base_url: Optional[str] = None
     # Self-service password reset: how long a reset link stays valid.
     password_reset_ttl_minutes: int = 30
+    # Accounts provisioned by an Administrator get a generated address
+    # (first.last@<domain>) instead of a typed one. The domain must be able to
+    # receive mail, because the one-time credentials are emailed to it.
+    account_email_domain: str = "performa.quest"
     # Email verification: how long a verification link stays valid (24h).
     email_verification_ttl_minutes: int = 1440
     sendgrid_api_key: Optional[str] = None

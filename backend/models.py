@@ -125,6 +125,12 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
     hashed_password: Mapped[str] = mapped_column(String(255), nullable=False)
     full_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    # Name parts for accounts provisioned through the Administrator form. They are
+    # nullable because rows created before they existed (and the self-service
+    # paths) only carry ``full_name``, which stays the canonical display string.
+    first_name: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    middle_name: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    last_name: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
     role: Mapped[UserRole] = mapped_column(
         SAEnum(UserRole, name="user_role", values_callable=_enum_values),
         nullable=False,
@@ -500,7 +506,7 @@ class TrainingPlan(Base):
 class CustomKpi(Base):
     """An employer-defined KPI that sits OUTSIDE the five statutory competencies.
 
-    Purely supplementary (ARCHITECTURE.md §2): it never enters the 4.0
+    Purely supplementary (ARCHITECTURE.md §2): it never enters the 80/100
     regularizing standard, the ML feature vector, the competency audit chain, or
     the ``CompetencyEnum``. ``mapped_catalog_id`` optionally links it to a
     catalog course so a sub-3.0 monthly average can raise a deterministic,
@@ -560,7 +566,7 @@ class EmployeeCustomKpi(Base):
 
     ``CustomKpi`` is organization-wide; this narrows it per employee, chosen by
     the Employer when onboarding a new account. Non-statutory (ARCHITECTURE.md
-    §2): it never touches the five competencies, the 4.0 regularizing standard,
+    §2): it never touches the five competencies, the 80/100 regularizing standard,
     the ML feature vector, or the competency audit chain.
     """
 

@@ -472,6 +472,21 @@ async def update_current_user(
     if payload.full_name is not None:
         current_user.full_name = payload.full_name
 
+    # When the profile is edited per name part, rejoin them so ``full_name`` (the
+    # string every report, audit row and email uses) never goes stale.
+    parts = (payload.first_name, payload.middle_name, payload.last_name)
+    if any(part is not None for part in parts):
+        if any(not (part or "").strip() for part in parts):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="first_name, middle_name and last_name are all required",
+            )
+        first, middle, last = (part.strip() for part in parts if part is not None)
+        current_user.first_name = first
+        current_user.middle_name = middle
+        current_user.last_name = last
+        current_user.full_name = f"{first} {middle} {last}"
+
     try:
         await db.commit()
     except IntegrityError:

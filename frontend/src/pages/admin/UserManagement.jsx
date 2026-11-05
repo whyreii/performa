@@ -28,6 +28,7 @@ import {
   AlertCircle,
   Building2,
   Lock,
+  AtSign,
 } from '../../components/icons';
 
 export default function UserManagement() {
@@ -473,8 +474,9 @@ export default function UserManagement() {
 // Create User Modal Component
 // -----------------------------------------------------------------------------
 function CreateUserModal({ organizations = [], defaultOrganizationId, onClose, onSuccess }) {
-  const [fullName, setFullName] = useState('');
-  const [email, setEmail] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [middleName, setMiddleName] = useState('');
+  const [lastName, setLastName] = useState('');
   const [role, setRole] = useState('employer');
   const [jobTitle, setJobTitle] = useState('');
   const [department, setDepartment] = useState('');
@@ -485,8 +487,8 @@ function CreateUserModal({ organizations = [], defaultOrganizationId, onClose, o
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!fullName.trim() || !email.trim()) {
-      setError('Name and email are required.');
+    if (!firstName.trim() || !middleName.trim() || !lastName.trim()) {
+      setError('First name, middle name and last name are all required.');
       return;
     }
     if (role === 'probationary_employee' && (!jobTitle.trim() || !department.trim())) {
@@ -509,8 +511,9 @@ function CreateUserModal({ organizations = [], defaultOrganizationId, onClose, o
       setIsSubmitting(true);
       setError(null);
       const newUser = await adminApi.createUser({
-        full_name: fullName.trim(),
-        email: email.trim().toLowerCase(),
+        first_name: firstName.trim(),
+        middle_name: middleName.trim(),
+        last_name: lastName.trim(),
         role,
         organization_name: organizationName,
         ...(role === 'probationary_employee'
@@ -553,26 +556,51 @@ function CreateUserModal({ organizations = [], defaultOrganizationId, onClose, o
         )}
 
                 <form onSubmit={handleSubmit} className="space-y-4 text-14">
-          <TextField
-            id="m_name"
-            label="Full Name *"
-            type="text"
-            required
-            placeholder="e.g. Maria Santos"
-            value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
-          />
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <TextField
+              id="m_first_name"
+              label="First Name *"
+              type="text"
+              required
+              autoComplete="given-name"
+              placeholder="Maria"
+              value={firstName}
+              onChange={(e) => setFirstName(e.target.value)}
+            />
+            <TextField
+              id="m_middle_name"
+              label="Middle Name *"
+              type="text"
+              required
+              autoComplete="additional-name"
+              placeholder="Reyes"
+              value={middleName}
+              onChange={(e) => setMiddleName(e.target.value)}
+            />
+            <TextField
+              id="m_last_name"
+              label="Last Name *"
+              type="text"
+              required
+              autoComplete="family-name"
+              placeholder="Santos"
+              value={lastName}
+              onChange={(e) => setLastName(e.target.value)}
+            />
+          </div>
 
-          <TextField
-            id="m_email"
-            label="Work Email Address *"
-            type="email"
-            required
-            placeholder="name@company.com"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="[&_input]:font-num"
-          />
+          <div
+            role="note"
+            className="flex items-start gap-2 p-3 rounded-ctl bg-hover border border-line text-ink-2"
+          >
+            <AtSign className="w-4 h-4 shrink-0 text-accent mt-0.5" />
+            <span>
+              The sign-in email is generated automatically from the name
+              (<span className="font-num">first.last@…</span>) and shown once the
+              account is created. A numeric suffix is added if the address is
+              already taken.
+            </span>
+          </div>
 
           <div
             role="note"
@@ -581,7 +609,7 @@ function CreateUserModal({ organizations = [], defaultOrganizationId, onClose, o
             <Lock className="w-4 h-4 shrink-0 text-accent mt-0.5" />
             <span>
               A secure temporary password is generated automatically and emailed to
-              the address above. The administrator never sees or sets it.
+              the generated address. The administrator never sees or sets it.
             </span>
           </div>
 

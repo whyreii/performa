@@ -15,6 +15,7 @@ export {
   ArrowLeft,
   ArrowRight,
   ArrowUp,
+  At as AtSign,
   Bell,
   BookOpen,
   Building,

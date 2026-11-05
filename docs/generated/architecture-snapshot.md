@@ -268,10 +268,13 @@ Unique constraints: (user_id)
 | created_at | DATETIME | no | no | no | now() |  |
 | email | VARCHAR(255) | no | no | yes |  |  |
 | email_verified | BOOLEAN | no | no | no | true |  |
+| first_name | VARCHAR(100) | yes | no | no |  |  |
 | full_name | VARCHAR(255) | no | no | no |  |  |
 | hashed_password | VARCHAR(255) | no | no | no |  |  |
 | id | CHAR(32) | no | yes | no | uuid.uuid4 |  |
 | is_active | BOOLEAN | no | no | no | True |  |
+| last_name | VARCHAR(100) | yes | no | no |  |  |
+| middle_name | VARCHAR(100) | yes | no | no |  |  |
 | organization_id | VARCHAR(100) | no | no | no |  | organizations.slug |
 | privacy_consented_at | DATETIME | yes | no | no |  |  |
 | role | VARCHAR(21) | no | no | no |  |  |
@@ -378,6 +381,7 @@ Auth column is read from the FastAPI dependency graph.
 | Variable | Default |
 |---|---|
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | `480` |
+| `ACCOUNT_EMAIL_DOMAIN` | `performa.quest` |
 | `ALGORITHM` | `HS256` |
 | `APP_BASE_URL` | `—` |
 | `COOKIE_SECURE` | `False` |

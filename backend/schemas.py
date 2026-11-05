@@ -4,7 +4,7 @@ Each entity exposes a ``Base`` schema (shared fields), a ``Create`` schema
 (creation payload), an ``Update`` schema (all-optional partial update), and a
 ``Response`` schema (ORM-mapped output).
 
-Competency scores are bounded to the rubric range ``1.0`` – ``5.0`` using
+Competency scores are bounded to the rubric range ``0.0`` – ``100.0`` using
 ``Field(ge=0.0, le=100.0)``. Response schemas use
 ``ConfigDict(from_attributes=True)`` so they can be constructed directly from
 SQLAlchemy ORM instances.
@@ -95,6 +95,12 @@ class UserResponse(UserBase):
     created_at: datetime
     # Tenant display name (resolved from Organization.name); None when unknown.
     organization_name: Optional[str] = None
+    # Name parts, stored only for Administrator-provisioned accounts; None for
+    # rows that predate them. ``full_name`` is always populated and is the value
+    # every display surface uses.
+    first_name: Optional[str] = None
+    middle_name: Optional[str] = None
+    last_name: Optional[str] = None
 
 
 class Token(BaseModel):
@@ -121,6 +127,11 @@ class ProfileUpdate(BaseModel):
 
     full_name: Optional[str] = Field(default=None, max_length=255)
     email: Optional[str] = Field(default=None, max_length=255)
+    # When the three parts are supplied they are rejoined into ``full_name``;
+    # ``full_name`` on its own remains accepted for clients that never split it.
+    first_name: Optional[str] = Field(default=None, max_length=100)
+    middle_name: Optional[str] = Field(default=None, max_length=100)
+    last_name: Optional[str] = Field(default=None, max_length=100)
 
 
 class RegisterRequest(BaseModel):
@@ -534,7 +545,7 @@ class CompetencyScoreItem(BaseModel):
     key: str
     label: str
     score: float
-    target: float = 4.0
+    target: float = 80.0
     gap: float
 
 
@@ -543,7 +554,7 @@ class EmployeeScorecardResponse(BaseModel):
 
     employee_id: uuid.UUID
     overall_score: float
-    target_score: float = 4.0
+    target_score: float = 80.0
     gap: float
     competencies: list[CompetencyScoreItem]
     latest_evaluation_date: Optional[date] = None
