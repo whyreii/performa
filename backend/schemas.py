@@ -101,6 +101,8 @@ class UserResponse(UserBase):
     first_name: Optional[str] = None
     middle_name: Optional[str] = None
     last_name: Optional[str] = None
+    # Real inbox the credentials were delivered to; None when it equals email.
+    contact_email: Optional[str] = None
 
 
 class Token(BaseModel):

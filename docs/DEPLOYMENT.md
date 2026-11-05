@@ -55,7 +55,7 @@ does not terminate TLS; put it behind a reverse proxy.
 | `CORS_ORIGINS` | Comma-separated allowed origins |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | Token lifetime (default 480) |
 | `LOG_LEVEL` | Logging level (default INFO) |
-| `ACCOUNT_EMAIL_DOMAIN` | Domain for Administrator-provisioned accounts (`first.last@<domain>`, default `performa.quest`). It **must** receive mail: the one-time credentials are emailed to the generated address. |
+| `ACCOUNT_EMAIL_DOMAIN` | Domain for Administrator-provisioned sign-in addresses (`first.last@<domain>`, default `performa.quest`). It does **not** need to receive mail: the temporary password is sent to the account's `contact_email`, which the Admin supplies. |
 
 ## Release order (schema-then-code)
 

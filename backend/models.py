@@ -123,6 +123,10 @@ class User(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
+    # Where credentials/reset links are delivered. Administrator-provisioned
+    # accounts get a generated ``email`` (the login identity) on a domain that
+    # need not accept mail, so the real inbox is stored separately.
+    contact_email: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     hashed_password: Mapped[str] = mapped_column(String(255), nullable=False)
     full_name: Mapped[str] = mapped_column(String(255), nullable=False)
     # Name parts for accounts provisioned through the Administrator form. They are

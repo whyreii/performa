@@ -265,6 +265,7 @@ Unique constraints: (user_id)
 
 | Column | Type | Nullable | PK | Unique | Default | Foreign key |
 |---|---|---|---|---|---|---|
+| contact_email | VARCHAR(255) | yes | no | no |  |  |
 | created_at | DATETIME | no | no | no | now() |  |
 | email | VARCHAR(255) | no | no | yes |  |  |
 | email_verified | BOOLEAN | no | no | no | true |  |

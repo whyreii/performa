@@ -235,12 +235,45 @@ async def test_admin_employee_account_requires_hr_fields(client):
 
 
 @pytest.mark.asyncio
-async def test_admin_create_uses_name_parts_and_generates_email(client):
-    """The create form sends First/Middle/Last; the server joins them and builds the address."""
+async def test_admin_create_uses_name_parts_and_generates_email(client, caplog):
+    """Name parts produce a joined name, a generated sign-in address and a real inbox."""
+    import logging
+
     from backend.config import get_settings
 
     admin = await login_user(client, ADMIN_EMAIL)
-    created = await client.post(
+    with caplog.at_level(logging.WARNING):
+        created = await client.post(
+            "/api/admin/users",
+            headers=admin,
+            json={
+                "first_name": "Maria",
+                "middle_name": "Reyes",
+                "last_name": "Santos",
+                "contact_email": "maria.personal@example.com",
+                "role": "supervisor",
+            },
+        )
+    assert created.status_code == 201, created.text
+    body = created.json()
+
+    domain = get_settings().account_email_domain
+    assert body["email"] == f"maria.santos@{domain}"
+    assert body["contact_email"] == "maria.personal@example.com"
+    assert body["full_name"] == "Maria Reyes Santos"
+    assert body["first_name"] == "Maria"
+    assert body["middle_name"] == "Reyes"
+    assert body["last_name"] == "Santos"
+
+    # The temporary password goes to the real inbox, not the generated address.
+    assert "maria.personal@example.com" in caplog.text
+
+
+@pytest.mark.asyncio
+async def test_admin_create_requires_contact_email_for_generated_address(client):
+    """A generated sign-in address cannot receive mail, so a real inbox is required."""
+    admin = await login_user(client, ADMIN_EMAIL)
+    missing = await client.post(
         "/api/admin/users",
         headers=admin,
         json={
@@ -250,15 +283,8 @@ async def test_admin_create_uses_name_parts_and_generates_email(client):
             "role": "supervisor",
         },
     )
-    assert created.status_code == 201, created.text
-    body = created.json()
-
-    domain = get_settings().account_email_domain
-    assert body["email"] == f"maria.santos@{domain}"
-    assert body["full_name"] == "Maria Reyes Santos"
-    assert body["first_name"] == "Maria"
-    assert body["middle_name"] == "Reyes"
-    assert body["last_name"] == "Santos"
+    assert missing.status_code == 422, missing.text
+    assert "contact_email" in missing.text
 
 
 @pytest.mark.asyncio
@@ -271,6 +297,7 @@ async def test_admin_create_requires_middle_name(client):
         json={
             "first_name": "Maria",
             "last_name": "Santos",
+            "contact_email": "maria.personal@example.com",
             "role": "supervisor",
         },
     )
@@ -283,6 +310,7 @@ async def test_admin_create_requires_middle_name(client):
             "first_name": "Maria",
             "middle_name": "   ",
             "last_name": "Santos",
+            "contact_email": "maria.personal@example.com",
             "role": "supervisor",
         },
     )
@@ -299,6 +327,7 @@ async def test_admin_generated_email_dedupes_with_numeric_suffix(client):
         "first_name": "Maria",
         "middle_name": "Reyes",
         "last_name": "Santos",
+        "contact_email": "maria.personal@example.com",
         "role": "supervisor",
     }
     first = await client.post("/api/admin/users", headers=admin, json=payload)

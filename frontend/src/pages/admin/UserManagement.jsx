@@ -477,6 +477,7 @@ function CreateUserModal({ organizations = [], defaultOrganizationId, onClose, o
   const [firstName, setFirstName] = useState('');
   const [middleName, setMiddleName] = useState('');
   const [lastName, setLastName] = useState('');
+  const [contactEmail, setContactEmail] = useState('');
   const [role, setRole] = useState('employer');
   const [jobTitle, setJobTitle] = useState('');
   const [department, setDepartment] = useState('');
@@ -489,6 +490,10 @@ function CreateUserModal({ organizations = [], defaultOrganizationId, onClose, o
     e.preventDefault();
     if (!firstName.trim() || !middleName.trim() || !lastName.trim()) {
       setError('First name, middle name and last name are all required.');
+      return;
+    }
+    if (!contactEmail.trim()) {
+      setError('A contact email is required to deliver the temporary password.');
       return;
     }
     if (role === 'probationary_employee' && (!jobTitle.trim() || !department.trim())) {
@@ -514,6 +519,7 @@ function CreateUserModal({ organizations = [], defaultOrganizationId, onClose, o
         first_name: firstName.trim(),
         middle_name: middleName.trim(),
         last_name: lastName.trim(),
+        contact_email: contactEmail.trim().toLowerCase(),
         role,
         organization_name: organizationName,
         ...(role === 'probationary_employee'
@@ -601,6 +607,21 @@ function CreateUserModal({ organizations = [], defaultOrganizationId, onClose, o
               already taken.
             </span>
           </div>
+
+          <TextField
+            id="m_contact_email"
+            label="Contact Email *"
+            type="email"
+            required
+            placeholder="name@company.com"
+            value={contactEmail}
+            onChange={(e) => setContactEmail(e.target.value)}
+            className="[&_input]:font-num"
+          />
+          <p className="text-12 text-ink-3 -mt-2">
+            Where the temporary password is delivered. This can differ from the
+            generated sign-in address.
+          </p>
 
           <div
             role="note"

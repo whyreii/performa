@@ -66,6 +66,10 @@ class AdminCreateUserRequest(BaseModel):
     # the API tests and by clients that never split the name.
     full_name: Optional[str] = Field(default=None, max_length=255)
     email: Optional[str] = Field(default=None, max_length=255)
+    # Real inbox that receives the generated temporary password. Required with
+    # the name-parts form, because the generated login address is on a platform
+    # domain that is not guaranteed to accept mail.
+    contact_email: Optional[str] = Field(default=None, max_length=255)
     # Optional: when omitted, a strong password is generated and emailed to the
     # account. Supplying one is kept for API/back-compat and tests.
     password: Optional[PasswordStr] = Field(default=None, min_length=8, max_length=128)
@@ -83,7 +87,7 @@ class AdminCreateUserRequest(BaseModel):
     department: Optional[str] = Field(default=None, max_length=255)
     supervisor_id: Optional[uuid.UUID] = None
 
-    @field_validator("email")
+    @field_validator("email", "contact_email")
     @classmethod
     def _check_email(cls, value: Optional[str]) -> Optional[str]:
         if value is None:
@@ -108,6 +112,14 @@ class AdminCreateUserRequest(BaseModel):
             # A generated address replaces any client-supplied one: the form has
             # no email field, and the Admin must not pick someone's login identity.
             self.email = None
+            # The password still has to reach a human, so a real inbox is required
+            # even though the login address is generated.
+            if not (self.contact_email or "").strip():
+                raise ValueError(
+                    "contact_email is required: the generated sign-in address "
+                    "cannot receive the temporary password"
+                )
+            self.contact_email = self.contact_email.strip()
         elif not (self.full_name or "").strip():
             raise ValueError(
                 "Provide first_name, middle_name and last_name (or a full_name)"
@@ -116,6 +128,8 @@ class AdminCreateUserRequest(BaseModel):
             self.full_name = self.full_name.strip()
             if not self.email:
                 raise ValueError("email is required when name parts are not supplied")
+            # Back-compat: the supplied address is both identity and inbox.
+            self.contact_email = (self.contact_email or self.email).strip()
         return self
 
 
@@ -346,6 +360,7 @@ async def create_user(
 
     new_user = User(
         email=email,
+        contact_email=payload.contact_email,
         full_name=payload.full_name or "",
         first_name=payload.first_name,
         middle_name=payload.middle_name,
@@ -400,9 +415,11 @@ async def create_user(
         ).scalar_one_or_none()
         # Sent after the response, so a slow SMTP send does not delay account
         # creation. Delivery failures are logged, never raised (see emailer.py).
+        # The login address may be a generated one that cannot receive mail, so
+        # the real inbox is the contact address.
         background_tasks.add_task(
             send_credentials_email,
-            new_user.email,
+            new_user.contact_email or new_user.email,
             new_user.full_name,
             raw_password,
             organization_name,
@@ -472,7 +489,7 @@ async def update_user_status(
 @router.get(
     "/activity",
     response_model=list[ActivityLogResponse],
-    summary="List the tenant activity log (Admin only)",
+    summary="List the platform audit log (Admin only)",
 )
 async def list_activity(
     skip: int = Query(default=0, ge=0),
