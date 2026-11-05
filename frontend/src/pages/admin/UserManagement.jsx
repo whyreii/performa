@@ -41,6 +41,7 @@ export default function UserManagement() {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [confirmAction, setConfirmAction] = useState(null);
   const [actionFeedback, setActionFeedback] = useState(null);
+  const [inviteLink, setInviteLink] = useState('');
 
   // Fetch all users in organization
   const {
@@ -161,6 +162,33 @@ export default function UserManagement() {
             <Check className="w-4 h-4 shrink-0" />
           )}
           <span>{actionFeedback.message}</span>
+        </div>
+      )}
+
+      {inviteLink && (
+        <div className="w-full p-3 rounded-ctl border border-line bg-hover text-12 text-ink-2">
+          <div className="flex items-start justify-between gap-3">
+            <span className="min-w-0">
+              <span className="block text-ink font-medium">Invitation link</span>
+              <span className="mt-1 block break-all font-num">{inviteLink}</span>
+            </span>
+            <span className="flex shrink-0 items-center gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => navigator.clipboard?.writeText(inviteLink)}
+              >
+                Copy
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => setInviteLink('')}>
+                Dismiss
+              </Button>
+            </span>
+          </div>
+          <p className="mt-2 text-ink-3">
+            Shown because EXPOSE_INVITE_LINK is enabled. Forward it to the recipient
+            if email is not configured.
+          </p>
         </div>
       )}
 
@@ -423,9 +451,10 @@ export default function UserManagement() {
           onSuccess={(newUser) => {
             queryClient.invalidateQueries({ queryKey: ['admin-users'] });
             setIsCreateModalOpen(false);
+            setInviteLink(newUser.invite_link || '');
             setActionFeedback({
               type: 'success',
-              message: `Created ${newUser.role} account for ${newUser.full_name}. Sign-in ${newUser.email}; credentials emailed to ${newUser.contact_email || newUser.email}.`,
+              message: `Created ${newUser.role} account for ${newUser.full_name}. Sign-in ${newUser.email}; set-password link sent to ${newUser.contact_email || newUser.email}.`,
             });
             setTimeout(() => setActionFeedback(null), 5000);
           }}
@@ -636,8 +665,8 @@ function CreateUserModal({ organizations = [], defaultOrganizationId, onClose, o
             className="[&_input]:font-num"
           />
           <p className="text-12 text-ink-3 -mt-2">
-            The temporary password is sent here. The administrator never sees or
-            sets it.
+            The set-password link is sent here. The administrator never sets or
+            sees the password.
           </p>
 
           <div>

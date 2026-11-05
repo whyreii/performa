@@ -23,6 +23,9 @@ async def test_health_reports_database(client):
     assert data["database"] == "ok"
     # Whether a Gemini key reached this process — never the key itself.
     assert data["ai"] in ("configured", "not_configured")
+    # Conftest forces EMAIL_PROVIDER=log, so the probe must report that rather
+    # than pretending mail is configured.
+    assert data["email"] == "log"
 
 
 @pytest.mark.asyncio

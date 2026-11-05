@@ -24,7 +24,11 @@ from ..auth import (
 from ..audit import record_activity
 from ..config import get_settings
 from ..database import get_db
-from ..emailer import send_password_reset_email, send_verification_email
+from ..emailer import (
+    send_invite_email,
+    send_password_reset_email,
+    send_verification_email,
+)
 from ..models import EmailVerificationToken, Organization, PasswordResetToken, User, UserRole
 from ..schemas import (
     ForgotPasswordRequest,
@@ -202,7 +206,9 @@ async def register(
     user = User(
         email=email,
         full_name=payload.full_name.strip(),
-        hashed_password=get_password_hash(payload.password),
+        # No password is typed on the invitation form. Store an unusable random
+        # hash until the invite is accepted; /reset-password replaces it.
+        hashed_password=get_password_hash(payload.password or secrets.token_urlsafe(32)),
         role=UserRole.EMPLOYER,
         organization_id=slug,
         is_active=True,
@@ -232,8 +238,19 @@ async def register(
     )
     await db.commit()
 
-    await _send_verification_link(db, user)
-    return {"status": "verification_sent"}
+    if payload.password is not None:
+        # Back-compat: a caller that chose its own password still confirms the
+        # address with the verification link.
+        await _send_verification_link(db, user)
+        return {"status": "verification_sent"}
+
+    invite_link = await _issue_invite(db, user, user.email, org_name)
+    result = {"status": "invite_sent"}
+    # Dev/demo only (see EXPOSE_INVITE_LINK): hand the link back so it can be
+    # copied when outbound mail is not configured.
+    if get_settings().expose_invite_link:
+        result["invite_link"] = invite_link
+    return result
 
 
 def _hash_token(token: str) -> str:
@@ -267,6 +284,43 @@ async def _send_verification_link(db: AsyncSession, user: User) -> None:
     await send_verification_email(
         user.email, user.full_name, link, max(1, ttl_minutes // 60)
     )
+
+
+async def _issue_invite(
+    db: AsyncSession,
+    user: User,
+    to_email: str,
+    organization_name: Optional[str] = None,
+) -> str:
+    """Issue a set-password link and email it to ``to_email``.
+
+    Reuses the single-use, hashed ``PasswordResetToken`` (the reset endpoint is
+    what consumes it), so an invitation and a forgotten password share one
+    vetted path. Returns the link so callers can surface it when
+    ``EXPOSE_INVITE_LINK`` is enabled.
+    """
+    settings = get_settings()
+    ttl_minutes = max(1, settings.invite_ttl_minutes)
+    raw_token = secrets.token_urlsafe(32)
+    db.add(
+        PasswordResetToken(
+            user_id=user.id,
+            token_hash=_hash_token(raw_token),
+            expires_at=datetime.now(timezone.utc) + timedelta(minutes=ttl_minutes),
+        )
+    )
+    await db.commit()
+
+    base = (settings.app_base_url or "").rstrip("/")
+    link = f"{base}/reset-password?token={raw_token}&invite=1"
+    await send_invite_email(
+        to_email,
+        user.full_name,
+        link,
+        max(1, ttl_minutes // 60),
+        organization_name,
+    )
+    return link
 
 
 @router.post(
@@ -348,6 +402,9 @@ async def reset_password(
 
     user.hashed_password = get_password_hash(payload.new_password)
     row.used_at = now
+    # Following a mailed link proves control of the inbox, so accepting an
+    # invitation also verifies the address.
+    user.email_verified = True
     record_activity(
         db,
         organization_id=user.organization_id,

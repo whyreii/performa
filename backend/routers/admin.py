@@ -2,11 +2,12 @@
 from __future__ import annotations
 
 import re
+import secrets
 import unicodedata
 import uuid
 from typing import Optional
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field, field_validator, model_validator
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
@@ -22,7 +23,6 @@ from ..domain import (
     MILESTONE_REVIEW_DAY,
     PROBATION_TERM_DAYS,
 )
-from ..emailer import send_credentials_email
 from ..models import (
     ActivityLog,
     MonthlySummary,
@@ -34,7 +34,6 @@ from ..models import (
     User,
     UserRole,
 )
-from ..passwords import generate_password
 from ..schemas import (
     ActivityLogResponse,
     OrganizationResponse,
@@ -43,6 +42,7 @@ from ..schemas import (
     validate_email,
 )
 from .kpi import INDUSTRY_TEMPLATES
+from .auth import _issue_invite
 
 router = APIRouter(prefix="/api/admin", tags=["Admin User Management"])
 
@@ -286,10 +286,9 @@ async def list_organizations(
 )
 async def create_user(
     payload: AdminCreateUserRequest,
-    background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_role(UserRole.ADMIN)),
-) -> User:
+) -> UserResponse:
     """Create a new user account and assign their role (Employer, Supervisor, or Probationary Employee).
 
     When ``organization_name`` names a new tenant, that Organization is
@@ -353,10 +352,11 @@ async def create_user(
                 )
             supervisor_id = payload.supervisor_id
 
-    # The caller may supply a password (API/back-compat, e.g. tests); when they
-    # do not, one is generated here and emailed to the new account.
-    generated_password = payload.password is None
-    raw_password = payload.password or generate_password()
+    # Supplying a password is kept for API/tests back-compat. The form does not:
+    # an invited account stays unusable until the owner sets one from the emailed
+    # link, which also verifies the address.
+    invited = payload.password is None
+    raw_password = payload.password or secrets.token_urlsafe(32)
 
     new_user = User(
         email=email,
@@ -369,6 +369,7 @@ async def create_user(
         role=payload.role,
         organization_id=organization_id,
         is_active=True,
+        email_verified=not invited,
     )
     db.add(new_user)
     await db.flush()
@@ -407,25 +408,26 @@ async def create_user(
         )
     await db.refresh(new_user)
 
-    if generated_password:
+    if invited:
         organization_name = (
             await db.execute(
                 select(Organization.name).where(Organization.slug == organization_id)
             )
         ).scalar_one_or_none()
-        # Sent after the response, so a slow SMTP send does not delay account
-        # creation. Delivery failures are logged, never raised (see emailer.py).
-        # The login address may be a generated one that cannot receive mail, so
-        # the real inbox is the contact address.
-        background_tasks.add_task(
-            send_credentials_email,
+        invite_link = await _issue_invite(
+            db,
+            new_user,
             new_user.contact_email or new_user.email,
-            new_user.full_name,
-            raw_password,
             organization_name,
         )
+        response = UserResponse.model_validate(new_user)
+        # Dev/demo only (see EXPOSE_INVITE_LINK): return the link so it can be
+        # copied when outbound mail is not configured.
+        if get_settings().expose_invite_link:
+            response.invite_link = invite_link
+        return response
 
-    return new_user
+    return UserResponse.model_validate(new_user)
 
 
 @router.patch(

@@ -55,7 +55,9 @@ does not terminate TLS; put it behind a reverse proxy.
 | `CORS_ORIGINS` | Comma-separated allowed origins |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | Token lifetime (default 480) |
 | `LOG_LEVEL` | Logging level (default INFO) |
-| `ACCOUNT_EMAIL_DOMAIN` | Domain for Administrator-provisioned sign-in addresses (`first.last@<domain>`, default `performa.quest`). It does **not** need to receive mail: the temporary password is sent to the account's `contact_email`, which the Admin supplies. |
+| `ACCOUNT_EMAIL_DOMAIN` | Domain for Administrator-provisioned sign-in addresses (`first.last@<domain>`, default `performa.quest`). It does **not** need to receive mail: the set-password invitation is sent to the account's `contact_email`, which the Admin supplies. |
+| `INVITE_TTL_MINUTES` | How long an invitation link stays valid (default 1440 = 24h). |
+| `EXPOSE_INVITE_LINK` | Dev/demo only (default `false`). Returns the invite link in the API response and shows it in the UI so it can be forwarded when outbound mail is not configured. **Never enable in production** — it would let an administrator choose another person's password. |
 
 ## Release order (schema-then-code)
 

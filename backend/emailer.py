@@ -105,6 +105,26 @@ def _render_verify(full_name: str, verify_link: str, ttl_hours: int) -> tuple[st
     return subject, "\n".join(lines) + "\n"
 
 
+def _render_invite(
+    full_name: str, invite_link: str, ttl_hours: int, organization_name: Optional[str]
+) -> tuple[str, str]:
+    """Return ``(subject, body)`` for the account-invitation email."""
+    org = organization_name or "your organization"
+    subject = "Set your Performa password"
+    lines = [
+        f"Hello {full_name},",
+        "",
+        f"An account has been created for you in Performa ({org}).",
+        "",
+        f"Choose your password (this link is valid for {ttl_hours} hours):",
+        invite_link,
+        "",
+        "The link can be used once. If it expires, ask your administrator for a "
+        "new invitation, or use 'Forgot password' on the sign-in page.",
+    ]
+    return subject, "\n".join(lines) + "\n"
+
+
 def _sender() -> tuple[str, str]:
     """Return ``(email, name)`` parsed from ``EMAIL_FROM`` (``Name <addr>`` ok)."""
     settings = get_settings()
@@ -314,9 +334,32 @@ async def send_verification_email(
     return await _deliver(to_email, subject, body)
 
 
+async def send_invite_email(
+    to_email: str,
+    full_name: str,
+    invite_link: str,
+    ttl_hours: int,
+    organization_name: Optional[str] = None,
+) -> bool:
+    """Send a set-password invitation, or log it when no provider is set."""
+    subject, body = _render_invite(full_name, invite_link, ttl_hours, organization_name)
+    return await _deliver(to_email, subject, body)
+
+
+def resolve_email_provider() -> str:
+    """The transport that would send right now: sendgrid | resend | smtp | log.
+
+    Public wrapper used by the health probe so "no email arrived" can be
+    diagnosed from outside without exposing any credential.
+    """
+    return _resolve_provider()
+
+
 __all__ = [
     "send_credentials_email",
     "send_password_reset_email",
     "send_milestone_alert_email",
     "send_verification_email",
+    "send_invite_email",
+    "resolve_email_provider",
 ]

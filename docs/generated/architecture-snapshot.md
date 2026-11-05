@@ -392,7 +392,9 @@ Auth column is read from the FastAPI dependency graph.
 | `EMAIL_PROVIDER` | `—` |
 | `EMAIL_VERIFICATION_TTL_MINUTES` | `1440` |
 | `ENVIRONMENT` | `development` |
+| `EXPOSE_INVITE_LINK` | `False` |
 | `GEMINI_API_KEY` | `—` |
+| `INVITE_TTL_MINUTES` | `1440` |
 | `LOG_LEVEL` | `INFO` |
 | `PASSWORD_RESET_TTL_MINUTES` | `30` |
 | `PERFORMA_TODAY` | `—` |

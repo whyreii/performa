@@ -42,6 +42,13 @@ class Settings(BaseSettings):
     app_base_url: Optional[str] = None
     # Self-service password reset: how long a reset link stays valid.
     password_reset_ttl_minutes: int = 30
+    # Invitations: an account created without a password is unusable until the
+    # owner sets one from an emailed link (24h by default).
+    invite_ttl_minutes: int = 1440
+    # Dev/demo only: include the invite link in the API response so it can be
+    # copied when outbound mail is not configured. Never enable in production —
+    # it would let an Admin set another person's password.
+    expose_invite_link: bool = False
     # Accounts provisioned by an Administrator get a generated address
     # (first.last@<domain>) instead of a typed one. The domain must be able to
     # receive mail, because the one-time credentials are emailed to it.

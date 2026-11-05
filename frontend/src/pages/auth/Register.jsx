@@ -2,8 +2,8 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
-import { PerformaMark, Eye, EyeOff, AlertCircle, CheckCircle2, Sun, Moon } from '../../components/icons';
-import { TextField, Button, Surface, Label, inputClass, PageGrid, Row, Col } from '../../components/ui';
+import { PerformaMark, AlertCircle, CheckCircle2, Sun, Moon } from '../../components/icons';
+import { TextField, Button, Surface, PageGrid, Row, Col } from '../../components/ui';
 import { COMPETENCIES } from '../../config/domain';
 
 const MODES = [
@@ -19,21 +19,16 @@ export default function Register() {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [organizationName, setOrganizationName] = useState('');
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [consent, setConsent] = useState(false);
   const [sent, setSent] = useState(false);
+  const [inviteLink, setInviteLink] = useState('');
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!fullName.trim() || !email.trim() || !organizationName.trim() || !password) {
+    if (!fullName.trim() || !email.trim() || !organizationName.trim()) {
       setError('Please complete every field.');
-      return;
-    }
-    if (password.length < 8) {
-      setError('Password must be at least 8 characters.');
       return;
     }
     if (!consent) {
@@ -43,10 +38,11 @@ export default function Register() {
 
     setError('');
     setIsSubmitting(true);
-    const result = await register({ fullName, email, organizationName, password, consent });
+    const result = await register({ fullName, email, organizationName, consent });
     setIsSubmitting(false);
 
-    if (result.success && result.needsVerification) {
+    if (result.success && (result.needsVerification || result.inviteSent)) {
+      setInviteLink(result.inviteLink || '');
       setSent(true);
     } else if (result.success) {
       navigate('/dashboard');
@@ -115,7 +111,12 @@ export default function Register() {
                 <CheckCircle2 className="w-4 h-4 mt-0.5 flex-none" />
                 <span>
                   Account created. We emailed <span className="font-num">{email.trim()}</span> a
-                  verification link — follow it to activate your account and sign in.
+                  link to set your password — follow it to choose a password and sign in.
+                  {inviteLink && (
+                    <span className="block mt-2 break-all font-num text-12 text-ink-2">
+                      {inviteLink}
+                    </span>
+                  )}
                 </span>
               </div>
             )}
@@ -164,35 +165,6 @@ export default function Register() {
                 placeholder="name@company.com"
                 required
               />
-
-              <div>
-                <Label htmlFor="password">Password</Label>
-                <div className="relative">
-                  <input
-                    id="password"
-                    type={showPassword ? 'text' : 'password'}
-                    autoComplete="new-password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••"
-                    required
-                    minLength={8}
-                    className={`${inputClass} pr-11`}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    aria-pressed={showPassword}
-                    className="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 grid place-items-center rounded-ctl text-ink-3 hover:text-ink hover:bg-hover transition-colors"
-                  >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-                <p className="text-12 text-ink-3 mt-1">
-                  At least 8 characters, with an uppercase letter, a lowercase letter and a number.
-                </p>
-              </div>
 
               <label className="flex items-start gap-2 text-12 text-ink-2">
                 <input

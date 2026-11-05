@@ -103,6 +103,9 @@ class UserResponse(UserBase):
     last_name: Optional[str] = None
     # Real inbox the credentials were delivered to; None when it equals email.
     contact_email: Optional[str] = None
+    # Present only on a create response, and only when EXPOSE_INVITE_LINK is on
+    # (dev/demo, where outbound mail may not be configured).
+    invite_link: Optional[str] = None
 
 
 class Token(BaseModel):
@@ -142,7 +145,9 @@ class RegisterRequest(BaseModel):
     full_name: str = Field(..., min_length=1, max_length=255)
     email: str = Field(..., max_length=255)
     organization_name: str = Field(..., min_length=1, max_length=255)
-    password: PasswordStr = Field(..., min_length=8, max_length=128)
+    # Optional: registration is an invitation, so no password is typed. Kept for
+    # API back-compat — when supplied, the account is usable immediately.
+    password: Optional[PasswordStr] = Field(default=None, min_length=8, max_length=128)
     # RA 10173: the registrant must accept the Data Privacy notice.
     consent: bool
 

@@ -147,8 +147,8 @@ async def test_admin_reuses_existing_tenant_by_name(client):
 
 
 @pytest.mark.asyncio
-async def test_admin_create_without_password_generates_and_emails(client, caplog):
-    """Omitting the password generates one and emails it (logged without SMTP)."""
+async def test_admin_create_without_password_sends_an_invite(client, caplog):
+    """No password is generated: the account is unusable until the invite is accepted."""
     admin = await login_user(client, ADMIN_EMAIL)
     with caplog.at_level(logging.WARNING):
         created = await client.post(
@@ -163,8 +163,9 @@ async def test_admin_create_without_password_generates_and_emails(client, caplog
     assert created.status_code == 201, created.text
     assert "password" not in created.json()
 
-    # The generated credential is delivered by email (logged in the no-SMTP fallback).
+    # The invitation goes to the supplied address and carries a set-password link.
     assert "auto.credentials@acme.com" in caplog.text
+    assert "Set your Performa password" in caplog.text
 
     # The old shared default must NOT authenticate on the new account.
     guess = await client.post(

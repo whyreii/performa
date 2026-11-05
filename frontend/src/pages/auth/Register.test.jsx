@@ -4,7 +4,6 @@ import { Routes, Route } from 'react-router-dom';
 import Register from './Register';
 import { authApi } from '../../api';
 import { renderWithProviders } from '../../test/renderWithProviders';
-import { testUser } from '../../test/apiMock';
 
 vi.mock('../../api', async () => (await import('../../test/apiMock')).createApiMock());
 
@@ -27,20 +26,20 @@ function fillForm({ consent = true } = {}) {
   fireEvent.change(screen.getByLabelText('Work email'), {
     target: { value: 'nadia@bright.test' },
   });
-  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'Password123!' } });
   if (consent) fireEvent.click(screen.getByRole('checkbox'));
 }
 
 beforeEach(() => localStorage.clear());
 
 describe('Register', () => {
-  it('renders the sign-up form', () => {
+  it('renders the sign-up form without a password field', () => {
     renderRegister();
     expect(screen.getByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
     expect(screen.getByLabelText('Full name')).toBeInTheDocument();
     expect(screen.getByLabelText('Company / organization')).toBeInTheDocument();
     expect(screen.getByLabelText('Work email')).toBeInTheDocument();
-    expect(screen.getByLabelText('Password')).toBeInTheDocument();
+    // Registration is an invitation: the password is chosen from the emailed link.
+    expect(screen.queryByLabelText('Password')).not.toBeInTheDocument();
   });
 
   it('requires every field', async () => {
@@ -50,32 +49,37 @@ describe('Register', () => {
     expect(authApi.register).not.toHaveBeenCalled();
   });
 
-  it('rejects a password shorter than 8 characters', async () => {
-    const { container } = renderRegister();
-    fillForm();
-    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'short' } });
-    fireEvent.submit(container.querySelector('form'));
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Password must be at least 8 characters.'
-    );
-    expect(authApi.register).not.toHaveBeenCalled();
-  });
-
-  it('registers and navigates to the employer home', async () => {
-    authApi.register.mockResolvedValue({ access_token: 't' });
-    renderRegister(testUser('employer'));
+  it('creates the account and shows the invitation notice', async () => {
+    authApi.register.mockResolvedValue({ status: 'invite_sent' });
+    renderRegister();
 
     fillForm();
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
 
-    expect(await screen.findByText('EMPLOYER HOME')).toBeInTheDocument();
+    expect(
+      await screen.findByText(/link to set your password/)
+    ).toBeInTheDocument();
     expect(authApi.register).toHaveBeenCalledWith({
       fullName: 'Nadia Founder',
       email: 'nadia@bright.test',
       organizationName: 'Bright Co.',
-      password: 'Password123!',
       consent: true,
     });
+  });
+
+  it('shows the invitation link when the API returns one', async () => {
+    authApi.register.mockResolvedValue({
+      status: 'invite_sent',
+      invite_link: 'https://performa.quest/reset-password?token=abc&invite=1',
+    });
+    renderRegister();
+
+    fillForm();
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
+
+    expect(
+      await screen.findByText('https://performa.quest/reset-password?token=abc&invite=1')
+    ).toBeInTheDocument();
   });
 
   it('requires accepting the Data Privacy Notice', async () => {

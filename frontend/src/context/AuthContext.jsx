@@ -113,20 +113,22 @@ export function AuthProvider({ children }) {
     }
   }, [persistUser]);
 
-  const register = useCallback(async ({ fullName, email, organizationName, password, consent }) => {
+  const register = useCallback(async ({ fullName, email, organizationName, consent }) => {
     setIsLoading(true);
     try {
       const data = await authApi.register({
         fullName,
         email,
         organizationName,
-        password,
         consent,
       });
-      // Registration no longer signs in: the account must verify its email.
+      // Registration no longer signs in: the account is unusable until the
+      // emailed invitation is accepted and a password is chosen.
       return {
         success: true,
         needsVerification: data?.status === 'verification_sent',
+        inviteSent: data?.status === 'invite_sent',
+        inviteLink: data?.invite_link || '',
         email,
       };
     } catch (err) {

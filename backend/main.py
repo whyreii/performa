@@ -22,6 +22,7 @@ from . import models  # noqa: F401  (registers ORM metadata before create_all)
 from .config import get_settings
 from .database import Base, engine
 from .gemini import is_configured as gemini_is_configured
+from .emailer import resolve_email_provider
 from .routers.admin import router as admin_router
 from .routers.auth import router as auth_router
 from .routers.employees import router as employees_router
@@ -247,6 +248,10 @@ async def health() -> dict[str, str]:
         "service": "performa-api",
         "database": "ok",
         "ai": "configured" if gemini_is_configured() else "not_configured",
+        # Which email transport this process would actually use. "log" means no
+        # provider credential reached the process, so invitations are written to
+        # the logs instead of being sent — the usual reason "no email arrived".
+        "email": resolve_email_provider(),
     }
 
 
