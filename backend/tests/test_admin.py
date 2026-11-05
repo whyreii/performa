@@ -12,6 +12,7 @@ from backend.tests.helpers import (
     SUPERVISOR_EMAIL,
     login_user,
 )
+from backend.config import get_settings
 
 
 @pytest.mark.asyncio
@@ -91,6 +92,8 @@ async def test_admin_settings_and_reports(client):
     assert "deadline_thresholds" in data
     assert data["deadline_thresholds"]["day_150"] == 150
     assert "kpi_templates" in data
+    # The create form previews the generated sign-in address from this value.
+    assert data["account_email_domain"] == get_settings().account_email_domain
 
 
 @pytest.mark.asyncio

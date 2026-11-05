@@ -525,6 +525,10 @@ async def get_system_settings(
     return {
         "deadline_thresholds": DEADLINE_THRESHOLDS,
         "kpi_templates": INDUSTRY_TEMPLATES,
+        # The domain Administrator-provisioned sign-in addresses are built on.
+        # Exposed so the create form can preview the generated address instead of
+        # duplicating the value in the frontend.
+        "account_email_domain": get_settings().account_email_domain,
     }
 
 

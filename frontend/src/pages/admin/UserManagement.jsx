@@ -17,6 +17,7 @@ import Label from '../../components/ui/Label';
 import Th from '../../components/ui/Th';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import { inputClass } from '../../components/ui/Field';
+import { previewEmail } from '../../utils/accountEmail';
 import {
   Users,
   UserPlus,
@@ -27,8 +28,6 @@ import {
   X,
   AlertCircle,
   Building2,
-  Lock,
-  AtSign,
 } from '../../components/icons';
 
 export default function UserManagement() {
@@ -426,7 +425,7 @@ export default function UserManagement() {
             setIsCreateModalOpen(false);
             setActionFeedback({
               type: 'success',
-              message: `Created ${newUser.role} account for ${newUser.full_name}. Credentials emailed to ${newUser.email}.`,
+              message: `Created ${newUser.role} account for ${newUser.full_name}. Sign-in ${newUser.email}; credentials emailed to ${newUser.contact_email || newUser.email}.`,
             });
             setTimeout(() => setActionFeedback(null), 5000);
           }}
@@ -481,10 +480,23 @@ function CreateUserModal({ organizations = [], defaultOrganizationId, onClose, o
   const [role, setRole] = useState('employer');
   const [jobTitle, setJobTitle] = useState('');
   const [department, setDepartment] = useState('');
-  const [orgSelection, setOrgSelection] = useState(defaultOrganizationId || '__new__');
+  const [orgSelection, setOrgSelection] = useState(defaultOrganizationId || '__default__');
   const [newOrgName, setNewOrgName] = useState('');
   const [error, setError] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // The generated-address domain comes from the backend so the preview cannot
+  // drift from what the server actually uses.
+  const { data: settings } = useQuery({
+    queryKey: ['admin-settings'],
+    queryFn: adminApi.getSettings,
+    staleTime: 5 * 60 * 1000,
+  });
+  const emailPreview = previewEmail(
+    firstName.trim(),
+    lastName.trim(),
+    settings?.account_email_domain
+  );
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -502,7 +514,10 @@ function CreateUserModal({ organizations = [], defaultOrganizationId, onClose, o
     }
 
     let organizationName;
-    if (orgSelection === '__new__') {
+    if (orgSelection === '__default__') {
+      // Keep the Admin's own tenant; the API already treats a blank name that way.
+      organizationName = undefined;
+    } else if (orgSelection === '__new__') {
       if (!newOrgName.trim()) {
         setError('Enter a name for the new organization.');
         return;
@@ -595,17 +610,19 @@ function CreateUserModal({ organizations = [], defaultOrganizationId, onClose, o
             />
           </div>
 
-          <div
-            role="note"
-            className="flex items-start gap-2 p-3 rounded-ctl bg-hover border border-line text-ink-2"
-          >
-            <AtSign className="w-4 h-4 shrink-0 text-accent mt-0.5" />
-            <span>
-              The sign-in email is generated automatically from the name
-              (<span className="font-num">first.last@…</span>) and shown once the
-              account is created. A numeric suffix is added if the address is
-              already taken.
-            </span>
+          <div className="rounded-ctl border border-line bg-hover px-3 py-2">
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="text-12 text-ink-3 shrink-0">Sign-in email</span>
+              <span
+                className="min-w-0 truncate font-num text-12 text-ink"
+                title={emailPreview}
+              >
+                {emailPreview}
+              </span>
+            </div>
+            <p className="mt-1 text-12 text-ink-3">
+              Generated from the name; a number is added if it is already taken.
+            </p>
           </div>
 
           <TextField
@@ -619,20 +636,9 @@ function CreateUserModal({ organizations = [], defaultOrganizationId, onClose, o
             className="[&_input]:font-num"
           />
           <p className="text-12 text-ink-3 -mt-2">
-            Where the temporary password is delivered. This can differ from the
-            generated sign-in address.
+            The temporary password is sent here. The administrator never sees or
+            sets it.
           </p>
-
-          <div
-            role="note"
-            className="flex items-start gap-2 p-3 rounded-ctl bg-hover border border-line text-ink-2"
-          >
-            <Lock className="w-4 h-4 shrink-0 text-accent mt-0.5" />
-            <span>
-              A secure temporary password is generated automatically and emailed to
-              the generated address. The administrator never sees or sets it.
-            </span>
-          </div>
 
           <div>
             <div id="role-group-label" className="block text-ink-2 font-medium mb-1.5">
@@ -691,7 +697,7 @@ function CreateUserModal({ organizations = [], defaultOrganizationId, onClose, o
           </div>
 
           <div>
-            <Label htmlFor="m_org">Organization / Tenant *</Label>
+            <Label htmlFor="m_org">Organization / Tenant</Label>
             <GlideSelect
               id="m_org"
               className="glide-select--field"
@@ -699,13 +705,20 @@ function CreateUserModal({ organizations = [], defaultOrganizationId, onClose, o
               value={orgSelection}
               onChange={(value) => setOrgSelection(value)}
               options={[
+                {
+                  value: '__default__',
+                  label: `Keep my organization${
+                    organizations.find((o) => o.slug === defaultOrganizationId)?.name
+                      ? ` (${organizations.find((o) => o.slug === defaultOrganizationId).name})`
+                      : ''
+                  }`,
+                },
                 ...organizations.map((o) => ({ value: o.slug, label: o.name })),
                 { value: '__new__', label: '+ New organization…' },
               ]}
             />
             <p className="text-12 text-ink-3 mt-1.5">
-              Pick an existing tenant, or create a new one to give this account an
-              empty workspace.
+              Optional. Keep your own tenant, or place the account in another one.
             </p>
           </div>
 
