@@ -92,14 +92,14 @@ export default function ActivityLog() {
 
   return (
     <Page
-      title="System Activity Log"
+      title="Audit Log"
       actions={
         <Button variant="secondary" isLoading={isFetching} onClick={() => refetch()}>
           Refresh
         </Button>
       }
     >
-      <Card flat padded={false} className="overflow-hidden">
+      <Card flat padded={false}>
         {/* Filter and search bar */}
         <div className="p-3 border-b border-line flex flex-wrap items-center justify-between gap-3">
           <div className="relative w-full max-w-sm">
@@ -109,7 +109,7 @@ export default function ActivityLog() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search actor, action, entity or detail…"
-              aria-label="Search activity log"
+              aria-label="Search audit log"
               className={`${inputClass} pl-9`}
             />
           </div>
@@ -145,14 +145,14 @@ export default function ActivityLog() {
           <div className="p-10 text-center space-y-3">
             <AlertCircle className="w-8 h-8 text-bad mx-auto" />
             <p className="text-12 text-ink-3">
-              {getApiErrorMessage(error, 'Failed to load the activity log.')}
+              {getApiErrorMessage(error, 'Failed to load the audit log.')}
             </p>
             <Button variant="secondary" size="sm" onClick={() => refetch()}>
               Retry
             </Button>
           </div>
         ) : sorted.length === 0 ? (
-          <EmptyState icon={History} title="No activity found">
+          <EmptyState icon={History} title="No audit entries found">
             {isFiltered
               ? 'No entries match your filters.'
               : 'Logins and record changes will appear here.'}
@@ -160,7 +160,7 @@ export default function ActivityLog() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-14">
-              <caption className="sr-only">System activity log</caption>
+              <caption className="sr-only">Audit log</caption>
               <thead>
                 <tr className="border-b border-line">
                   <Th sortKey="ts" activeKey={sortKey} dir={sortDir} onSort={onSort} className="py-3 px-3">

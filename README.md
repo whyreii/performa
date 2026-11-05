@@ -58,7 +58,7 @@ Never merged, never removed ([`ARCHITECTURE.md` §5](ARCHITECTURE.md)):
 - **Evidentiary Labor Score Audit Trail** (`/audits`) — immutable, append-only; one row per
   changed competency (evaluator, employee, prior score, new score, timestamp). Built for
   DOLE/NLRC defense.
-- **IT System Activity Log** (`/admin/activity`) — security and system activity for the Admin.
+- **Audit Log** (`/admin/activity`, the IT System Activity Log) — security and system activity for the Admin. Distinct from the Labor Score Audit Trail above.
 
 ## Pipeline
 

@@ -46,7 +46,7 @@ function RouteFallback() {
 const ROUTE_TITLES = [
   ['/employees/', 'Employee Detail'],
   ['/admin/users', 'User Accounts'],
-  ['/admin/activity', 'Activity Log'],
+  ['/admin/activity', 'Audit Log'],
   ['/supervisor/dashboard', 'Supervisor Dashboard'],
   ['/supervisor/rate', 'Rate Employee'],
   ['/rubrics', 'KPI Rubrics'],

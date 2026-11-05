@@ -33,11 +33,11 @@ const SECOND = {
 beforeEach(() => localStorage.clear());
 
 describe('ActivityLog', () => {
-  it('renders the system activity log with the tenant', async () => {
+  it('renders the audit log with the tenant', async () => {
     adminApi.listActivity.mockResolvedValue([ENTRY]);
     renderWithProviders(<ActivityLog />, { route: '/admin/activity', user: testUser('admin') });
     expect(
-      await screen.findByRole('heading', { name: 'System Activity Log' })
+      await screen.findByRole('heading', { name: 'Audit Log' })
     ).toBeInTheDocument();
     expect(await screen.findByText('Admin User')).toBeInTheDocument();
     expect(screen.getByText('Acme Philippines Corp.')).toBeInTheDocument();
@@ -48,7 +48,7 @@ describe('ActivityLog', () => {
     renderWithProviders(<ActivityLog />, { route: '/admin/activity', user: testUser('admin') });
 
     expect(await screen.findByText('Admin User')).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('Search activity log'), {
+    fireEvent.change(screen.getByLabelText('Search audit log'), {
       target: { value: 'cecile' },
     });
 

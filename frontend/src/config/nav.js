@@ -43,17 +43,17 @@ export const ROUTES = {
 export const NAV_BY_ROLE = {
   admin: {
     sidebar: [
-      { label: 'Manage', items: [['adminUsers', 'User Accounts'], ['adminActivity', 'Activity Log']] },
+      { label: 'Manage', items: [['adminUsers', 'User Accounts'], ['adminActivity', 'Audit Log']] },
       { label: 'Account', items: [['notifications', 'Notifications'], ['settings', 'Settings']] },
     ],
     tabs: [
       ['adminUsers', 'Accounts'],
-      ['adminActivity', 'Activity'],
+      ['adminActivity', 'Audit'],
       ['settings', 'Settings'],
     ],
     commands: [
       ['adminUsers', 'Manage User Accounts'],
-      ['adminActivity', 'System Activity Log'],
+      ['adminActivity', 'Audit Log'],
     ],
   },
   employer: {

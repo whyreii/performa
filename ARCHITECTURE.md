@@ -101,7 +101,7 @@ answer `503 "AI risk model is unavailable"`. Guarded by `backend/tests/guardrail
 Two separate logs. Never merge or remove either.
 
 - **`/audits`: Evidentiary Labor Score Audit Trail.** Any score update writes an immutable record: evaluator ID, employee ID, prior score, new score, timestamp.
-- **`/admin/activity`: IT System Activity Log.** Security and system activity for the Admin.
+- **`/admin/activity`: Audit Log (IT System Activity Log).** Security and system activity for the Admin. The UI label is "Audit Log"; it is not the Evidentiary Labor Score Audit Trail below.
 
 ---
 
