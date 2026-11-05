@@ -1,6 +1,34 @@
-@import "@fontsource/inter/latin-400.css";
-@import "@fontsource/inter/latin-500.css";
-@import "@fontsource/inter/latin-600.css";
+@import "./tokens.css";
+
+/* Inter, self-hosted from /public/fonts.
+ *
+ * These were previously `@import "@fontsource/inter/latin-*.css"`. Vite's CSS
+ * pipeline opens every url() asset concurrently to hash it, and the Workers
+ * Builds container has a low, non-raisable file-descriptor limit — the build
+ * died with `EMFILE: too many open files` on these exact woff2 files. Assets in
+ * `public/` are copied verbatim and never opened, which keeps the build working
+ * in that container while shipping the same latin-only Inter subset. */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('/fonts/inter-latin-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url('/fonts/inter-latin-500-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url('/fonts/inter-latin-600-normal.woff2') format('woff2');
+}
 @import "./tokens.css";
 
 @tailwind base;
