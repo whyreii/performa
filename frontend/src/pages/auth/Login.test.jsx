@@ -25,7 +25,7 @@ describe('Login', () => {
   it('renders the sign-in form', () => {
     renderLogin();
     expect(screen.getByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
-    expect(screen.getByLabelText('Work email')).toBeInTheDocument();
+    expect(screen.getByLabelText('Email or sign-in ID')).toBeInTheDocument();
     expect(screen.getByLabelText('Password')).toBeInTheDocument();
   });
 
@@ -44,7 +44,7 @@ describe('Login', () => {
     authApi.getCurrentUser.mockResolvedValue(testUser('employer'));
     renderLogin(testUser('employer'));
 
-    fireEvent.change(screen.getByLabelText('Work email'), {
+    fireEvent.change(screen.getByLabelText('Email or sign-in ID'), {
       target: { value: 'employer@acme.com' },
     });
     fireEvent.change(screen.getByLabelText('Password'), {
@@ -61,7 +61,7 @@ describe('Login', () => {
     authApi.login.mockRejectedValue({ response: { data: { detail: 'Incorrect email or password' } } });
     renderLogin();
 
-    fireEvent.change(screen.getByLabelText('Work email'), {
+    fireEvent.change(screen.getByLabelText('Email or sign-in ID'), {
       target: { value: 'wrong@acme.com' },
     });
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'nope' } });

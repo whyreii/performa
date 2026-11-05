@@ -170,7 +170,7 @@ export default function Login() {
             <form onSubmit={handleSubmit} className="space-y-4 mt-7">
               <TextField
                 id="email"
-                label="Work email"
+                label="Email or sign-in ID"
                 type="email"
                 autoComplete="email"
                 value={email}

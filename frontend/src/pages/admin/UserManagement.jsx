@@ -454,7 +454,7 @@ export default function UserManagement() {
             setInviteLink(newUser.invite_link || '');
             setActionFeedback({
               type: 'success',
-              message: `Created ${newUser.role} account for ${newUser.full_name}. Sign-in ${newUser.email}; set-password link sent to ${newUser.contact_email || newUser.email}.`,
+              message: `Created ${newUser.role} account for ${newUser.full_name}. Sign-in ID ${newUser.email}; set-password link sent to ${newUser.contact_email || newUser.email}.`,
             });
             setTimeout(() => setActionFeedback(null), 5000);
           }}
@@ -641,7 +641,7 @@ function CreateUserModal({ organizations = [], defaultOrganizationId, onClose, o
 
           <div className="rounded-ctl border border-line bg-hover px-3 py-2">
             <div className="flex items-baseline justify-between gap-3">
-              <span className="text-12 text-ink-3 shrink-0">Sign-in email</span>
+              <span className="text-12 text-ink-3 shrink-0">Sign-in ID</span>
               <span
                 className="min-w-0 truncate font-num text-12 text-ink"
                 title={emailPreview}
@@ -650,7 +650,8 @@ function CreateUserModal({ organizations = [], defaultOrganizationId, onClose, o
               </span>
             </div>
             <p className="mt-1 text-12 text-ink-3">
-              Generated from the name; a number is added if it is already taken.
+              The username for signing in — not a mailbox. Generated from the name;
+              a number is added if it is already taken.
             </p>
           </div>
 
