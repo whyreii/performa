@@ -15,7 +15,7 @@ violation with `file:line` evidence.
 ## 1. Philippine Labor Code Article 296
 - Day 0 = start date; milestones Day 150 (review), Day 165 (written-notice buffer),
   Day 178 (critical 48h); 180-day cap.
-- Regularizing benchmark is strictly **4.0 / 5.0** across all 5 core competencies -
+- Regularizing benchmark is strictly **80 / 100** across all 5 core competencies -
   never configurable.
 - Flag any change to this math.
 

@@ -11,5 +11,5 @@ Do NOT write code yet.
 4. After my answers, summarize the resolved decisions in a short list, and only then propose a plan.
 
 Check every decision against AGENTS.md invariants: Asia/Manila (UTC+8) datetime,
-Article 296 milestones (Day 150 / 165 / 178, 180-day cap), the strict 4.0/5.0
+Article 296 milestones (Day 150 / 165 / 178, 180-day cap), the strict 80 / 100
 benchmark, RBAC boundaries, dual-audit separation, and token-only styling.

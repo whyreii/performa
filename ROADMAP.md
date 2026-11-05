@@ -14,7 +14,7 @@ If you feel lost, here is the quick bird's-eye view:
 1. **The Entire System Is Built, Tested, and Working End-to-End.**
    - Both the FastAPI backend and React frontend are actively running.
    - All 5 statutory competencies under Philippine Labor Code Article 296 are wired.
-   - All 13 application screens are migrated to the design system, connected to live API endpoints, and working.
+   - All 21 route-level pages (across 4 roles) are migrated to the design system and connected to live API endpoints.
 
 2. **Overall Progress: 100%**
    ```
@@ -37,12 +37,12 @@ Open your browser to: **`http://localhost:5173`**
 | :--- | :--- | :--- | :--- |
 | **System Administrator** | `admin@acme.com` | `/admin/users` | • **User Account Management Module**: Provision accounts & assign roles<br/>• Deactivate/reactivate accounts & reset user passwords<br/>• No employee-record access (per amended manuscript scope)<br/>• System activity log (`/admin/activity`)<br/>• System settings & Light / Dark / System theme mode |
 | **Employer (Business Owner)** | `employer@acme.com` | `/dashboard` | • Executive KPI metrics & Day 150 urgent banner<br/>• 180-Day Probation timeline & live employee pipeline<br/>• **Exclusive Onboarding**: Add employee with auto Day 180 calculation<br/>• Monthly 30-Day Rollups with Gemini AI summaries<br/>• Employer digital sign-off on training plans<br/>• DOLE-compliant audit trail with printable export view<br/>• Settings: Light / Dark / System theme mode |
-| **Supervisor** | `supervisor@acme.com` | `/supervisor/dashboard` | • Direct reports list with milestone tags<br/>• Weekly evaluation matrix (rate 1.0–5.0 across 5 competencies)<br/>• Target 4.0 marker and live gap calculations<br/>• View-only employee directory<br/>• Complete 5-competency statutory rubrics guide |
+| **Supervisor** | `supervisor@acme.com` | `/supervisor/dashboard` | • Direct reports list with milestone tags<br/>• Weekly evaluation matrix (rate 0–100 across 5 competencies)<br/>• Target 80/100 marker and live gap calculations<br/>• View-only employee directory<br/>• Complete 5-competency statutory rubrics guide |
 | **Probationary Employee** | `emp1@acme.com` | `/employee/dashboard` | • Personal 180-day countdown & milestone pill<br/>• 5-Competency performance scorecard<br/>• View assigned AI-recommended training courses |
 
 ---
 
-## 🗺️ Live Application Screen Directory (All 13 Screens Complete)
+## 🗺️ Live Application Screen Directory (All 21 Route Components Complete)
 
 Every single screen is live, responsive, and wired to FastAPI:
 
@@ -56,8 +56,8 @@ Every single screen is live, responsive, and wired to FastAPI:
 | **6** | `/rollups` | **Monthly Rollups & Plans**| `employer` | ✅ **LIVE** | 30-day evaluation aggregations, Gemini AI rationales, employer sign-off actions |
 | **7** | `/audits` | **DOLE Audit Trail** | `employer` | ✅ **LIVE** | Immutable competency log, prior vs new score diffs, DOLE print/export view |
 | **8** | `/supervisor/dashboard`| **Supervisor Workspace** | `supervisor` | ✅ **LIVE** | Quick links, direct reports list, pending evaluations count |
-| **9** | `/supervisor/rate` | **Rate Employee Matrix** | `supervisor` | ✅ **LIVE** | 1.0 to 5.0 slider/buttons, 4.0 benchmark indicator, audit warning modal |
-| **10**| `/supervisor/rubrics` | **KPI Rubrics Guide** | `supervisor`, `employer`| ✅ **LIVE** | Complete legal standards table for all 5 statutory competencies |
+| **9** | `/supervisor/rate` | **Rate Employee Matrix** | `supervisor` | ✅ **LIVE** | 0–100 rating buttons, 80 benchmark indicator, audit warning modal |
+| **10**| `/rubrics` | **KPI Rubrics Guide** | `supervisor`, `employer`| ✅ **LIVE** | Complete legal standards table for all 5 statutory competencies |
 | **11**| `/employee/dashboard` | **Employee Scorecard** | `probationary_employee`| ✅ **LIVE** | 180-day progress, 5-competency radar/scores, status banner |
 | **12**| `/employee/training` | **My Training Plans** | `probationary_employee`| ✅ **LIVE** | Assigned training modules with Gemini AI competency rationales |
 | **13**| `/settings` | **System Settings** | All Roles | ✅ **LIVE** | Light/Dark/System mode (`paper`, `graphite`), alert toggles, password |
@@ -120,16 +120,16 @@ flowchart TD
 ### ✅ Phase 3: Weekly Evaluations & Immutable Audit Trail (100% COMPLETE)
 - [x] Weekly evaluation submission endpoint (`POST /api/evaluations/{employee_id}/weekly`).
 - [x] Role restrictions: rating submissions limited to `employer` and `supervisor`.
-- [x] Live competency scorecard and gap calculation against 4.0 benchmark.
+- [x] Live competency scorecard and gap calculation against the 80 benchmark.
 - [x] Append-only, immutable audit trail logging any score change (`/api/evaluations/audit-trail`).
 
 ### ✅ Phase 4: Machine Learning Subsystem (100% COMPLETE)
-- [x] Synthetic dataset generator (600 rows, stratified 80/20, seed 42) bounded to `[1.0, 5.0]`.
+- [x] Synthetic dataset generator (600 rows, stratified 70/15/15, seed 42) bounded to `[0, 100]`.
 - [x] Airtight deterministic labeling priority cascade:
-  - *Critical Gap*: Overall mean < 2.5 OR min(quality, task) < 2.0
-  - *Needs Improvement*: Overall mean < 3.5 OR min(score) < 3.0 OR std_dev > 1.0
+  - *Critical Gap*: Overall mean < 50 OR min(quality, task) < 40
+  - *Needs Improvement*: Overall mean < 70 OR min(score) < 60 OR std_dev > 20
   - *Meets Expectations*: All other passing distributions
-- [x] Random Forest model (`rf_model.joblib`) with 97.5% test accuracy.
+- [x] Random Forest model (`rf_model.joblib`); held-out metrics in `docs/MODEL_CARD.md`.
 - [x] In-memory inference service `predict_employee_risk(scores)` in `backend/ml/predictor.py`.
 
 ### ✅ Phase 5: GenAI & Intervention Pipeline (100% COMPLETE)
@@ -147,7 +147,7 @@ flowchart TD
 ### ✅ Phase 7: Frontend SPA Modernization & Component Architecture (100% COMPLETE)
 - [x] **Phase 7A (Foundations)**: Axios client with JWT auto-attachment, 401 interceptor, TanStack Query defaults, React Router guards.
 - [x] **Phase 7B (Design Tokens)**: `tokens.css` with 2 curated themes (`paper` light, `graphite` dark) plus Light / Dark / System mode, Tailwind mapping, self-hosted Inter fonts, anti-flash `ThemeProvider`.
-- [x] **Phase 7C (UI Primitives)**: `Button`, `Badge`, `ScoreMeter` (with 4.0 tick `<u>`), `StatusDot`, `MilestonePill`, `Skeleton`.
+- [x] **Phase 7C (UI Primitives)**: `Button`, `Badge`, `ScoreLedger` (with the 80 target tick), `StatusDot`, `MilestonePill`, `Skeleton`.
 - [x] **Phase 7D (AppShell)**: Collapsible sidebar (250px $\rightarrow$ 72px with `[` shortcut), MobileBar, BottomTabBar, Command Palette (`Ctrl+K`).
 - [x] **Phase 7E (All Live Pages)**: Migrated and connected all 13 production screens; removed all legacy 0-byte stubs.
 - [x] **Build Verification**: `npm run build` succeeds cleanly in under 3 seconds with 0 warnings or errors.
@@ -166,10 +166,10 @@ flowchart TD
 - [x] `backend/tests/test_auth.py`: Cookie auth & logout, JWT issuance, password rotation, profile self-update, malformed hash defense.
 - [x] `backend/tests/test_admin.py`: Tenant supervisor listing, duplicate email 409 conflict, activity log access control, system settings.
 - [x] `backend/tests/test_milestones.py`: Article 296 statutory milestone math (Days 150/165/178 in `Asia/Manila`), onboarding supervisor requirements, termination justification.
-- [x] `backend/tests/test_evaluations.py`: Weekly KPI rating submission, scorecard gap math against 4.0 benchmark, immutable audit trail with evaluator names and pagination, rubrics defaults & resets, KPI trend.
+- [x] `backend/tests/test_evaluations.py`: Weekly KPI rating submission, scorecard gap math against the 80 benchmark, immutable audit trail with evaluator names and pagination, rubrics defaults & resets, KPI trend.
 - [x] `backend/tests/test_interventions_and_ml.py`: Scoped employee interventions, employer/supervisor authorization, monthly rollup idempotency & window filtering, Random Forest risk explanation & feature importances, statutory mid-5th month regularization decision support, dispatch notification workflows, printable executive report.
 - [x] `backend/tests/test_rbac.py`: Manuscript RBAC — Admin denied all employee performance data; Admin retains `/admin/*`, `/settings`, `/notifications`, and the KPI rubric library (view-only).
-- [x] Full Pytest suite executed: **38 passed (100%)**.
+- [x] Full Pytest suite: **255 backend test functions** across `backend/tests/` (24 of them guardrails); CI gates on an 80% coverage floor.
 
 ---
 

@@ -1,7 +1,7 @@
 """Guardrail: the frontend domain constants mirror the backend.
 
 ``frontend/src/config/domain.js`` restates the probation term, the 30-day month,
-the 4.0 standard, the milestone days, and the five competency keys. The backend
+the 80/100 standard, the milestone days, and the five competency keys. The backend
 (``backend/domain.py`` + ``backend/ml/catalog.py``) is the source of truth, so
 any drift is a silent legal/display error. This test parses the JS file and
 compares it against the imported backend values.

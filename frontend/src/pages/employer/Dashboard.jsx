@@ -20,6 +20,7 @@ import {
   MILESTONE_REVIEW,
   MILESTONE_NOTICE,
   MILESTONE_CRITICAL,
+  TARGET,
 } from '../../config/domain';
 import { ROUTES } from '../../config/nav';
 import {
@@ -162,7 +163,7 @@ export default function Dashboard() {
     return { pastCap, decisionsDue };
   }, [activeProbationers]);
 
-  const targetScore = Number(rows[0]?.sc?.target_score) || 4.0;
+  const targetScore = Number(rows[0]?.sc?.target_score) || TARGET;
 
   const kpis = [
     {

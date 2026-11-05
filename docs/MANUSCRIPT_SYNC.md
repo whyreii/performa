@@ -84,11 +84,11 @@ distribution; re-run and re-report once the partner dataset is wired via
 `TRAINING_DATASET`.
 
 **Supplying the real dataset.** Point `TRAINING_DATASET` at a CSV with one row per
-employee and one column per competency in canonical order (values 1.0–5.0):
+employee and one column per competency in canonical order (values 0–100):
 
 ```
 task_completion,attendance_and_punctuality,communication_and_teamwork,initiative_and_adaptability,quality_of_work
-4.5,4.0,3.5,4.2,4.8
+4.5,4.0,3.5,4.2,4.8  →  90,80,70,84,96
 1.5,2.0,1.8,2.2,1.9
 ```
 
@@ -110,7 +110,7 @@ rewrite the Security and Authentication Layer paragraph to match
 ## 6. What is already aligned (no change)
 
 - 180-day cap; Day 150 / 165 / 178 milestones (`ARCHITECTURE.md` §2).
-- Exactly five competencies; 4.0 / 5.0 standard.
+- Exactly five competencies; 80 / 100 standard.
 - Random Forest as a **learned surrogate** of the deterministic Article 296
   cascade; it emits one employee-level tier → Meets / Needs Improvement /
   Critical Gap, and any competency below 3.0 is flagged as a gap. The cascade is

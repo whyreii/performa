@@ -18,7 +18,7 @@ sheet.
 
 - **Raters:** 5–10 HR practitioners / supervisors with evaluation experience.
 - **Stimuli:** `data/kappa/profiles.csv` — 20 fixed competency profiles (five
-  scores in [1.0, 5.0], canonical order), spanning all three tiers.
+  scores in [0, 100], canonical order), spanning all three tiers.
 - **Task:** each rater independently assigns one label per profile — **Meets
   Expectations**, **Needs Improvement**, or **Critical Gap**.
 - **Comparison:** each rater's labels and the rater **majority** are compared to

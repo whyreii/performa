@@ -18,8 +18,6 @@ from sqlalchemy.orm import DeclarativeBase
 
 from .config import get_settings
 
-DEFAULT_DATABASE_URL = "postgresql+asyncpg://postgres:postgres@localhost:5432/performa_db"
-
 DATABASE_URL: str = get_settings().database_url
 
 engine = create_async_engine(
@@ -67,7 +65,6 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
 
 
 __all__ = [
-    "DEFAULT_DATABASE_URL",
     "DATABASE_URL",
     "engine",
     "AsyncSessionLocal",

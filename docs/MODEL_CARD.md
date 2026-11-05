@@ -13,7 +13,7 @@
 ## 1. What the model is
 
 A **`RandomForestClassifier`** (100 trees, `max_depth=6`, `class_weight="balanced"`,
-`random_state=42`) that maps the **five statutory competency scores** (1.0–5.0) to a
+`random_state=42`) that maps the **five statutory competency scores** (0–100) to a
 single employee-level tier: **Meets Expectations / Needs Improvement / Critical Gap**.
 
 **It is a surrogate, not the decision-maker.** The authoritative label is the
@@ -26,16 +26,16 @@ Shapley values and permutation importance (`docs/XAI_METHODOLOGY.md`).
 - **Decision support only.** It ranks/classifies an employee's aggregate
   competencies to inform — never replace — the Employer's regularization decision
   (human-in-the-loop; `ARCHITECTURE.md` §4).
-- **Input:** five competency means in `[1.0, 5.0]`, one employee at a time.
+- **Input:** five competency means in `[0, 100]`, one employee at a time.
 - **Output:** a tier, class probabilities, feature importances, and flagged
   competencies. Catalog interventions are mapped **by a separate deterministic
-  rule** (`score < 3.0`), not by the forest.
+  rule** (`score < 60`), not by the forest.
 
 ## 3. Training data (and the central limitation)
 
 | Property | Value |
 |---|---|
-| Source | **Synthetic** — `build_dataset()`, 600 rows, `U(1.0, 5.0)` per competency, seed 42 |
+| Source | **Synthetic** — `build_dataset()`, 600 rows, `U(0, 100)` per competency, seed 42 |
 | Labels | **Derived from the cascade rule**, not from human or historical outcomes |
 | Split | 70 / 15 / 15 train / validation / test (stratified) |
 
@@ -46,8 +46,8 @@ scores ~100% by construction. This is a stated limitation, not a hidden one.
 ### The cascade rule (the true label)
 
 ```
-Critical Gap       if mean < 2.5            or min(quality_of_work, task_completion) < 2.0
-Needs Improvement  elif mean < 3.5          or min < 3.0   or std > 1.0
+Critical Gap       if mean < 50             or min(quality_of_work, task_completion) < 40
+Needs Improvement  elif mean < 70           or min < 60   or std > 20
 Meets Expectations otherwise
 ```
 

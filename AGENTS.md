@@ -3,7 +3,7 @@
 Rules for every AI agent working in this repo (Antigravity/Gemini, OpenCode/DeepSeek, Claude, any other).
 Read this file and `ARCHITECTURE.md` fully before touching code.
 
-Division of labor: `ARCHITECTURE.md` defines the facts and values (competencies, milestone days, the 4.0 standard, model IDs, pipeline, audit logs). This file defines the rules about them and how to work. Each value lives in one place only. If you find a value stated differently in two places, report it.
+Division of labor: `ARCHITECTURE.md` defines the facts and values (competencies, milestone days, the 80 / 100 standard, model IDs, pipeline, audit logs). This file defines the rules about them and how to work. Each value lives in one place only. If you find a value stated differently in two places, report it.
 
 Why this matters: Performa is a capstone defended before a panel, and its 180-day logic is a legal cutoff. A confident wrong answer costs hours to find. A flagged gap, an "I'm not sure", or a question is always better than a guess.
 
@@ -20,7 +20,7 @@ Never change, remove, weaken, or "improve" these. If a task requires it, stop an
    - Backend: `backend/timeutils.py` (`manila_today()`).
    - Frontend: `src/utils/datetime.js`.
    - Never use `new Date().toISOString()`, naive `datetime.now()`, or `datetime.utcnow()` for business logic.
-2. **Timeline and standard**: the 180-day cap, the Day 150 / 165 / 178 milestones, and the 4.0 / 5.0 regularizing standard are defined in `ARCHITECTURE.md` §2. They are fixed constants: not settings, not config. Reference each from one place in code; if you find them duplicated as literals, report it, don't refactor unasked. Use the shared date helpers; never re-implement day math inline. Day-count convention and how the standard is evaluated: `ARCHITECTURE.md` §6a (resolved).
+2. **Timeline and standard**: the 180-day cap, the Day 150 / 165 / 178 milestones, and the 80 / 100 regularizing standard are defined in `ARCHITECTURE.md` §2. They are fixed constants: not settings, not config. Reference each from one place in code; if you find them duplicated as literals, report it, don't refactor unasked. Use the shared date helpers; never re-implement day math inline. Day-count convention and how the standard is evaluated: `ARCHITECTURE.md` §6a (resolved).
 3. **Competencies**: exactly the 5 in `ARCHITECTURE.md` §2. Never add, remove, rename, or re-key one. Attendance stays an evaluator rating score only: no biometrics, punch clocks, or leave requests. Employer-defined **rubric templates** exist only as named presets that re-target and re-weight those five for one employee (`ARCHITECTURE.md` §2) — a template can never add, remove, or rename a competency. Per-employee targets are employer-set on the 0–100 scale and the five weights may total at most 100% (owner decision 2026-10-31 removed the former 80 floor on targets; the 80 regularizing standard itself is unchanged).
 4. **Explainable AI**: "Random Forest", "Feature Importance", and "Gemini Performance Rationale" stay visible in the UI (needed for thesis defense). Never strip them as "jargon".
 5. **Dual audit separation**: the two logs in `ARCHITECTURE.md` §5 stay separate. Never merge or remove either. The Evidentiary Labor Score Audit Trail is immutable (DOLE/NLRC defense).

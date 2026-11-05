@@ -9,7 +9,7 @@ catalog interventions, drafts a plain-language rationale with Google Gemini, and
 human (the Employer) in the loop for every approval and regularization decision.
 
 > **Authoritative values live in [`ARCHITECTURE.md`](ARCHITECTURE.md)** (milestone days, the
-> 4.0 standard, competency identifiers, model IDs, pipeline). **Working rules live in
+> 80 / 100 standard, competency identifiers, model IDs, pipeline). **Working rules live in
 > [`AGENTS.md`](AGENTS.md)** (invariants, RBAC, how to work). This README is an overview only —
 > where it and `ARCHITECTURE.md` disagree, `ARCHITECTURE.md` wins.
 
@@ -31,8 +31,8 @@ are in [`ARCHITECTURE.md` §2 and §6a](ARCHITECTURE.md):
 
 - A **180 calendar-day probation cap**, computed in `Asia/Manila`.
 - Fixed review milestones that each fire an automated alert.
-- A **hard regularizing floor of 4.0 / 5.0** across exactly **five** statutory competencies
-  (Employers may set *higher* targets, never lower).
+- A **hard regularizing benchmark of 80 / 100** across exactly **five** statutory competencies
+  (Employer rubric targets are configurable 0–100; the 80 standard itself is fixed).
 - Every score change appends an **immutable** audit record; monthly rollups lock (HTTP 409)
   once dispatched or acknowledged.
 

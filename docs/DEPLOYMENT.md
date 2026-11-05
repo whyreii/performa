@@ -55,3 +55,25 @@ does not terminate TLS; put it behind a reverse proxy.
 | `CORS_ORIGINS` | Comma-separated allowed origins |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | Token lifetime (default 480) |
 | `LOG_LEVEL` | Logging level (default INFO) |
+| `ACCOUNT_EMAIL_DOMAIN` | Domain for Administrator-provisioned accounts (`first.last@<domain>`, default `performa.quest`). It **must** receive mail: the one-time credentials are emailed to the generated address. |
+
+## Release order (schema-then-code)
+
+Run the migrations **before** the new backend revision serves traffic. SQLAlchemy
+selects every mapped column, so a backend that knows about a column the database
+does not have fails every query on that table — for `users` that is login itself,
+not just the feature being deployed.
+
+```bash
+# 1. against the production database, from the revision being deployed
+DATABASE_URL="postgresql+asyncpg://..." python -m alembic upgrade head
+
+# 2. then roll the backend revision (Render / Cloud Run build command)
+#    pip install -r backend/requirements.txt && python -m backend.ml.train
+
+# 3. then rebuild the frontend so the SPA matches the new API
+```
+
+`alembic upgrade head` is the only required step for `0018_user_name_parts`
+(three nullable columns on `users`; no backfill, existing rows keep `full_name`).
+

@@ -9,8 +9,8 @@ import { TARGET, PROBATION_DAYS, COMPETENCIES, COMPETENCY_DESCRIPTIONS } from '.
 import { displayScore } from '../../utils/format';
 import { Award, AlertTriangle, CheckCircle2, Info, Users } from '../../components/icons';
 
-// The rating is captured 1–100 and stored as 1.00–5.00 (exactly ÷20). 80 is the
-// 4.0 statutory floor, so the target is always the same number in both scales.
+// The rating is captured and stored on the same whole 0–100 scale; 80 is the
+// statutory regularizing benchmark, so no conversion happens anywhere.
 const TARGET_PCT = TARGET;
 const PCT_FIELDS = [
   'task_completion',

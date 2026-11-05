@@ -4,7 +4,7 @@ Canonical rules live in `AGENTS.md`; canonical values live in `ARCHITECTURE.md`.
 
 Tripwires (summary only, no values). Stop and ask before breaking any of these:
 1. Business dates go through the Asia/Manila helpers (`AGENTS.md` §1.1). Never `toISOString()`, naive `datetime.now()`, or `datetime.utcnow()` for business logic.
-2. Do not change the competency set, the 180-day cap, the milestone days, or the 4.0 standard (`ARCHITECTURE.md` §2).
+2. Do not change the competency set, the 180-day cap, the milestone days, or the 80 / 100 standard (`ARCHITECTURE.md` §2).
 3. Gemini writes ONLY the summary and the per-intervention rationale; catalog mapping is deterministic; interventions stay `pending_approval` until an Employer signs off (`ARCHITECTURE.md` §4).
 4. Every score update writes an immutable audit record, and the two logs stay separate (`ARCHITECTURE.md` §5).
 5. Do not change Gemini model IDs or temperature to dodge an error; report it (`ARCHITECTURE.md` §1, §6a).

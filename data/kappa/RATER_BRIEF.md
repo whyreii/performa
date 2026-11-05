@@ -6,7 +6,7 @@ Thank you for participating. This is a short, independent judgment task. It take
 ## What you are doing
 
 You will look at **20 employee profiles**. Each profile is five performance
-ratings on a 1.0–5.0 scale. For each profile you assign **one overall label**:
+ratings on a 0–100 scale. For each profile you assign **one overall label**:
 
 - **Meets Expectations** — performance satisfies the standard.
 - **Needs Improvement** — performance is below standard but not critical.
@@ -23,8 +23,8 @@ agrees with human judgment. **There are no right answers and nothing is graded.*
 4. `initiative_and_adaptability` — self-driven problem solving, agility
 5. `quality_of_work` — accuracy, attention to detail, standards compliance
 
-Each score runs from **1.0 (poor)** to **5.0 (excellent)**. The regularizing target
-used in the study is **4.0 / 5.0** across all five.
+Each score runs from **0 (poor)** to **100 (excellent)**. The regularizing target
+used in the study is **80 / 100** across all five.
 
 ## How to label (guidance, not a formula)
 

@@ -1,6 +1,6 @@
 # ARCHITECTURE.md: Performa
 
-What the system is, and the single source of truth for its values (model IDs, competency IDs, milestone days, the 4.0 standard). Rules about these values, RBAC, and how to work live in `AGENTS.md`. If a rule here conflicts with `AGENTS.md`, `AGENTS.md` wins and you report it.
+What the system is, and the single source of truth for its values (model IDs, competency IDs, milestone days, the 80 / 100 standard). Rules about these values, RBAC, and how to work live in `AGENTS.md`. If a rule here conflicts with `AGENTS.md`, `AGENTS.md` wins and you report it.
 
 ---
 

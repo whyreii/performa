@@ -56,18 +56,18 @@ tenant name already in use, is rejected (409) — the account is never silently
 attached to an existing workspace. Administrator provisioning
 (`POST /api/admin/users`) is unchanged; self-registration is additive.
 
-## D1–D4 — KPI score-band / weight + dashboard UX invariants
+## D1–D4 — Score-band / weight + dashboard UX invariants
 
-**Decision (owner-approved):** Four invariants from the UX/logic audit, each
+**Decision (owner-approved, updated to the 0–100 scale):** Four invariants from the UX/logic audit, each
 encoded by a new test (`frontend/src/test/ux-invariants.test.jsx`,
 `backend/tests/guardrails/test_kpi_weights.py`).
 
-- **D1 — Score bands are half-open.** The four bands tile 1.00–5.00 with an
-  exclusive upper edge — `1.0 – <3.0` Unsatisfactory, `3.0 – <4.0` Developing,
-  `4.0 – <4.6` Proficient, `4.6 – 5.0` Exemplary — so every 2-decimal overall
-  score falls in exactly one band. The Proficient floor is `TARGET` from
+- **D1 — Score bands are half-open.** The four bands tile 1–100 with an
+  exclusive upper edge — `1 – <60` Unsatisfactory, `60 – <80` Developing,
+  `80 – <92` Proficient, `92 – 100` Exemplary — so every whole score falls in exactly one band.
+  The Proficient floor is `TARGET` from
   `config/domain.js` (not a literal) and the "(target)" suffix is dropped: targets
-  are per competency and each row already prints "Target X / 5.0".
+  are per competency and each row already prints "Target X / 100".
 - **D2 — Weights are relative shares.** `routers/evaluations.py` normalizes by the
   total weight, so weights need not sum to 1.0. The KPI page keeps the "weights are
   relative" note and no longer warns that they "should sum to 100%"; the total is
@@ -95,16 +95,16 @@ covered by `frontend/src/test/ux-invariants-2.test.jsx`.
 - **D5 — one score key, half-open.** Every place a score key is shown
   (`pages/employees/EmployeeDetail.jsx`, `pages/employee/EmployeeDashboard.jsx`,
   and the gap logic in `components/employees/EmployeeList.jsx`) prints the same
-  **half-open ranges that tile 1.0–5.0**: `1.0 – <3.0` critical gap ·
-  `3.0 – <4.0` below · `4.0 – 5.0` meets. The 4.0 edge is `TARGET`; the 3.0 edge
-  is the new `CRITICAL_GAP_FLOOR = 3.0` in `config/domain.js`, also consumed by
+  **half-open ranges that tile 1–100**: `1 – <60` critical gap ·
+  `60 – <80` below · `80 – 100` meets. The 80 edge is `TARGET`; the 60 edge
+  is the new `CRITICAL_GAP_FLOOR = 60` in `config/domain.js`, also consumed by
   `scoreTone()` in `utils/status.js` so every site shares one constant and one
   boundary rule. Vocabularies are unchanged — the backend risk-tier labels
   (Meets Expectations / Needs Improvement / Critical Gap) are not touched.
-- **D6 — decimals.** Standards and targets print one decimal (`4.0`); computed
-  overall averages print two (`4.34`); per-competency ratings print one. Applied
+- **D6 — decimals.** Standards and targets print as whole numbers (`80`); computed
+  overall averages print two decimals (e.g. `82.40`). Applied
   on `EmployeeDetail.jsx` and `EmployeeDashboard.jsx`. The generated/exported
-  report text (the "Mandatory Regularizing Benchmark … / 5.00" strings) is
+  report text (the "Mandatory Regularizing Benchmark … / 100" strings) is
   deliberately left 2-decimal. No shared formatter (out of scope).
 - **D7 — rating history.** A submission writes one audit row per competency (5),
   but the scorecard's "Recent rating changes" started at 4, cutting a submission

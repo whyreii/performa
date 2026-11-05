@@ -22,14 +22,14 @@ and there is **no real dataset** available; the source is undecided.
 
 ## 1. Where the system actually stands (verified in code)
 
-- `backend/ml/train.py:build_dataset` draws **600 rows uniformly in [1.0, 5.0]**
+- `backend/ml/train.py:build_dataset` draws **600 rows uniformly in [0, 100]**
   across the 5 competencies, then labels each row with the deterministic
   **priority cascade** (`_label_row`: `overall_mean` / `min` / `std` thresholds).
 - The RF (`RandomForestClassifier`, `class_weight="balanced"`) is then trained to
   reproduce that same rule. `backend/ml/models/metrics.json` reports
   **test accuracy 0.9778 / macro-F1 0.8776** (val 0.9667 / 0.9143).
 - The real dataset adapter already exists: set `TRAINING_DATASET` to a CSV with
-  one column per competency (values 1.0–5.0), then `python -m backend.ml.train`.
+  one column per competency (values 0–100), then `python -m backend.ml.train`.
   Covered by `backend/tests/test_ml_train.py`.
 - Docs already state the caveat: `docs/XAI_METHODOLOGY.md:72` and
   `docs/MANUSCRIPT_SYNC.md:82` say the model trains on a synthetic distribution
@@ -107,7 +107,7 @@ priority is honest framing + a non-circular evaluation statement.
 
 ## 7. Invariants to respect (AGENTS.md §1)
 
-- Exactly the 5 statutory competencies; 4.0/5.0 floor; 180-day cap; milestones
+- Exactly the 5 statutory competencies; 80/100 standard; 180-day cap; milestones
   150/165/178.
 - Gemini generates summaries/rationales only; catalog mapping is deterministic;
   human-in-the-loop employer sign-off.
