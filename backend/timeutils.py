@@ -48,4 +48,23 @@ def to_manila(value: datetime) -> datetime:
     return value.astimezone(MANILA_TZ)
 
 
-__all__ = ["MANILA_TZ", "manila_tz", "manila_today", "to_manila"]
+def manila_day_start_utc(day: date) -> datetime:
+    """The UTC instant at which ``day`` begins in Asia/Manila.
+
+    Use for inclusive date-range filters on a UTC-stored timestamp: a row
+    belongs to ``day`` when ``created_at >= manila_day_start_utc(day)`` and
+    ``created_at < manila_day_start_utc(day + 1)``. Aware so PostgreSQL
+    compares correctly; SQLite stores the same UTC wall-clock value (it drops
+    tzinfo), so the comparison stays consistent there too.
+    """
+    start = datetime(day.year, day.month, day.day, tzinfo=MANILA_TZ)
+    return start.astimezone(timezone.utc)
+
+
+__all__ = [
+    "MANILA_TZ",
+    "manila_day_start_utc",
+    "manila_tz",
+    "manila_today",
+    "to_manila",
+]

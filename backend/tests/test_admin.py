@@ -389,3 +389,71 @@ async def test_employer_assigns_pending_employee_starts_clock(client):
         json={"start_date": "2026-10-01"},
     )
     assert again.status_code == 409, again.text
+
+
+@pytest.mark.asyncio
+async def test_activity_log_filters_combine(client):
+    """Audit Log filters narrow by action, actor, and inclusive Manila day range."""
+    from backend.timeutils import manila_today
+
+    admin = await login_user(client, ADMIN_EMAIL)
+    await login_user(client, EMPLOYER_EMAIL)
+    created = await client.post(
+        "/api/admin/users",
+        headers=admin,
+        json={
+            "email": "filter.probe@acme.com",
+            "full_name": "Filter Probe",
+            "password": DEFAULT_PASSWORD,
+            "role": "supervisor",
+        },
+    )
+    assert created.status_code == 201, created.text
+
+    async def logs(**params):
+        response = await client.get("/api/admin/activity", headers=admin, params=params)
+        assert response.status_code == 200, response.text
+        return response.json()
+
+    # No params keeps the unfiltered listing.
+    assert len(await logs()) > 1
+
+    # Exact action key.
+    logins = await logs(action="auth.login")
+    assert logins and {entry["action"] for entry in logins} == {"auth.login"}
+
+    # Actor display name (case-insensitive substring).
+    by_name = await logs(user="system administrator")
+    assert by_name
+    assert all(
+        "system administrator" in (entry["actor_name"] or "").lower()
+        for entry in by_name
+    )
+
+    # Actor account id (exact UUID).
+    me = (await client.get("/api/auth/me", headers=admin)).json()
+    by_id = await logs(user=me["id"])
+    assert by_id
+    assert all(entry["actor_id"] == me["id"] for entry in by_id)
+
+    # Filters combine freely.
+    combined = await logs(action="user.create", user="System Administrator")
+    assert len(combined) == 1, combined
+    assert combined[0]["action"] == "user.create"
+    assert combined[0]["entity_id"] == created.json()["id"]
+
+    # Inclusive Asia/Manila day range; every entry above was just written.
+    today = manila_today().isoformat()
+    assert len(await logs(**{"from": today, "to": today})) == len(await logs())
+    assert await logs(**{"to": "2020-01-01"}) == []
+    assert await logs(**{"from": today, "action": "user.create"})
+
+    # skip/limit survive the filters.
+    assert len(await logs(limit=1)) == 1
+
+    inverted = await client.get(
+        "/api/admin/activity",
+        headers=admin,
+        params={"from": "2026-12-02", "to": "2026-12-01"},
+    )
+    assert inverted.status_code == 400, inverted.text

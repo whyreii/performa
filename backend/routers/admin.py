@@ -5,11 +5,12 @@ import re
 import secrets
 import unicodedata
 import uuid
+from datetime import date, timedelta
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field, field_validator, model_validator
-from sqlalchemy import func, select
+from sqlalchemy import case, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -41,6 +42,7 @@ from ..schemas import (
     UserResponse,
     validate_email,
 )
+from ..timeutils import manila_day_start_utc
 from .kpi import INDUSTRY_TEMPLATES
 from .auth import _issue_invite
 
@@ -532,13 +534,66 @@ async def update_user_status(
 async def list_activity(
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=100, ge=1, le=500),
+    # Business dates are Asia/Manila calendar days, inclusive at both ends.
+    from_: Optional[date] = Query(
+        default=None, alias="from", description="First Manila day to include (YYYY-MM-DD)."
+    ),
+    to: Optional[date] = Query(
+        default=None, alias="to", description="Last Manila day to include (YYYY-MM-DD)."
+    ),
+    # Matches the actor's display name (case-insensitive substring) or, when the
+    # value is a full UUID, the actor's account id exactly.
+    user: Optional[str] = Query(
+        default=None, max_length=255, description="Actor name or actor account id."
+    ),
+    action: Optional[str] = Query(
+        default=None, max_length=100, description="Exact action key, e.g. user.create."
+    ),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(admin_or_super_admin),
 ) -> list[ActivityLogResponse]:
-    """Return general system activity entries across the platform."""
+    """Return general system activity entries across the platform.
+
+    The optional filters combine freely; omitting all of them keeps the
+    unfiltered newest-first listing.
+    """
+    if from_ is not None and to is not None and from_ > to:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="'from' must be on or before 'to'.",
+        )
+
+    conditions = []
+    if from_ is not None:
+        conditions.append(ActivityLog.created_at >= manila_day_start_utc(from_))
+    if to is not None:
+        # Exclusive upper bound on the day after ``to`` keeps the range
+        # inclusive without assuming a time on the last day.
+        conditions.append(
+            ActivityLog.created_at < manila_day_start_utc(to + timedelta(days=1))
+        )
+    if user is not None and user.strip():
+        value = user.strip()
+        actor_matches = [
+            func.lower(ActivityLog.actor_name).contains(
+                value.lower(), autoescape=True
+            )
+        ]
+        try:
+            actor_id = uuid.UUID(value)
+        except ValueError:
+            pass
+        else:
+            actor_matches.append(ActivityLog.actor_id == actor_id)
+        conditions.append(or_(*actor_matches))
+    if action is not None and action.strip():
+        conditions.append(ActivityLog.action == action.strip())
+
+    stmt = select(ActivityLog)
+    if conditions:
+        stmt = stmt.where(*conditions)
     stmt = (
-        select(ActivityLog)
-        .order_by(ActivityLog.created_at.desc())
+        stmt.order_by(ActivityLog.created_at.desc())
         .offset(skip)
         .limit(limit)
     )
