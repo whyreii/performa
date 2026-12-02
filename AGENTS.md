@@ -40,6 +40,10 @@ The pipeline rules in `ARCHITECTURE.md` §4-5 (Gemini scope, human approval, aud
 
 Enforced server-side on every endpoint. Hiding something in the UI is not access control.
 
+- **Super Administrator** (platform level, no company): sits **above** the tenants (owner decision 2026-12-02; `ARCHITECTURE.md` §6a-9). Has no `organization_id` — `NULL` for this role only. Own routes: the admin account-provisioning screen.
+  - MAY: list every account on the platform; create an account (always role `admin` — a company's Admin — labelled with a company name, which reuses or creates the `organizations` row); activate/deactivate an account; list organizations; read the platform Activity Log.
+  - MUST NOT: view probationary employee records, scorecards, evaluations, interventions, or the Evidentiary Labor Score Audit Trail; manage KPI rubrics or system settings; take regularization/termination actions.
+  - A company is **only a label** on the account — there is no separate company table to manage.
 - **System Administrator** (`admin@acme.com`): system/IT-level access for platform oversight (Manuscript Scope of the Study). Own routes: `/admin/*`, `/settings`, `/notifications`.
   - MAY: manage user accounts (create/deactivate; never set or reset a password — only the account owner can change their own password); view KPIs system-wide (view-only, via `/admin/reports/overview`); manage global system settings (deadline thresholds, KPI template library); view the system-wide IT activity log (`/admin/activity`).
   - MUST NOT: view probationary employee records, scorecards, evaluations, interventions, or the Evidentiary Labor Score Audit Trail; add/edit employee records; create/edit KPI definitions; enter ratings; or take regularization/termination actions.

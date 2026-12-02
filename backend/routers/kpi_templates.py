@@ -18,7 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from ..audit import record_activity
-from ..auth import require_role
+from ..auth import require_role, deny_super_admin
 from ..database import get_db
 from ..models import KpiTemplate, KpiTemplateItem, ProbationaryEmployee, User, UserRole
 from ..schemas import (
@@ -28,7 +28,7 @@ from ..schemas import (
     KpiTemplateUpdate,
 )
 
-router = APIRouter(prefix="/api/kpi-templates", tags=["KPI Templates"])
+router = APIRouter(prefix="/api/kpi-templates", tags=["KPI Templates"], dependencies=[Depends(deny_super_admin)])
 
 
 def _items_from(items: list[KpiTemplateItemIn]) -> list[KpiTemplateItem]:

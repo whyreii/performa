@@ -23,6 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from .audit_chain import audit_record_hash
 from .audit_immutability import drop_statements_for, statements_for
+from .audit import PLATFORM_SCOPE
 from .auth import get_password_hash
 from .database import Base, async_session_maker, engine
 from .domain import PROBATION_TERM_DAYS
@@ -58,6 +59,9 @@ ORG_SLUG = "acme-ph"
 ADMIN_EMAIL = "admin@acme.com"
 EMPLOYER_EMAIL = "employer@acme.com"
 SUPERVISOR_EMAIL = "supervisor@acme.com"
+# Platform-level account: sits above the tenants and belongs to no company
+# (ARCHITECTURE.md §6a-9).
+SUPER_ADMIN_EMAIL = "superadmin@performa.quest"
 
 
 @dataclass(frozen=True)
@@ -230,6 +234,30 @@ async def _reset(session: AsyncSession) -> None:
     await session.execute(
         delete(CustomKpi).where(CustomKpi.organization_id == ORG_SLUG)
     )
+    # Platform accounts belong to no tenant, so the tenant-scoped deletes above
+    # never reach them. Their audit rows are filed under the platform scope and
+    # must go first (ActivityLog.actor_id references users.id).
+    platform_user_ids = select(User.id).where(User.role == UserRole.SUPER_ADMIN)
+    await session.execute(
+        delete(ActivityLog).where(
+            (ActivityLog.organization_id == PLATFORM_SCOPE)
+            | ActivityLog.actor_id.in_(platform_user_ids)
+        )
+    )
+    await session.execute(
+        delete(Notification).where(Notification.user_id.in_(platform_user_ids))
+    )
+    await session.execute(
+        delete(PasswordResetToken).where(
+            PasswordResetToken.user_id.in_(platform_user_ids)
+        )
+    )
+    await session.execute(
+        delete(EmailVerificationToken).where(
+            EmailVerificationToken.user_id.in_(platform_user_ids)
+        )
+    )
+    await session.execute(delete(User).where(User.role == UserRole.SUPER_ADMIN))
     await session.execute(delete(User).where(User.organization_id == ORG_SLUG))
     await session.execute(delete(Organization).where(Organization.slug == ORG_SLUG))
     await session.flush()
@@ -365,6 +393,17 @@ async def seed(
     await session.flush()
     tenant_key = organization.slug
 
+    # Platform-level account: it belongs to no company and provisions each
+    # company's Admin (ARCHITECTURE.md §6a-9). Created before the tenant so the
+    # seeded demo covers the top of the role ladder too.
+    super_admin = User(
+        email=SUPER_ADMIN_EMAIL,
+        hashed_password=get_password_hash(SEED_PASSWORD),
+        full_name="Platform Super Admin",
+        role=UserRole.SUPER_ADMIN,
+        organization_id=None,
+        is_active=True,
+    )
     admin = User(
         email=ADMIN_EMAIL,
         hashed_password=get_password_hash(SEED_PASSWORD),
@@ -389,10 +428,13 @@ async def seed(
         organization_id=tenant_key,
         is_active=True,
     )
-    session.add_all([admin, employer, supervisor])
+    session.add_all([super_admin, admin, employer, supervisor])
     await session.flush()
 
     accounts: list[SeededAccount] = [
+        SeededAccount(
+            SUPER_ADMIN_EMAIL, super_admin.full_name, super_admin.role.value, SEED_PASSWORD
+        ),
         SeededAccount(ADMIN_EMAIL, admin.full_name, admin.role.value, SEED_PASSWORD),
         SeededAccount(
             EMPLOYER_EMAIL, employer.full_name, employer.role.value, SEED_PASSWORD

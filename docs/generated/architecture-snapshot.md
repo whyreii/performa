@@ -276,7 +276,7 @@ Unique constraints: (user_id)
 | is_active | BOOLEAN | no | no | no | True |  |
 | last_name | VARCHAR(100) | yes | no | no |  |  |
 | middle_name | VARCHAR(100) | yes | no | no |  |  |
-| organization_id | VARCHAR(100) | no | no | no |  | organizations.slug |
+| organization_id | VARCHAR(100) | yes | no | no |  | organizations.slug |
 | privacy_consented_at | DATETIME | yes | no | no |  |  |
 | role | VARCHAR(21) | no | no | no |  |  |
 
@@ -306,13 +306,13 @@ Auth column is read from the FastAPI dependency graph.
 | Method | Path | Auth / role dependency | Endpoint |
 |---|---|---|---|
 | GET | `/` | not detected | root |
-| GET | `/api/admin/activity` | roles: admin | list_activity |
-| GET | `/api/admin/organizations` | roles: admin | list_organizations |
+| GET | `/api/admin/activity` | roles: admin, super_admin | list_activity |
+| GET | `/api/admin/organizations` | roles: admin, super_admin | list_organizations |
 | GET | `/api/admin/reports/overview` | roles: admin | reports_overview |
 | GET | `/api/admin/settings` | roles: admin | get_system_settings |
-| GET | `/api/admin/users` | roles: admin | list_users |
-| POST | `/api/admin/users` | roles: admin | create_user |
-| PATCH | `/api/admin/users/{user_id}/status` | roles: admin | update_user_status |
+| GET | `/api/admin/users` | roles: admin, super_admin | list_users |
+| POST | `/api/admin/users` | roles: admin, super_admin | create_user |
+| PATCH | `/api/admin/users/{user_id}/status` | roles: admin, super_admin | update_user_status |
 | POST | `/api/auth/change-password` | authenticated (any role) | change_password |
 | POST | `/api/auth/forgot-password` | not detected | forgot_password |
 | POST | `/api/auth/login` | not detected | login |

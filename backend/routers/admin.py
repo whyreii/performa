@@ -46,6 +46,11 @@ from .auth import _issue_invite
 
 router = APIRouter(prefix="/api/admin", tags=["Admin User Management"])
 
+# The platform-level Super Admin shares the account-provisioning surface with the
+# tenant Admin (ARCHITECTURE.md §6a-9). System settings and the tenant performance
+# overview stay Admin-only, so the Super Admin never reaches performance data.
+admin_or_super_admin = require_role(UserRole.ADMIN, UserRole.SUPER_ADMIN)
+
 DEADLINE_THRESHOLDS = {
     "day_150": MILESTONE_REVIEW_DAY,
     "day_165": MILESTONE_NOTICE_DAY,
@@ -247,7 +252,7 @@ class AdminUpdateStatusRequest(BaseModel):
 )
 async def list_users(
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_role(UserRole.ADMIN)),
+    current_user: User = Depends(admin_or_super_admin),
 ) -> list[UserResponse]:
     """Retrieve every account across all tenants for platform oversight."""
     result = await db.execute(select(User).order_by(User.created_at.desc()))
@@ -271,7 +276,7 @@ async def list_users(
 )
 async def list_organizations(
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_role(UserRole.ADMIN)),
+    current_user: User = Depends(admin_or_super_admin),
 ) -> list[Organization]:
     """Return every tenant on the platform for account provisioning."""
     result = await db.execute(select(Organization).order_by(Organization.name.asc()))
@@ -287,13 +292,31 @@ async def list_organizations(
 async def create_user(
     payload: AdminCreateUserRequest,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_role(UserRole.ADMIN)),
+    current_user: User = Depends(admin_or_super_admin),
 ) -> UserResponse:
     """Create a new user account and assign their role (Employer, Supervisor, or Probationary Employee).
 
     When ``organization_name`` names a new tenant, that Organization is
     provisioned so the account starts with an empty workspace.
+
+    A **Super Admin** has no tenant of its own, so it must name the company and may
+    only create that company's Admin (`ARCHITECTURE.md` §6a-9).
     """
+    if current_user.role == UserRole.SUPER_ADMIN and payload.role != UserRole.ADMIN:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=(
+                "A Super Admin creates a company's Admin account. The Admin then "
+                "creates the employer, supervisor and employee accounts."
+            ),
+        )
+    if current_user.role == UserRole.SUPER_ADMIN and not (
+        payload.organization_name or ""
+    ).strip():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="A company name is required: the Super Admin belongs to no company.",
+        )
     # A name-parts request always gets a generated address (the form has no email
     # field); a back-compat request keeps the caller-supplied one.
     if payload.first_name and payload.last_name:
@@ -391,7 +414,9 @@ async def create_user(
         await db.flush()
     record_activity(
         db,
-        organization_id=current_user.organization_id,
+        # A Super Admin has no tenant of its own, so the entry is filed against
+        # the company it just provisioned.
+        organization_id=current_user.organization_id or organization_id,
         actor=current_user,
         action="user.create",
         entity_type="user",
@@ -439,7 +464,7 @@ async def update_user_status(
     user_id: uuid.UUID,
     payload: AdminUpdateStatusRequest,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_role(UserRole.ADMIN)),
+    current_user: User = Depends(admin_or_super_admin),
 ) -> User:
     """Toggle a user's active status."""
     if user_id == current_user.id and not payload.is_active:
@@ -455,28 +480,36 @@ async def update_user_status(
             detail="User not found.",
         )
 
-    if not payload.is_active and target_user.role == UserRole.ADMIN:
-        other_active_admins = (
+    if not payload.is_active and target_user.role in (
+        UserRole.ADMIN,
+        UserRole.SUPER_ADMIN,
+    ):
+        other_active = (
             await db.execute(
                 select(func.count())
                 .select_from(User)
                 .where(
-                    User.role == UserRole.ADMIN,
+                    User.role == target_user.role,
                     User.is_active.is_(True),
                     User.id != target_user.id,
                 )
             )
         ).scalar_one()
-        if other_active_admins == 0:
+        if other_active == 0:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Cannot deactivate the last active administrator.",
+                detail=(
+                    "Cannot deactivate the last active administrator."
+                    if target_user.role == UserRole.ADMIN
+                    else "Cannot deactivate the last active super administrator."
+                ),
             )
 
     target_user.is_active = payload.is_active
     record_activity(
         db,
-        organization_id=current_user.organization_id,
+        # Super Admin entries are filed against the affected account's company.
+        organization_id=current_user.organization_id or target_user.organization_id,
         actor=current_user,
         action="user.status",
         entity_type="user",
@@ -497,7 +530,7 @@ async def list_activity(
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=100, ge=1, le=500),
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_role(UserRole.ADMIN)),
+    current_user: User = Depends(admin_or_super_admin),
 ) -> list[ActivityLogResponse]:
     """Return general system activity entries across the platform."""
     stmt = (

@@ -41,8 +41,9 @@ from .timeutils import manila_today
 
 
 class UserRole(enum.Enum):
-    """The four distinct roles enforced by JWT bearer authentication."""
+    """The five distinct roles enforced by JWT bearer authentication."""
 
+    SUPER_ADMIN = "super_admin"
     ADMIN = "admin"
     EMPLOYER = "employer"
     SUPERVISOR = "supervisor"
@@ -139,8 +140,14 @@ class User(Base):
         SAEnum(UserRole, name="user_role", values_callable=_enum_values),
         nullable=False,
     )
-    organization_id: Mapped[str] = mapped_column(
-        String(100), ForeignKey("organizations.slug"), index=True, nullable=False
+    organization_id: Mapped[Optional[str]] = mapped_column(
+        String(100),
+        ForeignKey("organizations.slug"),
+        index=True,
+        # NULL only for a Super Admin, who sits above the tenants
+        # (ARCHITECTURE.md §6a-9). Every tenant-scoped query must keep filtering
+        # by organization_id, so this column can never widen a tenant read.
+        nullable=True,
     )
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     # When the account holder accepted the Data Privacy (RA 10173) notice.

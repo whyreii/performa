@@ -6,6 +6,7 @@ ADMIN_EMAIL = "admin@acme.com"
 EMPLOYER_EMAIL = "employer@acme.com"
 SUPERVISOR_EMAIL = "supervisor@acme.com"
 EMP1_EMAIL = "emp1@acme.com"
+SUPER_ADMIN_EMAIL = "superadmin@performa.quest"
 
 
 async def login_user(client, email: str, password: str = DEFAULT_PASSWORD) -> dict[str, str]:

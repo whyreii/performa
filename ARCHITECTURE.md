@@ -76,8 +76,9 @@ answer `503 "AI risk model is unavailable"`. Guarded by `backend/tests/guardrail
 
 ## 3. Roles and tenancy
 
-- Four roles (permission matrix in `AGENTS.md` §2). JWT Bearer on every protected endpoint; role and tenant checks happen server-side.
+- Five roles (permission matrix in `AGENTS.md` §2). JWT Bearer on every protected endpoint; role and tenant checks happen server-side.
 - The Admin manages tenant operations, so every query touching tenant data must be tenant-scoped. The tenant key and scoping mechanism are read from the code (§6c).
+- **Super Admin sits above the tenants** (owner decision 2026-12-02, §6a-9). It has **no** `organization_id` — that column is `NULL` for this role only — and it never reads probationary-employee performance data. A company is a labelled `organizations` row: the Super Admin creates an account and types the company name, which reuses that row or creates it.
 
 ---
 
@@ -142,6 +143,20 @@ Agents: do not guess on anything in this section.
    1.0, because lower values can cause looping or degraded output. Keep 0.0, or switch to the default and
    rely on code-side validation and stored outputs for reproducibility? Test on real prompts first. Do not
    change it unasked.
+
+9. **Super Admin** (owner decision 2026-12-02) — **RESOLVED**: a **platform-level** role that sits above
+   the tenants.
+   - **Scope**: no `organization_id` (`NULL` for this role only). It provisions a company's **Admin**
+     account and labels it with a company name; the name reuses an existing `organizations` row or creates
+     one. There is **no separate company table** — a company is that label.
+   - **May**: list every account on the platform, create an account (always role `admin`, i.e. a company's
+     Admin), activate/deactivate an account, list organizations, and read the platform Activity Log.
+   - **Never**: read employee records, scorecards, evaluations, interventions, or the Evidentiary Labor
+     Score Audit Trail; manage KPI rubrics or system settings; take regularization/termination actions.
+   - **Why it is not an Admin flag**: it is cross-tenant, and an Admin is defined by belonging to exactly one
+     tenant. Keeping them separate keeps every Admin query tenant-scoped.
+   - **Audit scope**: system-activity rows written by a Super Admin carry the affected company's slug; rows
+     with no company (its own sign-in) carry the `platform` scope.
 
 ### 6b. Proposed defaults (ask before implementing; marked items are owner-resolved)
 

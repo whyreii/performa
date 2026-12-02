@@ -13,7 +13,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..audit import record_activity
-from ..auth import get_current_user, require_role
+from ..auth import get_current_user, require_role, deny_super_admin
 from ..database import get_db
 from ..ml.catalog import COMPETENCIES
 from ..models import ActivityLog, CompetencyEnum, KpiPresetOverride, KpiRubric, User, UserRole
@@ -25,7 +25,7 @@ from ..schemas import (
     KpiRubricUpsert,
 )
 
-router = APIRouter(prefix="/api/kpi-rubrics", tags=["KPI Rubrics"])
+router = APIRouter(prefix="/api/kpi-rubrics", tags=["KPI Rubrics"], dependencies=[Depends(deny_super_admin)])
 
 DEFAULT_TARGET = 80.0
 DEFAULT_WEIGHT = 0.20

@@ -93,6 +93,9 @@ class UserResponse(UserBase):
 
     id: uuid.UUID
     created_at: datetime
+    # NULL only for a Super Admin, which belongs to no company
+    # (ARCHITECTURE.md §6a-9).
+    organization_id: Optional[str] = Field(default=None, max_length=100)
     # Tenant display name (resolved from Organization.name); None when unknown.
     organization_name: Optional[str] = None
     # Name parts, stored only for Administrator-provisioned accounts; None for

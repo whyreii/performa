@@ -20,7 +20,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Load, selectinload
 
-from ..auth import get_current_user, get_password_hash, require_role
+from ..auth import get_current_user, get_password_hash, require_role, deny_super_admin
 from ..audit import record_activity
 from ..database import get_db
 from ..domain import (
@@ -58,7 +58,7 @@ from ..scoring import employee_rubric_maps, rubric_maps, weighted_target
 from ..timeutils import manila_today
 from .kpi import _ensure_defaults
 
-router = APIRouter(tags=["Employees"])
+router = APIRouter(tags=["Employees"], dependencies=[Depends(deny_super_admin)])
 
 MILESTONE_LEAD_DAYS = 7
 

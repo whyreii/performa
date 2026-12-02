@@ -166,6 +166,22 @@ def require_role(*allowed_roles: UserRole):
     return role_checker
 
 
+async def deny_super_admin(current_user: User = Depends(get_current_user)) -> User:
+    """Refuse the platform-level Super Admin on tenant-scoped routers.
+
+    Attached to every router that serves employee performance data or tenant
+    settings, so the Super Admin is denied **before** any ownership lookup can
+    turn the refusal into a 404 (``ARCHITECTURE.md`` §6a-9). Blocking at router
+    level means a route added later inherits the denial instead of leaking.
+    """
+    if current_user.role == UserRole.SUPER_ADMIN:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Operation not permitted for current role",
+        )
+    return current_user
+
+
 __all__ = [
     "SECRET_KEY",
     "ALGORITHM",
@@ -177,4 +193,5 @@ __all__ = [
     "create_access_token",
     "get_current_user",
     "require_role",
+    "deny_super_admin",
 ]

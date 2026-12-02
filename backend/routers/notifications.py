@@ -7,12 +7,12 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..auth import get_current_user
+from ..auth import get_current_user, deny_super_admin
 from ..database import get_db
 from ..models import Notification, User
 from ..schemas import NotificationResponse
 
-router = APIRouter(prefix="/api/notifications", tags=["Notifications"])
+router = APIRouter(prefix="/api/notifications", tags=["Notifications"], dependencies=[Depends(deny_super_admin)])
 
 
 @router.get("", response_model=list[NotificationResponse], summary="List my notifications")

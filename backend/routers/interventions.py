@@ -23,7 +23,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from ..auth import get_current_user, require_role
+from ..auth import get_current_user, require_role, deny_super_admin
 from ..audit import record_activity
 from ..database import get_db
 from ..domain import month_window
@@ -48,7 +48,7 @@ from ..schemas import (
     TrainingPlanSignOff,
 )
 
-router = APIRouter(prefix="/api/interventions", tags=["Interventions"])
+router = APIRouter(prefix="/api/interventions", tags=["Interventions"], dependencies=[Depends(deny_super_admin)])
 
 logger = logging.getLogger(__name__)
 

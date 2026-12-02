@@ -32,6 +32,10 @@ import {
 
 export default function UserManagement() {
   const { user: currentUser } = useAuth();
+  // The platform-level Super Admin provisions each company's Admin
+  // (ARCHITECTURE.md §6a-9). It shares this screen but owns no company itself, so
+  // the role is fixed and the company is chosen per account.
+  const isSuperAdmin = currentUser?.role === 'super_admin';
   const queryClient = useQueryClient();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -327,7 +331,7 @@ export default function UserManagement() {
               <tr className="border-b border-line">
                 <Th sortKey="name" activeKey={sortKey} dir={sortDir} onSort={onSort} className="py-3 px-4">User</Th>
                 <Th sortKey="role" activeKey={sortKey} dir={sortDir} onSort={onSort} className="py-3 px-4">Role</Th>
-                <Th sortKey="org" activeKey={sortKey} dir={sortDir} onSort={onSort} className="py-3 px-4">Organization</Th>
+                <Th sortKey="org" activeKey={sortKey} dir={sortDir} onSort={onSort} className="py-3 px-4">{isSuperAdmin ? 'Company' : 'Organization'}</Th>
                 <Th sortKey="status" activeKey={sortKey} dir={sortDir} onSort={onSort} className="py-3 px-4">Status</Th>
                 <Th sortKey="created" activeKey={sortKey} dir={sortDir} onSort={onSort} className="py-3 px-4">Created Date</Th>
                 <Th align="right" className="py-3 px-4">Actions</Th>
@@ -446,6 +450,7 @@ export default function UserManagement() {
       {isCreateModalOpen && (
         <CreateUserModal
           organizations={organizations}
+          isSuperAdmin={isSuperAdmin}
           defaultOrganizationId={currentUser?.organization_id}
           onClose={() => setIsCreateModalOpen(false)}
           onSuccess={(newUser) => {
@@ -501,25 +506,30 @@ export default function UserManagement() {
 // -----------------------------------------------------------------------------
 // Create User Modal Component
 // -----------------------------------------------------------------------------
-function CreateUserModal({ organizations = [], defaultOrganizationId, onClose, onSuccess }) {
+function CreateUserModal({ organizations = [], isSuperAdmin = false, defaultOrganizationId, onClose, onSuccess }) {
   const [firstName, setFirstName] = useState('');
   const [middleName, setMiddleName] = useState('');
   const [lastName, setLastName] = useState('');
   const [contactEmail, setContactEmail] = useState('');
-  const [role, setRole] = useState('employer');
+  // A Super Admin can only create a company's Admin; its own role is always admin.
+  const [role, setRole] = useState(isSuperAdmin ? 'admin' : 'employer');
   const [jobTitle, setJobTitle] = useState('');
   const [department, setDepartment] = useState('');
-  const [orgSelection, setOrgSelection] = useState(defaultOrganizationId || '__default__');
+  const [orgSelection, setOrgSelection] = useState(
+    isSuperAdmin ? '__new__' : defaultOrganizationId || '__default__'
+  );
   const [newOrgName, setNewOrgName] = useState('');
   const [error, setError] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // The generated-address domain comes from the backend so the preview cannot
-  // drift from what the server actually uses.
+  // drift from what the server actually uses. That endpoint is Admin-only, so a
+  // Super Admin skips it and the preview uses the same default domain.
   const { data: settings } = useQuery({
     queryKey: ['admin-settings'],
     queryFn: adminApi.getSettings,
     staleTime: 5 * 60 * 1000,
+    enabled: !isSuperAdmin,
   });
   const emailPreview = previewEmail(
     firstName.trim(),
@@ -544,11 +554,19 @@ function CreateUserModal({ organizations = [], defaultOrganizationId, onClose, o
 
     let organizationName;
     if (orgSelection === '__default__') {
+      if (isSuperAdmin) {
+        setError('Choose the company this admin runs.');
+        return;
+      }
       // Keep the Admin's own tenant; the API already treats a blank name that way.
       organizationName = undefined;
     } else if (orgSelection === '__new__') {
       if (!newOrgName.trim()) {
-        setError('Enter a name for the new organization.');
+        setError(
+          isSuperAdmin
+            ? 'Enter the company name this admin runs.'
+            : 'Enter a name for the new organization.'
+        );
         return;
       }
       organizationName = newOrgName.trim();
@@ -670,6 +688,19 @@ function CreateUserModal({ organizations = [], defaultOrganizationId, onClose, o
             sees the password.
           </p>
 
+          {isSuperAdmin ? (
+            <div>
+              <div className="block text-ink-2 font-medium mb-1.5">Assigned System Role *</div>
+              <div className="p-3 rounded-ctl border border-accent bg-accent/8">
+                <div className="font-semibold text-accent">Admin</div>
+                <div className="text-14 text-ink-3 mt-0.5">Runs one company</div>
+              </div>
+              <p className="text-12 text-ink-3 mt-1.5">
+                The Admin then creates the employer, supervisor and employee accounts for that
+                company.
+              </p>
+            </div>
+          ) : (
           <div>
             <div id="role-group-label" className="block text-ink-2 font-medium mb-1.5">
               Assigned System Role *
@@ -725,40 +756,52 @@ function CreateUserModal({ organizations = [], defaultOrganizationId, onClose, o
               </button>
             </div>
           </div>
+          )}
 
           <div>
-            <Label htmlFor="m_org">Organization / Tenant</Label>
+            <Label htmlFor="m_org">{isSuperAdmin ? 'Company *' : 'Organization / Tenant'}</Label>
             <GlideSelect
               id="m_org"
               className="glide-select--field"
-              ariaLabel="Organization / Tenant"
+              ariaLabel={isSuperAdmin ? 'Company' : 'Organization / Tenant'}
               value={orgSelection}
               onChange={(value) => setOrgSelection(value)}
               options={[
-                {
-                  value: '__default__',
-                  label: `Keep my organization${
-                    organizations.find((o) => o.slug === defaultOrganizationId)?.name
-                      ? ` (${organizations.find((o) => o.slug === defaultOrganizationId).name})`
-                      : ''
-                  }`,
-                },
+                ...(isSuperAdmin
+                  ? []
+                  : [
+                      {
+                        value: '__default__',
+                        label: `Keep my organization${
+                          organizations.find((o) => o.slug === defaultOrganizationId)?.name
+                            ? ` (${organizations.find((o) => o.slug === defaultOrganizationId).name})`
+                            : ''
+                        }`,
+                      },
+                    ]),
                 ...organizations.map((o) => ({ value: o.slug, label: o.name })),
-                { value: '__new__', label: '+ New organization…' },
+                {
+                  value: '__new__',
+                  label: isSuperAdmin ? '+ New company…' : '+ New organization…',
+                },
               ]}
             />
             <p className="text-12 text-ink-3 mt-1.5">
-              Optional. Keep your own tenant, or place the account in another one.
+              {isSuperAdmin
+                ? 'The company this Admin runs. Pick an existing one, or type a new name — it is created with the account.'
+                : 'Optional. Keep your own tenant, or place the account in another one.'}
             </p>
           </div>
 
           {orgSelection === '__new__' && (
             <TextField
               id="m_new_org"
-              label="New Organization Name *"
+              label={isSuperAdmin ? 'Company Name *' : 'New Organization Name *'}
               type="text"
               required
-              placeholder="e.g. Small Steps Learning Center"
+              placeholder={
+                isSuperAdmin ? 'e.g. Northwind Logistics Inc.' : 'e.g. Small Steps Learning Center'
+              }
               value={newOrgName}
               onChange={(e) => setNewOrgName(e.target.value)}
             />

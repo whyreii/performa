@@ -26,7 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from xhtml2pdf import pisa
 
-from ..auth import get_current_user, require_role
+from ..auth import get_current_user, require_role, deny_super_admin
 from ..audit import record_activity
 from ..audit_chain import audit_record_hash
 from ..database import get_db
@@ -70,7 +70,7 @@ from ..timeutils import manila_today, to_manila
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(tags=["Evaluations"])
+router = APIRouter(tags=["Evaluations"], dependencies=[Depends(deny_super_admin)])
 
 # (model attribute, human-readable label) for the five fixed categories, derived
 # from the ML catalog so the keys are defined in exactly one place.

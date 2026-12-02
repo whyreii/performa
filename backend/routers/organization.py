@@ -12,12 +12,12 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..audit import record_activity
-from ..auth import require_role
+from ..auth import require_role, deny_super_admin
 from ..database import get_db
 from ..models import Organization, User, UserRole
 from ..schemas import OrganizationResponse, OrganizationUpdate
 
-router = APIRouter(prefix="/api/organization", tags=["Organization"])
+router = APIRouter(prefix="/api/organization", tags=["Organization"], dependencies=[Depends(deny_super_admin)])
 
 
 @router.patch(

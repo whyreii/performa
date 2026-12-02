@@ -41,6 +41,21 @@ export const ROUTES = {
 // sections back into a plain list, so every existing consumer (AppShell chunk
 // prefetch, tests) keeps working unchanged; only the Sidebar reads the groups.
 export const NAV_BY_ROLE = {
+  // Platform level: sits above the tenants, so it has no employee, rubric or
+  // settings surface (ARCHITECTURE.md §6a-9).
+  super_admin: {
+    sidebar: [
+      { label: 'Platform', items: [['adminUsers', 'User Accounts'], ['adminActivity', 'Audit Log']] },
+    ],
+    tabs: [
+      ['adminUsers', 'Accounts'],
+      ['adminActivity', 'Audit'],
+    ],
+    commands: [
+      ['adminUsers', 'Manage User Accounts'],
+      ['adminActivity', 'Audit Log'],
+    ],
+  },
   admin: {
     sidebar: [
       { label: 'Manage', items: [['adminUsers', 'User Accounts'], ['adminActivity', 'Audit Log']] },

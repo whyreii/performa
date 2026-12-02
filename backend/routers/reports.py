@@ -17,13 +17,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from ..audit import record_activity
-from ..auth import require_role
+from ..auth import require_role, deny_super_admin
 from ..database import get_db
 from ..models import ProbationaryEmployee, Report, User, UserRole
 from ..schemas import ReportGenerateRequest, ReportResponse
 from .evaluations import _get_scoped_employee, _html_to_pdf, _render_report_html
 
-router = APIRouter(prefix="/api/reports", tags=["Reports"])
+router = APIRouter(prefix="/api/reports", tags=["Reports"], dependencies=[Depends(deny_super_admin)])
 
 REPORT_TITLE = "Performance Evaluation Report (Article 296)"
 

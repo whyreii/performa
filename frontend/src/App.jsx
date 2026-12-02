@@ -98,6 +98,7 @@ const queryClient = new QueryClient({
 });
 
 const ROLE_HOME = {
+  super_admin: '/admin/users',
   admin: '/admin/users',
   employer: '/dashboard',
   supervisor: '/supervisor/dashboard',
@@ -175,7 +176,7 @@ export default function App() {
                 <Route
                   path="/admin/users"
                   element={
-                    <ProtectedRoute allowedRoles={['admin']}>
+                    <ProtectedRoute allowedRoles={['admin', 'super_admin']}>
                       <UserManagement />
                     </ProtectedRoute>
                   }
@@ -185,7 +186,7 @@ export default function App() {
                 <Route
                   path="/admin/activity"
                   element={
-                    <ProtectedRoute allowedRoles={['admin']}>
+                    <ProtectedRoute allowedRoles={['admin', 'super_admin']}>
                       <ActivityLog />
                     </ProtectedRoute>
                   }

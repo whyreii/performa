@@ -11,21 +11,31 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from .models import ActivityLog
 
+# Scope used when an action has no company behind it. Only a Super Admin can
+# produce such a row (it belongs to no tenant, `ARCHITECTURE.md` §6a-9). The
+# column stays NOT NULL, so the scope is written explicitly rather than left
+# blank: the Audit Log shows this instead of a company name.
+PLATFORM_SCOPE = "platform"
+
 
 def record_activity(
     db: AsyncSession,
     *,
-    organization_id: str,
+    organization_id: Optional[str],
     action: str,
     actor: Any = None,
     entity_type: Optional[str] = None,
     entity_id: Optional[Any] = None,
     detail: Optional[str] = None,
 ) -> None:
-    """Queue an activity-log row for the given actor and action."""
+    """Queue an activity-log row for the given actor and action.
+
+    ``organization_id`` falls back to :data:`PLATFORM_SCOPE` when the actor has no
+    tenant, so no call site can write a NULL scope into the NOT NULL column.
+    """
     db.add(
         ActivityLog(
-            organization_id=organization_id,
+            organization_id=organization_id or PLATFORM_SCOPE,
             actor_id=getattr(actor, "id", None),
             actor_name=getattr(actor, "full_name", None),
             action=action,
@@ -36,4 +46,4 @@ def record_activity(
     )
 
 
-__all__ = ["record_activity"]
+__all__ = ["PLATFORM_SCOPE", "record_activity"]

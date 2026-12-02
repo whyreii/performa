@@ -14,6 +14,7 @@ from backend.tests.helpers import (
     ADMIN_EMAIL,
     EMP1_EMAIL,
     EMPLOYER_EMAIL,
+    SUPER_ADMIN_EMAIL,
     SUPERVISOR_EMAIL,
     find_employee_id,
     login_user,
@@ -24,6 +25,12 @@ SKIP_PREFIXES = ("/openapi", "/docs", "/redoc")
 ACKNOWLEDGE_PATH = "/api/employees/{employee_id}/acknowledge-standards"
 
 ALL = {"admin", "employer", "supervisor", "probationary_employee"}
+
+# Every authenticated account, including the platform-level Super Admin. Used for
+# the self-service auth routes only: the Super Admin belongs to no tenant, so the
+# tenant-scoped modules below (notifications, interventions, rubrics) stay limited
+# to ALL (ARCHITECTURE.md §6a-9).
+STAFF = ALL | {"super_admin"}
 
 # Roles that may read probationary-employee performance data. The Admin is
 # excluded (amended manuscript scope): see AGENTS.md §2 / ARCHITECTURE.md §6a-3.
@@ -43,15 +50,15 @@ PUBLIC = {
 
 # (method, path) -> allowed roles. Missing => must be added (test fails).
 MATRIX = {
-    ("GET", "/api/auth/me"): ALL,
-    ("PATCH", "/api/auth/me"): ALL,
-    ("POST", "/api/auth/change-password"): ALL,
+    ("GET", "/api/auth/me"): STAFF,
+    ("PATCH", "/api/auth/me"): STAFF,
+    ("POST", "/api/auth/change-password"): STAFF,
     ("PATCH", "/api/organization"): {"admin", "employer"},
-    ("GET", "/api/admin/users"): {"admin"},
-    ("GET", "/api/admin/organizations"): {"admin"},
-    ("POST", "/api/admin/users"): {"admin"},
-    ("PATCH", "/api/admin/users/{user_id}/status"): {"admin"},
-    ("GET", "/api/admin/activity"): {"admin"},
+    ("GET", "/api/admin/users"): {"admin", "super_admin"},
+    ("GET", "/api/admin/organizations"): {"admin", "super_admin"},
+    ("POST", "/api/admin/users"): {"admin", "super_admin"},
+    ("PATCH", "/api/admin/users/{user_id}/status"): {"admin", "super_admin"},
+    ("GET", "/api/admin/activity"): {"admin", "super_admin"},
     ("GET", "/api/admin/settings"): {"admin"},
     ("GET", "/api/admin/reports/overview"): {"admin"},
     ("POST", "/api/employees/"): {"employer"},
@@ -161,6 +168,7 @@ async def test_rbac_matrix(client):
         "employer": await login_user(client, EMPLOYER_EMAIL),
         "supervisor": await login_user(client, SUPERVISOR_EMAIL),
         "probationary_employee": await login_user(client, EMP1_EMAIL),
+        "super_admin": await login_user(client, SUPER_ADMIN_EMAIL),
     }
 
     # The shared client keeps a cookie jar from login; clear it so the
