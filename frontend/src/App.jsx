@@ -34,6 +34,14 @@ const EmployeeTraining = lazy(routeLoaders['/employee/training']);
 const Notifications = lazy(routeLoaders['/notifications']);
 const NotFound = lazy(() => import('./pages/NotFound'));
 
+// The platform account has no notification inbox — the API refuses it — so it is
+// sent to the screen it does own instead of landing on an error state.
+function PlatformRedirect({ to, children }) {
+  const { user } = useAuth();
+  if (user?.role === 'super_admin') return <Navigate to={to} replace />;
+  return children;
+}
+
 function RouteFallback() {
   return (
     <div className="min-h-screen bg-bg flex items-center justify-center">
@@ -288,7 +296,14 @@ export default function App() {
 
                 {/* Common Settings Route */}
                 <Route path="/settings" element={<Settings />} />
-                <Route path="/notifications" element={<Notifications />} />
+                <Route
+                  path="/notifications"
+                  element={
+                    <PlatformRedirect to="/admin/users">
+                      <Notifications />
+                    </PlatformRedirect>
+                  }
+                />
               </Route>
 
               {/* Default fallback */}

@@ -409,6 +409,7 @@ Auth column is read from the FastAPI dependency graph.
 | `SMTP_STARTTLS` | `True` |
 | `SMTP_USER` | `—` |
 | `SQL_ECHO` | `False` |
+| `SUPERADMIN_PASSWORD` | `—` |
 | `TRAINING_DATASET` | `—` |
 
 ## Key file paths

@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import logging
+import os
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
@@ -62,6 +63,10 @@ SUPERVISOR_EMAIL = "supervisor@acme.com"
 # Platform-level account: sits above the tenants and belongs to no company
 # (ARCHITECTURE.md §6a-9).
 SUPER_ADMIN_EMAIL = "superadmin@performa.quest"
+# The platform account outranks every tenant account, so it must not be guessable
+# from this repository. Production sets SUPERADMIN_PASSWORD; the demo fallback
+# keeps a local seed working.
+SUPERADMIN_PASSWORD = (os.environ.get("SUPERADMIN_PASSWORD") or "").strip() or SEED_PASSWORD
 
 
 @dataclass(frozen=True)
@@ -398,7 +403,7 @@ async def seed(
     # seeded demo covers the top of the role ladder too.
     super_admin = User(
         email=SUPER_ADMIN_EMAIL,
-        hashed_password=get_password_hash(SEED_PASSWORD),
+        hashed_password=get_password_hash(SUPERADMIN_PASSWORD),
         full_name="Platform Super Admin",
         role=UserRole.SUPER_ADMIN,
         organization_id=None,
@@ -433,7 +438,10 @@ async def seed(
 
     accounts: list[SeededAccount] = [
         SeededAccount(
-            SUPER_ADMIN_EMAIL, super_admin.full_name, super_admin.role.value, SEED_PASSWORD
+            SUPER_ADMIN_EMAIL,
+            super_admin.full_name,
+            super_admin.role.value,
+            SUPERADMIN_PASSWORD,
         ),
         SeededAccount(ADMIN_EMAIL, admin.full_name, admin.role.value, SEED_PASSWORD),
         SeededAccount(
@@ -538,8 +546,7 @@ def _log_result(result: SeedResult) -> None:
         result.organization_slug,
     )
     logger.info(
-        "Accounts (password: %s)\n%s",
-        SEED_PASSWORD,
+        "Accounts\n%s",
         _format_table(
             ["Email", "Full Name", "Role", "Password"],
             [[a.email, a.full_name, a.role, a.password] for a in result.accounts],
