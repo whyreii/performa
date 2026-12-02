@@ -102,10 +102,20 @@ export default function UserManagement() {
       return (u.full_name || '').toLowerCase();
     };
     const list = users.filter((u) => {
+      const q = searchQuery.toLowerCase();
       const matchSearch =
-        u.full_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        u.email?.toLowerCase().includes(searchQuery.toLowerCase());
-      const matchRole = selectedRole === 'all' || u.role === selectedRole;
+        u.full_name?.toLowerCase().includes(q) ||
+        u.email?.toLowerCase().includes(q) ||
+        // The platform view searches by company too: there is no single tenant
+        // to filter down to, so the label is the useful key.
+        (isSuperAdmin && (u.organization_name || '').toLowerCase().includes(q));
+      // 'active' / 'inactive' are status filters on the platform view only;
+      // every other id is a role.
+      const matchRole =
+        selectedRole === 'all' ||
+        (selectedRole === 'active' && u.is_active) ||
+        (selectedRole === 'inactive' && !u.is_active) ||
+        u.role === selectedRole;
       return matchSearch && matchRole;
     });
     return [...list].sort((a, b) => {
@@ -114,12 +124,15 @@ export default function UserManagement() {
       const r = av < bv ? -1 : av > bv ? 1 : 0;
       return sortDir === 'asc' ? r : -r;
     });
-  }, [users, searchQuery, selectedRole, sortKey, sortDir]);
+  }, [users, searchQuery, selectedRole, sortKey, sortDir, isSuperAdmin]);
 
   // Role counts
   const counts = useMemo(() => {
     return {
       all: users.length,
+      admin: users.filter((u) => u.role === 'admin').length,
+      active: users.filter((u) => u.is_active).length,
+      inactive: users.filter((u) => !u.is_active).length,
       employer: users.filter((u) => u.role === 'employer').length,
       supervisor: users.filter((u) => u.role === 'supervisor').length,
       employee: users.filter((u) => u.role === 'probationary_employee').length,
@@ -128,6 +141,8 @@ export default function UserManagement() {
 
   const getRoleBadge = (role) => {
     switch (role) {
+      case 'super_admin':
+        return <Badge variant="hot">Super Admin</Badge>;
       case 'admin':
         return <Badge variant="hot">Admin</Badge>;
       case 'employer':
@@ -198,12 +213,25 @@ export default function UserManagement() {
 
       {/* Metric strip — flat, hairline-divided */}
       <StatBand
-        cells={[
-          { label: 'Total accounts', value: counts.all, caption: 'Across the tenant' },
-          { label: 'Employers', value: counts.employer, caption: 'Operational oversight' },
-          { label: 'Supervisors', value: counts.supervisor, caption: 'Weekly ratings' },
-          { label: 'Probationary staff', value: counts.employee, caption: 'In probation' },
-        ]}
+        cells={
+          isSuperAdmin
+            ? [
+                { label: 'Accounts', value: counts.all, caption: 'Across all companies' },
+                {
+                  label: 'Companies',
+                  value: organizations.length,
+                  caption: 'Labelled on accounts',
+                },
+                { label: 'Active', value: counts.active, caption: 'Can sign in' },
+                { label: 'Deactivated', value: counts.inactive, caption: 'Access revoked' },
+              ]
+            : [
+                { label: 'Total accounts', value: counts.all, caption: 'Across the tenant' },
+                { label: 'Employers', value: counts.employer, caption: 'Operational oversight' },
+                { label: 'Supervisors', value: counts.supervisor, caption: 'Weekly ratings' },
+                { label: 'Probationary staff', value: counts.employee, caption: 'In probation' },
+              ]
+        }
       />
 
       {/* Filter and Search Bar */}
@@ -213,12 +241,25 @@ export default function UserManagement() {
           ariaLabel="Filter by role"
           value={selectedRole}
           onChange={setSelectedRole}
-          tabs={[
-            { id: 'all', label: 'All', count: counts.all },
-            { id: 'employer', label: 'Employers', count: counts.employer },
-            { id: 'supervisor', label: 'Supervisors', count: counts.supervisor },
-            { id: 'probationary_employee', label: 'Probationary', count: counts.employee },
-          ]}
+          tabs={
+            isSuperAdmin
+              ? [
+                  { id: 'all', label: 'All', count: counts.all },
+                  { id: 'admin', label: 'Admins', count: counts.admin },
+                  { id: 'active', label: 'Active', count: counts.active },
+                  { id: 'inactive', label: 'Deactivated', count: counts.inactive },
+                ]
+              : [
+                  { id: 'all', label: 'All', count: counts.all },
+                  { id: 'employer', label: 'Employers', count: counts.employer },
+                  { id: 'supervisor', label: 'Supervisors', count: counts.supervisor },
+                  {
+                    id: 'probationary_employee',
+                    label: 'Probationary',
+                    count: counts.employee,
+                  },
+                ]
+          }
         />
 
         {/* Search Input */}
@@ -226,7 +267,9 @@ export default function UserManagement() {
           <Search className="w-4 h-4 text-ink-3 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
-            placeholder="Search by name or email…"
+            placeholder={
+              isSuperAdmin ? 'Search name, ID or company…' : 'Search by name or email…'
+            }
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             aria-label="Search users"
