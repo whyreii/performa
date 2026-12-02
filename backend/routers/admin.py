@@ -678,3 +678,70 @@ async def reports_overview(
             round(float(average_overall), 2) if average_overall is not None else None
         ),
     }
+
+
+@router.get(
+    "/reports/platform",
+    summary="Platform account report (Admin only)",
+)
+async def reports_platform(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(admin_or_super_admin),
+) -> dict:
+    """Account totals and a per-company headcount across the platform.
+
+    This is the IT-oversight report: it counts **accounts**, never probationary
+    records or performance data (``AGENTS.md`` §2). A company is an
+    ``organizations`` row, so a provisioned company with no accounts still
+    appears, with zero accounts.
+    """
+    total_accounts, active_accounts, deactivated_accounts = (
+        await db.execute(
+            select(
+                func.count(User.id),
+                func.coalesce(
+                    func.sum(case((User.is_active.is_(True), 1), else_=0)), 0
+                ),
+                func.coalesce(
+                    func.sum(case((User.is_active.is_(False), 1), else_=0)), 0
+                ),
+            )
+        )
+    ).one()
+
+    total_companies = (
+        await db.execute(select(func.count()).select_from(Organization))
+    ).scalar_one()
+
+    company_rows = (
+        await db.execute(
+            select(
+                Organization.slug,
+                Organization.name,
+                func.count(User.id).label("accounts"),
+                func.coalesce(
+                    func.sum(case((User.role == UserRole.ADMIN, 1), else_=0)), 0
+                ).label("admins"),
+            )
+            .select_from(Organization)
+            .outerjoin(User, User.organization_id == Organization.slug)
+            .group_by(Organization.slug, Organization.name)
+            .order_by(func.count(User.id).desc(), Organization.name.asc())
+        )
+    ).all()
+
+    return {
+        "total_accounts": int(total_accounts),
+        "active_accounts": int(active_accounts),
+        "deactivated_accounts": int(deactivated_accounts),
+        "total_companies": int(total_companies),
+        "companies": [
+            {
+                "organization_id": slug,
+                "organization_name": name,
+                "accounts": int(accounts),
+                "admins": int(admins),
+            }
+            for slug, name, accounts, admins in company_rows
+        ],
+    }

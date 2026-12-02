@@ -9,6 +9,7 @@ from backend.tests.helpers import (
     ADMIN_EMAIL,
     DEFAULT_PASSWORD,
     EMPLOYER_EMAIL,
+    SUPER_ADMIN_EMAIL,
     SUPERVISOR_EMAIL,
     login_user,
 )
@@ -457,3 +458,68 @@ async def test_activity_log_filters_combine(client):
         params={"from": "2026-12-02", "to": "2026-12-01"},
     )
     assert inverted.status_code == 400, inverted.text
+
+
+@pytest.mark.asyncio
+async def test_platform_report_counts_accounts_not_performance(client):
+    """Platform report: account totals plus per-company accounts/admins only."""
+    from backend.database import async_session_maker
+    from backend.models import Organization
+
+    admin = await login_user(client, ADMIN_EMAIL)
+    super_admin = await login_user(client, SUPER_ADMIN_EMAIL)
+    employer = await login_user(client, EMPLOYER_EMAIL)
+
+    async with async_session_maker() as session:
+        session.add(Organization(name="Empty Workspace Inc.", slug="empty-workspace"))
+        await session.commit()
+
+    users = (await client.get("/api/admin/users", headers=admin)).json()
+    organizations = (await client.get("/api/admin/organizations", headers=admin)).json()
+
+    for headers in (admin, super_admin):
+        response = await client.get("/api/admin/reports/platform", headers=headers)
+        assert response.status_code == 200, response.text
+        data = response.json()
+
+        # Account data only: no employee/performance field may appear.
+        assert set(data) == {
+            "total_accounts",
+            "active_accounts",
+            "deactivated_accounts",
+            "total_companies",
+            "companies",
+        }
+        assert data["total_accounts"] == len(users)
+        assert (
+            data["active_accounts"] + data["deactivated_accounts"]
+            == data["total_accounts"]
+        )
+        assert data["total_companies"] == len(organizations)
+
+        assert all(
+            set(company) == {
+                "organization_id",
+                "organization_name",
+                "accounts",
+                "admins",
+            }
+            for company in data["companies"]
+        )
+        acme = next(c for c in data["companies"] if c["organization_id"] == "acme-ph")
+        assert acme["accounts"] == sum(
+            1 for user in users if user["organization_id"] == "acme-ph"
+        )
+        assert acme["admins"] == sum(
+            1
+            for user in users
+            if user["organization_id"] == "acme-ph" and user["role"] == "admin"
+        )
+        empty = next(
+            c for c in data["companies"] if c["organization_id"] == "empty-workspace"
+        )
+        assert empty["accounts"] == 0
+        assert empty["admins"] == 0
+
+    denied = await client.get("/api/admin/reports/platform", headers=employer)
+    assert denied.status_code == 403, denied.text
