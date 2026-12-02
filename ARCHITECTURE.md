@@ -78,6 +78,7 @@ answer `503 "AI risk model is unavailable"`. Guarded by `backend/tests/guardrail
 
 - Five roles (permission matrix in `AGENTS.md` §2). JWT Bearer on every protected endpoint; role and tenant checks happen server-side.
 - The Admin manages tenant operations, so every query touching tenant data must be tenant-scoped. The tenant key and scoping mechanism are read from the code (§6c).
+- **The Admin is tenant-scoped** (owner decision 2026-12-02): its account list, organization list, activity log, and any provisioning are limited to its own company. Cross-company provisioning is the Super Admin's job (§6a-9).
 - **Super Admin sits above the tenants** (owner decision 2026-12-02, §6a-9). It has **no** `organization_id` — that column is `NULL` for this role only — and it never reads probationary-employee performance data. A company is a labelled `organizations` row: the Super Admin creates an account and types the company name, which reuses that row or creates it.
 
 ---

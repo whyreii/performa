@@ -9,6 +9,7 @@ from backend.tests.helpers import (
     ADMIN_EMAIL,
     DEFAULT_PASSWORD,
     EMPLOYER_EMAIL,
+    SUPER_ADMIN_EMAIL,
     SUPERVISOR_EMAIL,
     login_user,
 )
@@ -97,10 +98,15 @@ async def test_admin_settings_and_reports(client):
 
 
 @pytest.mark.asyncio
-async def test_admin_provisions_new_tenant_for_employer(client):
-    """Creating an employer with a new organization name provisions an empty tenant."""
+async def test_admin_cannot_provision_into_another_tenant(client):
+    """An Admin belongs to one company, so naming another tenant is refused.
+
+    Owner decision 2026-12-02: the Admin is tenant-scoped. Provisioning a new
+    company is the Super Admin's job (`ARCHITECTURE.md` §6a-9), so this replaces
+    the former behaviour where an Admin could create an account in any tenant.
+    """
     admin = await login_user(client, ADMIN_EMAIL)
-    created = await client.post(
+    refused = await client.post(
         "/api/admin/users",
         headers=admin,
         json={
@@ -111,25 +117,16 @@ async def test_admin_provisions_new_tenant_for_employer(client):
             "organization_name": "NewCo Philippines",
         },
     )
-    assert created.status_code == 201, created.text
-    assert created.json()["organization_id"] != "acme-ph"
+    assert refused.status_code == 400, refused.text
 
-    owner = await login_user(client, "owner@newco.ph")
-    listing = await client.get("/api/employees/", headers=owner)
-    assert listing.status_code == 200, listing.text
-    assert listing.json() == [], "a provisioned tenant must start empty"
-
-    me = await client.get("/api/auth/me", headers=owner)
-    assert me.json()["organization_name"] == "NewCo Philippines"
-
-    # The platform administrator can see the provisioned account.
-    users = await client.get("/api/admin/users", headers=admin)
-    assert any(u["email"] == "owner@newco.ph" for u in users.json())
+    # The rejection must not have provisioned the tenant as a side effect.
+    orgs = await client.get("/api/admin/organizations", headers=admin)
+    assert [org["name"] for org in orgs.json()] == ["Acme Philippines Corp."]
 
 
 @pytest.mark.asyncio
 async def test_admin_reuses_existing_tenant_by_name(client):
-    """Naming an existing organization assigns the account to that tenant."""
+    """Naming the Admin's own company is accepted and lands in that tenant."""
     admin = await login_user(client, ADMIN_EMAIL)
     created = await client.post(
         "/api/admin/users",
@@ -144,6 +141,43 @@ async def test_admin_reuses_existing_tenant_by_name(client):
     )
     assert created.status_code == 201, created.text
     assert created.json()["organization_id"] == "acme-ph"
+
+
+@pytest.mark.asyncio
+async def test_admin_list_and_status_are_tenant_scoped(client):
+    """An Admin never sees or touches another company's accounts.
+
+    The Super Admin provisions the other company's Admin, which is the path that
+    exists for cross-tenant work (`ARCHITECTURE.md` §6a-9).
+    """
+    super_admin = await login_user(client, SUPER_ADMIN_EMAIL)
+    created = await client.post(
+        "/api/admin/users",
+        headers=super_admin,
+        json={
+            "email": "admin@otherco.ph",
+            "full_name": "Other Co Admin",
+            "password": DEFAULT_PASSWORD,
+            "role": "admin",
+            "organization_name": "OtherCo Philippines",
+        },
+    )
+    assert created.status_code == 201, created.text
+    other_user_id = created.json()["id"]
+
+    admin = await login_user(client, ADMIN_EMAIL)
+
+    listing = await client.get("/api/admin/users", headers=admin)
+    assert listing.status_code == 200, listing.text
+    assert all(u["organization_id"] == "acme-ph" for u in listing.json())
+
+    # The other tenant's account is invisible, and cannot be acted on.
+    patched = await client.patch(
+        f"/api/admin/users/{other_user_id}/status",
+        headers=admin,
+        json={"is_active": False},
+    )
+    assert patched.status_code == 404, patched.text
 
 
 @pytest.mark.asyncio

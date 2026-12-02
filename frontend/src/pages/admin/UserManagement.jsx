@@ -12,8 +12,6 @@ import Modal from '../../components/ui/Modal';
 import TextField from '../../components/ui/TextField';
 import Tabs from '../../components/ui/Tabs';
 import Page from '../../components/ui/Page';
-import GlideSelect from '../../components/ui/GlideSelect';
-import Label from '../../components/ui/Label';
 import Th from '../../components/ui/Th';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import { inputClass } from '../../components/ui/Field';
@@ -492,9 +490,7 @@ export default function UserManagement() {
       {/* Modal 1: Create User Account */}
       {isCreateModalOpen && (
         <CreateUserModal
-          organizations={organizations}
           isSuperAdmin={isSuperAdmin}
-          defaultOrganizationId={currentUser?.organization_id}
           onClose={() => setIsCreateModalOpen(false)}
           onSuccess={(newUser) => {
             queryClient.invalidateQueries({ queryKey: ['admin-users'] });
@@ -549,7 +545,7 @@ export default function UserManagement() {
 // -----------------------------------------------------------------------------
 // Create User Modal Component
 // -----------------------------------------------------------------------------
-function CreateUserModal({ organizations = [], isSuperAdmin = false, defaultOrganizationId, onClose, onSuccess }) {
+function CreateUserModal({ isSuperAdmin = false, onClose, onSuccess }) {
   const [firstName, setFirstName] = useState('');
   const [middleName, setMiddleName] = useState('');
   const [lastName, setLastName] = useState('');
@@ -558,9 +554,6 @@ function CreateUserModal({ organizations = [], isSuperAdmin = false, defaultOrga
   const [role, setRole] = useState(isSuperAdmin ? 'admin' : 'employer');
   const [jobTitle, setJobTitle] = useState('');
   const [department, setDepartment] = useState('');
-  const [orgSelection, setOrgSelection] = useState(
-    isSuperAdmin ? '__new__' : defaultOrganizationId || '__default__'
-  );
   const [newOrgName, setNewOrgName] = useState('');
   const [error, setError] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -595,25 +588,15 @@ function CreateUserModal({ organizations = [], isSuperAdmin = false, defaultOrga
       return;
     }
 
+    // A tenant Admin can only create inside its own company, so it sends no
+    // organization name at all — the server uses the caller's tenant.
     let organizationName;
     if (isSuperAdmin) {
-      // A Super Admin has no tenant of its own, so the company is typed, not picked.
       if (!newOrgName.trim()) {
         setError('Enter the company this admin runs.');
         return;
       }
       organizationName = newOrgName.trim();
-    } else if (orgSelection === '__default__') {
-      // Keep the Admin's own tenant; the API already treats a blank name that way.
-      organizationName = undefined;
-    } else if (orgSelection === '__new__') {
-      if (!newOrgName.trim()) {
-        setError('Enter a name for the new organization.');
-        return;
-      }
-      organizationName = newOrgName.trim();
-    } else {
-      organizationName = organizations.find((o) => o.slug === orgSelection)?.name;
     }
 
     try {
@@ -800,7 +783,7 @@ function CreateUserModal({ organizations = [], isSuperAdmin = false, defaultOrga
           </div>
           )}
 
-          {isSuperAdmin ? (
+          {isSuperAdmin && (
             <div>
               <TextField
                 id="m_company"
@@ -816,46 +799,6 @@ function CreateUserModal({ organizations = [], isSuperAdmin = false, defaultOrga
                 yet.
               </p>
             </div>
-          ) : (
-            <>
-              <div>
-                <Label htmlFor="m_org">Organization / Tenant</Label>
-                <GlideSelect
-                  id="m_org"
-                  className="glide-select--field"
-                  ariaLabel="Organization / Tenant"
-                  value={orgSelection}
-                  onChange={(value) => setOrgSelection(value)}
-                  options={[
-                    {
-                      value: '__default__',
-                      label: `Keep my organization${
-                        organizations.find((o) => o.slug === defaultOrganizationId)?.name
-                          ? ` (${organizations.find((o) => o.slug === defaultOrganizationId).name})`
-                          : ''
-                      }`,
-                    },
-                    ...organizations.map((o) => ({ value: o.slug, label: o.name })),
-                    { value: '__new__', label: '+ New organization…' },
-                  ]}
-                />
-                <p className="text-12 text-ink-3 mt-1.5">
-                  Optional. Keep your own tenant, or place the account in another one.
-                </p>
-              </div>
-
-              {orgSelection === '__new__' && (
-                <TextField
-                  id="m_new_org"
-                  label="New Organization Name *"
-                  type="text"
-                  required
-                  placeholder="e.g. Small Steps Learning Center"
-                  value={newOrgName}
-                  onChange={(e) => setNewOrgName(e.target.value)}
-                />
-              )}
-            </>
           )}
 
           {role === 'probationary_employee' && (

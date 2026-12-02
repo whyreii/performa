@@ -248,14 +248,21 @@ class AdminUpdateStatusRequest(BaseModel):
 @router.get(
     "/users",
     response_model=list[UserResponse],
-    summary="List all platform user accounts (Admin only)",
+    summary="List user accounts (Admin: own company; Super Admin: all)",
 )
 async def list_users(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(admin_or_super_admin),
 ) -> list[UserResponse]:
-    """Retrieve every account across all tenants for platform oversight."""
-    result = await db.execute(select(User).order_by(User.created_at.desc()))
+    """Retrieve the accounts the caller may manage.
+
+    A tenant Admin sees only its own company (`AGENTS.md` §2); the platform-level
+    Super Admin has no company and sees every account (`ARCHITECTURE.md` §6a-9).
+    """
+    stmt = select(User).order_by(User.created_at.desc())
+    if current_user.role == UserRole.ADMIN:
+        stmt = stmt.where(User.organization_id == current_user.organization_id)
+    result = await db.execute(stmt)
     users = list(result.scalars().all())
     org_names = {
         org.slug: org.name
@@ -272,14 +279,20 @@ async def list_users(
 @router.get(
     "/organizations",
     response_model=list[OrganizationResponse],
-    summary="List all tenant organizations (Admin only)",
+    summary="List tenant organizations (Admin: own; Super Admin: all)",
 )
 async def list_organizations(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(admin_or_super_admin),
 ) -> list[Organization]:
-    """Return every tenant on the platform for account provisioning."""
-    result = await db.execute(select(Organization).order_by(Organization.name.asc()))
+    """Return the tenants the caller may provision accounts into.
+
+    An Admin belongs to exactly one company, so it never needs the others.
+    """
+    stmt = select(Organization).order_by(Organization.name.asc())
+    if current_user.role == UserRole.ADMIN:
+        stmt = stmt.where(Organization.slug == current_user.organization_id)
+    result = await db.execute(stmt)
     return list(result.scalars().all())
 
 
@@ -334,10 +347,32 @@ async def create_user(
             detail=f"An account with email '{email}' already exists.",
         )
 
-    organization_id = (
-        await _resolve_organization_id(db, payload.organization_name)
-        or current_user.organization_id
-    )
+    # A tenant Admin can only provision inside its own company; naming another
+    # tenant is refused instead of silently re-pointing the account. The name is
+    # resolved without creating anything, so a rejected request leaves no stray
+    # organization behind.
+    if current_user.role == UserRole.ADMIN:
+        requested = (payload.organization_name or "").strip()
+        if requested:
+            existing_org = (
+                await db.execute(
+                    select(Organization).where(Organization.name == requested)
+                )
+            ).scalar_one_or_none()
+            if (
+                existing_org is None
+                or existing_org.slug != current_user.organization_id
+            ):
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=(
+                        "Administrators can only create accounts inside their own "
+                        "company."
+                    ),
+                )
+        organization_id = current_user.organization_id
+    else:
+        organization_id = await _resolve_organization_id(db, payload.organization_name)
 
     # A probationary employee account is created together with its profile, so it
     # appears on the employer side immediately. The HR fields are required here;
@@ -483,6 +518,17 @@ async def update_user_status(
             detail="User not found.",
         )
 
+    # A tenant Admin only reaches accounts in its own company. 404 rather than
+    # 403 so the endpoint cannot be used to probe other tenants.
+    if (
+        current_user.role == UserRole.ADMIN
+        and target_user.organization_id != current_user.organization_id
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found.",
+        )
+
     if not payload.is_active and target_user.role in (
         UserRole.ADMIN,
         UserRole.SUPER_ADMIN,
@@ -535,13 +581,19 @@ async def list_activity(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(admin_or_super_admin),
 ) -> list[ActivityLogResponse]:
-    """Return general system activity entries across the platform."""
+    """Return general system activity entries the caller may see.
+
+    A tenant Admin reads its own company's entries; the Super Admin reads the
+    whole platform (`AGENTS.md` §2, `ARCHITECTURE.md` §6a-9).
+    """
     stmt = (
         select(ActivityLog)
         .order_by(ActivityLog.created_at.desc())
         .offset(skip)
         .limit(limit)
     )
+    if current_user.role == UserRole.ADMIN:
+        stmt = stmt.where(ActivityLog.organization_id == current_user.organization_id)
     logs = list((await db.execute(stmt)).scalars().all())
     org_names = {
         org.slug: org.name
