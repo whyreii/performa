@@ -596,20 +596,19 @@ function CreateUserModal({ organizations = [], isSuperAdmin = false, defaultOrga
     }
 
     let organizationName;
-    if (orgSelection === '__default__') {
-      if (isSuperAdmin) {
-        setError('Choose the company this admin runs.');
+    if (isSuperAdmin) {
+      // A Super Admin has no tenant of its own, so the company is typed, not picked.
+      if (!newOrgName.trim()) {
+        setError('Enter the company this admin runs.');
         return;
       }
+      organizationName = newOrgName.trim();
+    } else if (orgSelection === '__default__') {
       // Keep the Admin's own tenant; the API already treats a blank name that way.
       organizationName = undefined;
     } else if (orgSelection === '__new__') {
       if (!newOrgName.trim()) {
-        setError(
-          isSuperAdmin
-            ? 'Enter the company name this admin runs.'
-            : 'Enter a name for the new organization.'
-        );
+        setError('Enter a name for the new organization.');
         return;
       }
       organizationName = newOrgName.trim();
@@ -801,53 +800,62 @@ function CreateUserModal({ organizations = [], isSuperAdmin = false, defaultOrga
           </div>
           )}
 
-          <div>
-            <Label htmlFor="m_org">{isSuperAdmin ? 'Company *' : 'Organization / Tenant'}</Label>
-            <GlideSelect
-              id="m_org"
-              className="glide-select--field"
-              ariaLabel={isSuperAdmin ? 'Company' : 'Organization / Tenant'}
-              value={orgSelection}
-              onChange={(value) => setOrgSelection(value)}
-              options={[
-                ...(isSuperAdmin
-                  ? []
-                  : [
-                      {
-                        value: '__default__',
-                        label: `Keep my organization${
-                          organizations.find((o) => o.slug === defaultOrganizationId)?.name
-                            ? ` (${organizations.find((o) => o.slug === defaultOrganizationId).name})`
-                            : ''
-                        }`,
-                      },
-                    ]),
-                ...organizations.map((o) => ({ value: o.slug, label: o.name })),
-                {
-                  value: '__new__',
-                  label: isSuperAdmin ? '+ New company…' : '+ New organization…',
-                },
-              ]}
-            />
-            <p className="text-12 text-ink-3 mt-1.5">
-              {isSuperAdmin
-                ? 'The company this Admin runs. Pick an existing one, or type a new name — it is created with the account.'
-                : 'Optional. Keep your own tenant, or place the account in another one.'}
-            </p>
-          </div>
+          {isSuperAdmin ? (
+            <div>
+              <TextField
+                id="m_company"
+                label="Company *"
+                type="text"
+                required
+                placeholder="e.g. Northwind Logistics Inc."
+                value={newOrgName}
+                onChange={(e) => setNewOrgName(e.target.value)}
+              />
+              <p className="mt-1.5 text-12 text-ink-3">
+                The company this Admin runs. A new company is created if the name does not exist
+                yet.
+              </p>
+            </div>
+          ) : (
+            <>
+              <div>
+                <Label htmlFor="m_org">Organization / Tenant</Label>
+                <GlideSelect
+                  id="m_org"
+                  className="glide-select--field"
+                  ariaLabel="Organization / Tenant"
+                  value={orgSelection}
+                  onChange={(value) => setOrgSelection(value)}
+                  options={[
+                    {
+                      value: '__default__',
+                      label: `Keep my organization${
+                        organizations.find((o) => o.slug === defaultOrganizationId)?.name
+                          ? ` (${organizations.find((o) => o.slug === defaultOrganizationId).name})`
+                          : ''
+                      }`,
+                    },
+                    ...organizations.map((o) => ({ value: o.slug, label: o.name })),
+                    { value: '__new__', label: '+ New organization…' },
+                  ]}
+                />
+                <p className="text-12 text-ink-3 mt-1.5">
+                  Optional. Keep your own tenant, or place the account in another one.
+                </p>
+              </div>
 
-          {orgSelection === '__new__' && (
-            <TextField
-              id="m_new_org"
-              label={isSuperAdmin ? 'Company Name *' : 'New Organization Name *'}
-              type="text"
-              required
-              placeholder={
-                isSuperAdmin ? 'e.g. Northwind Logistics Inc.' : 'e.g. Small Steps Learning Center'
-              }
-              value={newOrgName}
-              onChange={(e) => setNewOrgName(e.target.value)}
-            />
+              {orgSelection === '__new__' && (
+                <TextField
+                  id="m_new_org"
+                  label="New Organization Name *"
+                  type="text"
+                  required
+                  placeholder="e.g. Small Steps Learning Center"
+                  value={newOrgName}
+                  onChange={(e) => setNewOrgName(e.target.value)}
+                />
+              )}
+            </>
           )}
 
           {role === 'probationary_employee' && (
