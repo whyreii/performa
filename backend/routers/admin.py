@@ -42,7 +42,7 @@ from ..schemas import (
     UserResponse,
     validate_email,
 )
-from ..timeutils import manila_day_start_utc
+from ..timeutils import manila_day_start_utc, manila_today
 from .kpi import INDUSTRY_TEMPLATES
 from .auth import _issue_invite
 
@@ -59,6 +59,10 @@ DEADLINE_THRESHOLDS = {
     "day_178": MILESTONE_CRITICAL_DAY,
     "day_180": PROBATION_TERM_DAYS,
 }
+
+# Presentation windows for the platform analytics endpoint.
+ANALYTICS_MONTHS = 6
+ANALYTICS_TOP_COMPANIES = 5
 
 
 class AdminCreateUserRequest(BaseModel):
@@ -744,4 +748,110 @@ async def reports_platform(
             }
             for slug, name, accounts, admins in company_rows
         ],
+    }
+
+
+@router.get("/analytics", summary="Platform account analytics (Super Admin only)")
+async def platform_analytics(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_role(UserRole.SUPER_ADMIN)),
+) -> dict:
+    """Four aggregates over platform accounts, for the Super Admin.
+
+    Platform-wide by owner decision: the Super Admin sits above the tenants,
+    while a tenant Admin never reads another company's headcount. Only
+    ``users`` and ``organizations`` are read — no employee or performance data
+    (``AGENTS.md`` §2, ``ARCHITECTURE.md`` §6a-9). Each block is one aggregate
+    query. ``by_role`` also carries ``super_admin`` so the roles sum to the
+    platform account total.
+    """
+    counts_by_role = {
+        role.value: int(count)
+        for role, count in (
+            await db.execute(
+                select(User.role, func.count(User.id)).group_by(User.role)
+            )
+        ).all()
+    }
+    by_role = {
+        role.value: counts_by_role.get(role.value, 0) for role in UserRole
+    }
+
+    active, deactivated = (
+        await db.execute(
+            select(
+                func.coalesce(
+                    func.sum(case((User.is_active.is_(True), 1), else_=0)), 0
+                ),
+                func.coalesce(
+                    func.sum(case((User.is_active.is_(False), 1), else_=0)), 0
+                ),
+            )
+        )
+    ).one()
+    by_status = {"active": int(active), "deactivated": int(deactivated)}
+
+    # The last ANALYTICS_MONTHS Manila calendar months, oldest first. One
+    # SELECT sums a CASE per month, so no rows are grouped in Python and the
+    # query stays dialect-agnostic (no date_trunc / strftime).
+    month_starts: list[date] = []
+    cursor = manila_today().replace(day=1)
+    for _ in range(ANALYTICS_MONTHS):
+        month_starts.append(cursor)
+        cursor = (cursor - timedelta(days=1)).replace(day=1)
+    month_starts.reverse()
+
+    month_columns = []
+    for index, start in enumerate(month_starts):
+        # A month start plus 32 days is always inside the next month.
+        next_start = (start + timedelta(days=32)).replace(day=1)
+        month_columns.append(
+            func.coalesce(
+                func.sum(
+                    case(
+                        (
+                            (User.created_at >= manila_day_start_utc(start))
+                            & (User.created_at < manila_day_start_utc(next_start)),
+                            1,
+                        ),
+                        else_=0,
+                    )
+                ),
+                0,
+            ).label(f"month_{index}")
+        )
+    month_values = (await db.execute(select(*month_columns))).one()
+    by_month = [
+        {"month": start.strftime("%Y-%m"), "accounts": int(month_values[index])}
+        for index, start in enumerate(month_starts)
+    ]
+
+    company_rows = (
+        await db.execute(
+            select(
+                Organization.slug,
+                Organization.name,
+                func.count(User.id).label("accounts"),
+            )
+            .select_from(Organization)
+            .join(User, User.organization_id == Organization.slug)
+            .group_by(Organization.slug, Organization.name)
+            .order_by(func.count(User.id).desc(), Organization.name.asc())
+            .limit(ANALYTICS_TOP_COMPANIES)
+        )
+    ).all()
+    by_company = [
+        {
+            "organization_id": slug,
+            "organization_name": name,
+            "accounts": int(accounts),
+        }
+        for slug, name, accounts in company_rows
+    ]
+
+    return {
+        "by_role": by_role,
+        "by_status": by_status,
+        "by_month": by_month,
+        "by_company": by_company,
     }

@@ -523,3 +523,74 @@ async def test_platform_report_counts_accounts_not_performance(client):
 
     denied = await client.get("/api/admin/reports/platform", headers=employer)
     assert denied.status_code == 403, denied.text
+
+
+@pytest.mark.asyncio
+async def test_platform_analytics_is_super_admin_only(client):
+    """Four platform aggregates; a tenant Admin and Employer are refused."""
+    from backend.timeutils import manila_today
+
+    admin = await login_user(client, ADMIN_EMAIL)
+    super_admin = await login_user(client, SUPER_ADMIN_EMAIL)
+    employer = await login_user(client, EMPLOYER_EMAIL)
+
+    for headers in (admin, employer):
+        denied = await client.get("/api/admin/analytics", headers=headers)
+        assert denied.status_code == 403, denied.text
+
+    before = (await client.get("/api/admin/analytics", headers=super_admin)).json()
+    assert set(before) == {"by_role", "by_status", "by_month", "by_company"}
+
+    users = (await client.get("/api/admin/users", headers=admin)).json()
+    report = (await client.get("/api/admin/reports/platform", headers=admin)).json()
+
+    # by_status / by_role agree with the platform account report.
+    assert before["by_status"] == {
+        "active": report["active_accounts"],
+        "deactivated": report["deactivated_accounts"],
+    }
+    assert sum(before["by_role"].values()) == report["total_accounts"]
+    for role in ("admin", "employer", "supervisor", "probationary_employee"):
+        assert role in before["by_role"]
+    for role, count in before["by_role"].items():
+        assert count == sum(1 for user in users if user["role"] == role)
+
+    # by_month: the last six Manila months, oldest first, ending this month.
+    current_month = manila_today().strftime("%Y-%m")
+    months = [block["month"] for block in before["by_month"]]
+    assert len(months) == 6
+    assert months == sorted(months)
+    assert months[-1] == current_month
+
+    # by_company: at most 5, highest headcount first, matching the account list.
+    assert len(before["by_company"]) <= 5
+    headcounts = [company["accounts"] for company in before["by_company"]]
+    assert headcounts == sorted(headcounts, reverse=True)
+    acme = next(c for c in before["by_company"] if c["organization_id"] == "acme-ph")
+    assert acme["accounts"] == sum(
+        1 for user in users if user["organization_id"] == "acme-ph"
+    )
+
+    # A new account lands in this month and moves the live counts by exactly one.
+    this_month_before = next(
+        block["accounts"] for block in before["by_month"] if block["month"] == current_month
+    )
+    created = await client.post(
+        "/api/admin/users",
+        headers=admin,
+        json={
+            "email": "analytics.probe@acme.com",
+            "full_name": "Analytics Probe",
+            "password": DEFAULT_PASSWORD,
+            "role": "supervisor",
+        },
+    )
+    assert created.status_code == 201, created.text
+
+    after = (await client.get("/api/admin/analytics", headers=super_admin)).json()
+    assert after["by_status"]["active"] == before["by_status"]["active"] + 1
+    assert after["by_role"]["supervisor"] == before["by_role"]["supervisor"] + 1
+    this_month_after = next(
+        block["accounts"] for block in after["by_month"] if block["month"] == current_month
+    )
+    assert this_month_after == this_month_before + 1

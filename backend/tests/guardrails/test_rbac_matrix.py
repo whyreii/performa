@@ -62,6 +62,7 @@ MATRIX = {
     ("GET", "/api/admin/settings"): {"admin"},
     ("GET", "/api/admin/reports/overview"): {"admin"},
     ("GET", "/api/admin/reports/platform"): {"admin", "super_admin"},
+    ("GET", "/api/admin/analytics"): {"super_admin"},
     ("POST", "/api/employees/"): {"employer"},
     ("GET", "/api/employees/"): PERFORMANCE_READERS,
     ("GET", "/api/employees/milestones"): {"employer", "supervisor"},

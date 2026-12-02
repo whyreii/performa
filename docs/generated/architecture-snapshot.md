@@ -307,6 +307,7 @@ Auth column is read from the FastAPI dependency graph.
 |---|---|---|---|
 | GET | `/` | not detected | root |
 | GET | `/api/admin/activity` | roles: admin, super_admin | list_activity |
+| GET | `/api/admin/analytics` | roles: super_admin | platform_analytics |
 | GET | `/api/admin/organizations` | roles: admin, super_admin | list_organizations |
 | GET | `/api/admin/reports/overview` | roles: admin | reports_overview |
 | GET | `/api/admin/reports/platform` | roles: admin, super_admin | reports_platform |
@@ -426,7 +427,7 @@ Auth column is read from the FastAPI dependency graph.
 | ML training | `backend/ml/train.py` | yes |
 | ML feature order / catalog access | `backend/ml/catalog.py` | yes |
 | Training catalog | `backend/ml/training_catalog.json` | yes |
-| RF artifact | `backend/ml/models/rf_model.joblib` | no |
+| RF artifact | `backend/ml/models/rf_model.joblib` | yes |
 | Config | `backend/config.py` | yes |
 | Database engine | `backend/database.py` | yes |
 | Auth / RBAC | `backend/auth.py` | yes |
