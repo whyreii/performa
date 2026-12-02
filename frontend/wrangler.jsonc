@@ -10,6 +10,12 @@
   // `/index` and re-matches), so that file was removed.
   "name": "performa",
   "compatibility_date": "2026-10-17",
+  // Preview builds (any push that is not the production branch) deploy with
+  // `npx wrangler preview`, which refuses to run unless this block exists. It can
+  // be empty: assets, compatibility settings and migrations stay at the top level.
+  // Without it, every branch build ends as "Failed: error occurred while running
+  // deploy command" even though `vite build` itself succeeded.
+  "previews": {},
   "assets": {
     "directory": "./dist",
     "not_found_handling": "single-page-application"
