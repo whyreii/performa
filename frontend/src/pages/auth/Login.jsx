@@ -63,7 +63,8 @@ export default function Login() {
 
     if (result.success) {
       const role = result.user?.role;
-      if (role === 'admin') {
+      // Platform level: the Super Admin owns no company, so it has no dashboard.
+      if (role === 'admin' || role === 'super_admin') {
         navigate('/admin/users');
       } else if (role === 'probationary_employee') {
         navigate('/employee/dashboard');
