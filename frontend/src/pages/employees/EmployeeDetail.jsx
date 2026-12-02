@@ -465,6 +465,17 @@ ${competenciesText || '   • No weekly ratings submitted yet.'}
   // shows the pending state instead (matching the employer dashboard's
   // "Pending assignment").
   const isPending = employee.status === 'pending';
+  // The backend refuses a regularization recommendation before Day 150
+  // (REGULARIZATION_HORIZON_DAYS = MILESTONE_REVIEW, backend/domain.py), so the
+  // control mirrors that rule and says when it unlocks instead of failing a POST.
+  const daysToRecommendation = Math.max(0, MILESTONE_REVIEW - daysElapsed);
+  const recommendationUnavailable = isPending
+    ? 'The probation clock has not started — assign a start date to unlock the recommendation.'
+    : daysElapsed < MILESTONE_REVIEW
+    ? `Recommendation available at Day ${MILESTONE_REVIEW} — ${daysToRecommendation} ${
+        daysToRecommendation === 1 ? 'day' : 'days'
+      } remaining (${formatDate(milestoneDate(employee.start_date, MILESTONE_REVIEW))})`
+    : null;
   const dayLabel = isPending ? 'Not started' : formatProbationDay(daysElapsed);
 
   // One stage line (item 1.1): past cap shows only the past-cap state; the final
@@ -933,9 +944,12 @@ ${competenciesText || '   • No weekly ratings submitted yet.'}
                           variant="secondary"
                           size="sm"
                           isLoading={regularizationMutation.isPending}
-                          disabled={!hasEvaluations}
+                          disabled={!hasEvaluations || Boolean(recommendationUnavailable)}
                           aria-busy={regularizationMutation.isPending || undefined}
-                          title={!hasEvaluations ? 'Submit weekly ratings first' : undefined}
+                          title={
+                            recommendationUnavailable ||
+                            (!hasEvaluations ? 'Submit weekly ratings first' : undefined)
+                          }
                           onClick={() => regularizationMutation.mutate()}
                         >
                           {regularizationMutation.isPending
@@ -947,6 +961,9 @@ ${competenciesText || '   • No weekly ratings submitted yet.'}
                       ) : null
                     }
                   />
+                  {!isTerminal && recommendationUnavailable && (
+                    <p className="mb-3 text-12 text-ink-3">{recommendationUnavailable}</p>
+                  )}
                   {regularizationMutation.isError && (
                     <div className="mb-3 flex flex-wrap items-center gap-3 text-12 text-bad">
                       <span>
@@ -1046,7 +1063,7 @@ ${competenciesText || '   • No weekly ratings submitted yet.'}
                         </div>
                       )}
                     </>
-                  ) : (
+                  ) : recommendationUnavailable ? null : (
                     <p className="text-14 text-ink-3">
                       {user?.role === 'employer'
                         ? 'Evaluations recorded. Generate the AI regularization recommendation to see the classifier’s decision support.'
