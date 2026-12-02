@@ -33,8 +33,19 @@ export default function CommandPalette({ isOpen, onClose }) {
       action: () => navigate(item.path),
     }));
 
+    // A Super Admin is outside the notification audience (it belongs to no
+    // company), so the palette must not offer a screen the API refuses.
+    if (role !== 'super_admin') {
+      list.push({
+        id: 'notifications',
+        label: 'View Notifications',
+        category: 'Navigation',
+        icon: Bell,
+        action: () => navigate('/notifications'),
+      });
+    }
+
     list.push(
-      { id: 'notifications', label: 'View Notifications', category: 'Navigation', icon: Bell, action: () => navigate('/notifications') },
       { id: 'settings', label: 'Platform & Profile Settings', category: 'Navigation', icon: Settings, action: () => navigate('/settings') },
       { id: 'mode-light', label: 'Light mode', category: 'Appearance', icon: Sun, action: () => setMode('light') },
       { id: 'mode-dark', label: 'Dark mode', category: 'Appearance', icon: Moon, action: () => setMode('dark') },
