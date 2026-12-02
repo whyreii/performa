@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { Routes, Route } from 'react-router-dom';
 import EmployeeDetail from './EmployeeDetail';
@@ -52,6 +52,10 @@ beforeEach(() => {
   localStorage.clear();
   vi.clearAllMocks();
   kpiTemplateApi.list.mockResolvedValue([]);
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
 });
 
 describe('EmployeeDetail', () => {
@@ -201,6 +205,35 @@ describe('EmployeeDetail', () => {
     expect(screen.getByText('Final record')).toBeInTheDocument();
     expect(screen.queryByText(/days remaining/)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Generate|Regenerate/ })).not.toBeInTheDocument();
+  });
+
+  it('disables Generate before Day 150 and says when it unlocks', async () => {
+    // Employee starts 2026-01-01; today is Day 59. The backend rejects the
+    // request with 400 below Day 150, so the control must not invite a POST.
+    vi.stubEnv('VITE_PERFORMA_TODAY', '2026-03-01');
+    primeHappyPath();
+    renderDetail();
+
+    expect(
+      await screen.findByText(
+        'Recommendation available at Day 150 — 91 days remaining (May 31, 2026)'
+      )
+    ).toBeInTheDocument();
+
+    const generate = screen.getByRole('button', { name: 'Generate' });
+    expect(generate).toBeDisabled();
+    fireEvent.click(generate);
+    expect(evaluationApi.generateRegularization).not.toHaveBeenCalled();
+  });
+
+  it('enables Generate from Day 150 itself', async () => {
+    vi.stubEnv('VITE_PERFORMA_TODAY', '2026-05-31'); // exactly Day 150
+    primeHappyPath();
+    renderDetail();
+
+    const generate = await screen.findByRole('button', { name: 'Generate' });
+    expect(generate).toBeEnabled();
+    expect(screen.queryByText(/Recommendation available at Day 150/)).not.toBeInTheDocument();
   });
 
   it('verifies the tamper-evident audit chain on demand', async () => {
