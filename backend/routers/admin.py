@@ -433,26 +433,29 @@ async def create_user(
         )
     await db.refresh(new_user)
 
+    # The created account's company label, resolved once for the response — the
+    # list endpoint does the same, so a create reply is never a partial row.
+    organization_name = (
+        await db.execute(
+            select(Organization.name).where(Organization.slug == organization_id)
+        )
+    ).scalar_one_or_none()
+    response = UserResponse.model_validate(new_user)
+    response.organization_name = organization_name
+
     if invited:
-        organization_name = (
-            await db.execute(
-                select(Organization.name).where(Organization.slug == organization_id)
-            )
-        ).scalar_one_or_none()
         invite_link = await _issue_invite(
             db,
             new_user,
             new_user.contact_email or new_user.email,
             organization_name,
         )
-        response = UserResponse.model_validate(new_user)
         # Dev/demo only (see EXPOSE_INVITE_LINK): return the link so it can be
         # copied when outbound mail is not configured.
         if get_settings().expose_invite_link:
             response.invite_link = invite_link
-        return response
 
-    return UserResponse.model_validate(new_user)
+    return response
 
 
 @router.patch(
