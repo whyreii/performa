@@ -35,9 +35,12 @@ const Notifications = lazy(routeLoaders['/notifications']);
 const NotFound = lazy(() => import('./pages/NotFound'));
 
 // The platform account has no notification inbox — the API refuses it — so it is
-// sent to the screen it does own instead of landing on an error state.
+// sent to the screen it does own instead of landing on an error state. Nothing is
+// rendered while the session is still loading, otherwise the page would mount and
+// fire its queries before the role is known.
 function PlatformRedirect({ to, children }) {
-  const { user } = useAuth();
+  const { user, isLoading } = useAuth();
+  if (isLoading) return null;
   if (user?.role === 'super_admin') return <Navigate to={to} replace />;
   return children;
 }
