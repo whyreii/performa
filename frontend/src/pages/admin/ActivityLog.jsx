@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { adminApi, getApiErrorMessage } from '../../api';
+import { useAuth } from '../../context/AuthContext';
 import { formatDate } from '../../utils/datetime';
 import {
   Button,
@@ -20,6 +21,14 @@ const PAGE_SIZE = 25;
 const SEARCH_FIELDS = ['organization_name', 'actor_name', 'action', 'entity_type', 'detail'];
 
 export default function ActivityLog() {
+  const { user } = useAuth();
+  // A company Admin only ever sees its own tenant's rows, so the Organization
+  // column is the same value on every line; the platform view needs it.
+  const isSuperAdmin = user?.role === 'super_admin';
+  const searchFields = useMemo(
+    () => (isSuperAdmin ? SEARCH_FIELDS : SEARCH_FIELDS.filter((f) => f !== 'organization_name')),
+    [isSuperAdmin]
+  );
   const [sortKey, setSortKey] = useState('ts');
   const [sortDir, setSortDir] = useState('desc');
   const [searchQuery, setSearchQuery] = useState('');
@@ -59,9 +68,9 @@ export default function ActivityLog() {
       if (actionFilter !== 'all' && e.action !== actionFilter) return false;
       if (!q) return true;
       if (actionLabel(e.action).toLowerCase().includes(q)) return true;
-      return SEARCH_FIELDS.some((k) => String(e[k] || '').toLowerCase().includes(q));
+      return searchFields.some((k) => String(e[k] || '').toLowerCase().includes(q));
     });
-  }, [entries, searchQuery, actionFilter]);
+  }, [entries, searchQuery, actionFilter, searchFields]);
 
   const sorted = useMemo(() => {
     const valueOf = (e) => {
@@ -165,7 +174,7 @@ export default function ActivityLog() {
               <caption className="sr-only">Audit log</caption>
               <colgroup>
                 <col className="w-[14%]" />
-                <col className="w-[17%]" />
+                {isSuperAdmin && <col className="w-[17%]" />}
                 <col className="w-[14%]" />
                 <col className="w-[16%]" />
                 <col className="w-[10%]" />
@@ -176,9 +185,11 @@ export default function ActivityLog() {
                   <Th sortKey="ts" activeKey={sortKey} dir={sortDir} onSort={onSort} className="py-3 pr-3">
                     Timestamp (Asia/Manila)
                   </Th>
-                  <Th sortKey="org" activeKey={sortKey} dir={sortDir} onSort={onSort} className="py-3 pr-3">
-                    Organization
-                  </Th>
+                  {isSuperAdmin && (
+                    <Th sortKey="org" activeKey={sortKey} dir={sortDir} onSort={onSort} className="py-3 pr-3">
+                      Organization
+                    </Th>
+                  )}
                   <Th sortKey="actor" activeKey={sortKey} dir={sortDir} onSort={onSort} className="py-3 pr-3">
                     User
                   </Th>
@@ -199,9 +210,11 @@ export default function ActivityLog() {
                     <td className="py-3 pr-3 text-ink-2 font-num break-words">
                       {entry.created_at ? formatDate(entry.created_at, { withTime: true }) : ''}
                     </td>
-                    <td className="py-3 pr-3 text-ink-2 break-words">
-                      {entry.organization_name || entry.organization_id || '—'}
-                    </td>
+                    {isSuperAdmin && (
+                      <td className="py-3 pr-3 text-ink-2 break-words">
+                        {entry.organization_name || entry.organization_id || '—'}
+                      </td>
+                    )}
                     <td className="py-3 pr-3 font-medium text-ink break-words">
                       {entry.actor_name || '—'}
                     </td>
