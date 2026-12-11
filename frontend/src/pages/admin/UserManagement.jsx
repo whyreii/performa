@@ -320,9 +320,13 @@ export default function UserManagement() {
                         <span className="text-12 text-ink-3 font-num truncate block">
                           {u.email}
                         </span>
-                        <span className="text-12 text-ink-3 truncate block">
-                          {u.organization_name || u.organization_id}
-                        </span>
+                        {/* The company is constant for a company Admin (its own
+                            tenant), so it is only useful on the platform view. */}
+                        {isSuperAdmin && (
+                          <span className="text-12 text-ink-3 truncate block">
+                            {u.organization_name || u.organization_id}
+                          </span>
+                        )}
                       </div>
                     </div>
                     <div className="shrink-0">
@@ -372,7 +376,9 @@ export default function UserManagement() {
               <tr className="border-b border-line">
                 <Th sortKey="name" activeKey={sortKey} dir={sortDir} onSort={onSort} className="py-3 px-4">User</Th>
                 <Th sortKey="role" activeKey={sortKey} dir={sortDir} onSort={onSort} className="py-3 px-4">Role</Th>
-                <Th sortKey="org" activeKey={sortKey} dir={sortDir} onSort={onSort} className="py-3 px-4">{isSuperAdmin ? 'Company' : 'Organization'}</Th>
+                {isSuperAdmin && (
+                  <Th sortKey="org" activeKey={sortKey} dir={sortDir} onSort={onSort} className="py-3 px-4">Company</Th>
+                )}
                 <Th sortKey="status" activeKey={sortKey} dir={sortDir} onSort={onSort} className="py-3 px-4">Status</Th>
                 <Th sortKey="created" activeKey={sortKey} dir={sortDir} onSort={onSort} className="py-3 px-4">Created Date</Th>
                 <Th align="right" className="py-3 px-4">Actions</Th>
@@ -384,6 +390,7 @@ export default function UserManagement() {
                   <tr key={i} className="animate-pulse">
                     <td className="py-3 px-4"><Skeleton className="h-4 w-40" /></td>
                     <td className="py-3 px-4"><Skeleton className="h-5 w-20 rounded-full" /></td>
+                    {isSuperAdmin && <td className="py-3 px-4"><Skeleton className="h-4 w-16" /></td>}
                     <td className="py-3 px-4"><Skeleton className="h-4 w-16" /></td>
                     <td className="py-3 px-4"><Skeleton className="h-4 w-24" /></td>
                     <td className="py-3 px-4 text-right"><Skeleton className="h-7 w-28 ml-auto" /></td>
@@ -391,13 +398,13 @@ export default function UserManagement() {
                 ))
               ) : isError ? (
                 <tr>
-                  <td colSpan="6" className="py-8 text-center text-bad">
+                  <td colSpan={isSuperAdmin ? '6' : '5'} className="py-8 text-center text-bad">
                     {getApiErrorMessage(error, 'Failed to load user accounts.')}
                   </td>
                 </tr>
               ) : filteredUsers.length === 0 ? (
                 <tr>
-                  <td colSpan="6" className="py-12 text-center text-ink-3">
+                  <td colSpan={isSuperAdmin ? '6' : '5'} className="py-12 text-center text-ink-3">
                     No accounts found matching your filters.
                   </td>
                 </tr>
@@ -439,12 +446,15 @@ export default function UserManagement() {
                         {getRoleBadge(u.role)}
                       </td>
 
-                      {/* Organization */}
-                      <td className="py-3 px-4 text-ink-2">
-                        <span className="truncate block max-w-[160px]">
-                          {u.organization_name || u.organization_id}
-                        </span>
-                      </td>
+                      {/* Company — platform view only: a company Admin already
+                          knows its own tenant, so the column is constant there. */}
+                      {isSuperAdmin && (
+                        <td className="py-3 px-4 text-ink-2">
+                          <span className="truncate block max-w-[160px]">
+                            {u.organization_name || u.organization_id}
+                          </span>
+                        </td>
+                      )}
 
                       {/* Active Status */}
                       <td className="py-3 px-4">
